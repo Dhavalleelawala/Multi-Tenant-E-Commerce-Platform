@@ -1,8 +1,9 @@
 import express from "express";
 import router from "./routers/index.js";
 import db from "./configs/database.js";
+import envConfig from "./configs/envConfig.js";
 
-const PORT = 3000;
+const PORT = envConfig.PORT || 8080;
 const app = express();
 
 app.use("/api", router);
