@@ -1,7 +1,10 @@
-import { Router } from "express";
-import userController from "../controllers/userController.js";
+import express from "express";
 
-const router = Router();
+import { registerUser, verifyEmail } from "../controllers/userController.js";
 
+const router = express.Router();
+
+router.post("/register", registerUser);
+router.post("/verify-email", verifyEmail);
 
 export default router;
