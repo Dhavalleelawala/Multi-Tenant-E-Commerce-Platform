@@ -1,12 +1,10 @@
 import User from "../models/userModel.js";
-
+  import crypto from "crypto";
 // Register User
 export const registerUser = async (req, res) => {
   try {
 
-    const otp = Math.floor(
-      100000 + Math.random() * 900000
-    ).toString();
+    const otp = crypto.randomInt(100000, 1000000).toString();
 
     const user = await User.create({
       email: req.body.email,
