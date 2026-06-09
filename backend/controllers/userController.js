@@ -3,7 +3,7 @@ import crypto from "node:crypto";
 // Register User
 export const registerUser = async (req, res) => {
     try {
-
+        
         const otp = crypto.randomInt(100000, 1000000).toString();
 
         const user = await User.create({
@@ -19,6 +19,9 @@ export const registerUser = async (req, res) => {
                 expiresAt: new Date(Date.now() + 10 * 60 * 1000)
             }
         });
+
+        console.log("User created successfully:", user);
+        
 
         console.log("OTP:", otp);
 
