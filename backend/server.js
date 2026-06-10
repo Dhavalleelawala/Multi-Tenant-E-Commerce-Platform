@@ -2,7 +2,7 @@ import express from "express";
 import router from "./routers/index.js";
 import db from "./configs/database.js";
 import envConfig from "./configs/envConfig.js";
-
+import cors from "cors";
 const PORT = envConfig.PORT || 8080;
 const app = express();
 
