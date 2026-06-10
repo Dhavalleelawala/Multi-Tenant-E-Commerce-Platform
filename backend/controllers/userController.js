@@ -98,10 +98,9 @@ export const getAllUsers = async (req, res) => {
             count: users.length,
             data: users
         });
-    } catch (error) {
-        return res.status(500).json({
-            success: false,
-            message: "Internal server error"
+    } catch (err) {
+        res.status(500).json({
+            message: err.message
         });
     }
 };
@@ -122,10 +121,9 @@ export const getUserById = async (req, res) => {
             success: true,
             data: user
         });
-    } catch (error) {
-        return res.status(500).json({
-            success: false,
-            message: "Internal server error"
+    } catch (err) {
+        res.status(500).json({
+            message: err.message
         });
     }
 };
@@ -146,11 +144,10 @@ export const updateUserById = async (req,res)=>{
             success:true,
             data:user
         })
-    }catch(error){
-        return res.status(500).json({
-            success:false,
-            message:"Internal server error"
-        })
+    }catch (err) {
+        res.status(500).json({
+            message: err.message
+        });
     }
 };
 
@@ -168,11 +165,10 @@ export const deleteUserById = async (req,res)=>{
             success:true,
             message:"User deleted successfully"
         })
-    }catch(error){
-        return res.status(500).json({
-            success:false,
-            message:"Internal server error"
-        })
+    }catch (err) {
+        res.status(500).json({
+            message: err.message
+        });
     }
 };
 
