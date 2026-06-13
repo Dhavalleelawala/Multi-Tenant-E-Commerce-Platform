@@ -85,11 +85,10 @@ export const verifyEmail = async (req, res) => {
 
 //login 
 export const loggedIn = async (req, res) => {
-    console.log("Body", req.body);
 
     try {
         const { email, password } = req.body;
-        
+
         const normalizedEmail = email.trim().toLowerCase();
         const user = await User.findOne({
             email: normalizedEmail
@@ -101,24 +100,11 @@ export const loggedIn = async (req, res) => {
             });
         }
         const isPasswordValid = await bcrypt.compare(password, user.password);
-        // console.log("Line 185:", isPasswordValid);
         if (!isPasswordValid) {
             return res.status(401).json({ message: "Invalid Password" });
         }
         const accessToken = generateAccessToken(user);
-        console.log("Line104 Access:", accessToken);
         const refreshToken = generateRefreshToken(user);
-        console.log("Line106 refresh:", refreshToken);
-
-        console.log(
-            "Decoded Access Token:",
-            jwt.verify(accessToken, envConfig.JWT_TOKEN_SECRET)
-        );
-
-        console.log(
-            "Decoded Refresh Token:",
-            jwt.verify(refreshToken, envConfig.JWT_REFRESH_SECRET)
-        );
 
         user.refreshToken = refreshToken;
         await user.save();
@@ -167,9 +153,6 @@ export const refreshToken = async (req, res) => {
         }
 
         const newAccessToken = generateAccessToken(user);
-        console.log("newAccessToken:", newAccessToken);
-        console.log("Cookies:", req.cookies);
-        console.log("Refresh Token:", token);
 
         return res.status(200).json({
             accessToken: newAccessToken,
