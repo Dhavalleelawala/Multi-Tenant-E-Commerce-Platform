@@ -3,6 +3,7 @@ import router from "./routers/index.js";
 import db from "./configs/database.js";
 import envConfig from "./configs/envConfig.js";
 import cors from "cors";
+import cookieParser from "cookie-parser";
 const PORT = envConfig.PORT || 8080;
 const app = express();
 
@@ -21,7 +22,7 @@ app.use(cors(
         credentials: true,
     }
 ));
-
+app.use(cookieParser());
 app.use("/api", router);
 
 
