@@ -1,10 +1,12 @@
 import { Router } from "express";
-import storeController from "../controllers/storeController.js";
-router.post("/", storeController.createStore);
-router.get("/", storeController.getAllStores);
-router.get("/:id", storeController.getStore);
-router.put("/:id", storeController.updateStore);
-router.delete("/:id", storeController.deleteStore);
+import {createStore, deleteStore, getAllStores, getStore, updateStore} from "../controllers/storeController.js"
 const router = Router();
+
+router.post("/", createStore);
+router.get("/", getAllStores);
+router.get("/:id", getStore);
+router.put("/:id", updateStore);
+router.delete("/:id", deleteStore);
+
 
 export default router;
