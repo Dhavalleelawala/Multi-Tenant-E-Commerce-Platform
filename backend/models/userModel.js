@@ -12,14 +12,15 @@ const userSchema = new mongoose.Schema({
     trim: true,
     index: true
   },
-  passwordHash: {
+  password: {
     type: String,
     required: [true, 'Password is required'],
     select: false
   },
   role: {
     type: String,
-    enum: ['super_admin', 'vendor', 'customer'],
+    enum: ['superAdmin', 'vendor', 'customer'],
+    default :"customer",
     required: true
   },
   firstName: {
@@ -36,7 +37,10 @@ const userSchema = new mongoose.Schema({
     type: String,
     trim: true
   },
-  
+  refreshToken: {
+    type: String,
+    select: false
+  },
   // Profile Image Fields
   profileImage: {
     url: { type: String, default: null },
@@ -44,7 +48,7 @@ const userSchema = new mongoose.Schema({
     thumbnail: { type: String, default: null },
     uploadedAt: { type: Date, default: null }
   },
-  
+
   // OTP Fields
   isEmailVerified: { type: Boolean, default: false },
   isPhoneVerified: { type: Boolean, default: false },
@@ -55,44 +59,44 @@ const userSchema = new mongoose.Schema({
     attempts: { type: Number, default: 0, select: false },
     createdAt: { type: Date, default: Date.now, select: false }
   },
-  
+
   isActive: { type: Boolean, default: true },
   lastLogin: Date,
   tenantId: { type: String, default: null }
-  
+
 }, { timestamps: true, toJSON: { virtuals: true }, toObject: { virtuals: true } });
 
 // Virtual for full name
-userSchema.virtual('fullName').get(function() {
+userSchema.virtual('fullName').get(function () {
   return `${this.firstName} ${this.lastName}`;
 });
 
 // Hash password before save
-userSchema.pre('save', async function(next) {
-  if (!this.isModified('passwordHash')) return next();
-  const salt = await bcrypt.genSalt(12);  
-  this.passwordHash = await bcrypt.hash(this.passwordHash, salt); 
-  // return next();
+userSchema.pre('save', async function () {
+  if (!this.isModified('password')) return;
+
+  const salt = await bcrypt.genSalt(12);
+  this.password = await bcrypt.hash(this.password, salt);
 });
 
 // Compare password method
-userSchema.methods.comparePassword = async function(candidatePassword) {
-  return await bcrypt.compare(candidatePassword, this.passwordHash);
+userSchema.methods.comparePassword = async function (candidatePassword) {
+  return await bcrypt.compare(candidatePassword, this.password);
 };
 
 // Clear OTP method
-userSchema.methods.clearOTP = async function() {
+userSchema.methods.clearOTP = async function () {
   this.otp = { code: null, type: null, expiresAt: null, attempts: 0 };
   await this.save({ validateBeforeSave: false });
 };
 
 // Check if OTP is expired
-userSchema.methods.isOTPExpired = function() {
+userSchema.methods.isOTPExpired = function () {
   return this.otp.expiresAt && this.otp.expiresAt < new Date();
 };
 
 // Increment OTP attempts
-userSchema.methods.incrementOTPAttempts = async function() {
+userSchema.methods.incrementOTPAttempts = async function () {
   this.otp.attempts += 1;
   await this.save({ validateBeforeSave: false });
 };

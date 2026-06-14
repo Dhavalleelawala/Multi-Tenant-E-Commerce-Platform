@@ -108,7 +108,7 @@ const deleteStore = async (req, res) => {
   }
 };
 
-const storeController = {
+export {
   createStore,
   getAllStores,
   getStore,
@@ -116,4 +116,6 @@ const storeController = {
   deleteStore,
 };
 
-export default storeController;
+
+
+
