@@ -192,8 +192,19 @@ export const logout = async (req, res) => {
 //Forgot Password
 export const forgotPassword = async (req, res) => {
     try {
-        const { email } = req.body;
-        const user = await User.findOne({ email });
+        const normalizedEmail = String(req.body.email)
+            .trim()
+            .toLowerCase();
+
+        if (!normalizedEmail) {
+            return res.status(400).json({
+                message: "Email is required"
+            });
+        }
+
+        const user = await User.findOne({
+            email: normalizedEmail
+        });
 
         if (!user) {
             return res.status(404).json({
