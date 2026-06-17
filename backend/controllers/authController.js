@@ -210,7 +210,7 @@ export const forgotPassword = async (req, res) => {
 
         await user.save();
         console.log("CLIENT_URL:", envConfig.CLIENT_URL);
-        const resetUrl = `${envConfig.CLIENT_URL}/reset-password/${resetToken}`;
+        const resetUrl = `${envConfig.CLIENT_URL}/resetPassword/${resetToken}`;
 
         await sendEmail({
             to: user.email,
@@ -241,8 +241,8 @@ export const changePassword = async (req, res) => {
         const { currentPassword, newPassword } = req.body;
 
         const user = await User.findById(req.user.id).select("+password");
-        
-        
+
+
         if (!user) {
             return res.status(404).json({
                 message: "User Not Found"
@@ -269,6 +269,54 @@ export const changePassword = async (req, res) => {
 
     } catch (err) {
         console.log("Line 271:", err);
+
+        return res.status(500).json({
+            message: "Internal Server Error"
+        });
+    }
+};
+
+//Reset Password
+export const resetPassword = async (req, res) => {
+    try {
+        const { token } = req.params;
+        const { password } = req.body;
+
+        if (!password || password.length < 6) {
+            return res.status(400).json({
+                message: "Password must be at least 6 characters long"
+            });
+        }
+
+        const hashedToken = crypto
+            .createHash("sha256")
+            .update(token)
+            .digest("hex");
+
+        const user = await User.findOne({
+            passwordResetToken: hashedToken,
+            passwordResetExpires: { $gt: Date.now() }
+        }).select("+password");
+
+        if (!user) {
+            return res.status(400).json({
+                message: "Invalid or expired reset token"
+            });
+        }
+
+        user.password = password;
+        user.passwordResetToken = undefined;
+        user.passwordResetExpires = undefined;
+        user.refreshToken = null;
+
+        await user.save();
+
+        return res.status(200).json({
+            message: "Password reset successful"
+        });
+
+    } catch (error) {
+        console.error(error);
 
         return res.status(500).json({
             message: "Internal Server Error"
