@@ -41,6 +41,15 @@ const userSchema = new mongoose.Schema({
     type: String,
     select: false
   },
+  passwordResetToken: {
+  type: String,
+  default: null
+},
+
+passwordResetExpires: {
+  type: Date,
+  default: null
+},
   // Profile Image Fields
   profileImage: {
     url: { type: String, default: null },

@@ -3,7 +3,9 @@ import crypto from "node:crypto";
 import bcrypt from "bcryptjs";
 import envConfig from "../configs/envConfig.js";
 import jwt from "jsonwebtoken";
-import { generateAccessToken, generateRefreshToken } from "../utils/generateToken.js";
+import { generateAccessToken, generateRefreshToken, generateResetToken, hashResetToken } from "../utils/generateToken.js";
+import { sendEmail } from "../services/emailService.js";
+import { json } from "node:stream/consumers";
 // create  User
 export const registerUser = async (req, res) => {
     try {
@@ -169,7 +171,7 @@ export const logout = async (req, res) => {
         const token = req.cookies.refreshToken;
 
         if (token) {
-            const decoded = jwt.verify(token, envConfig.JWT_REFRESH_SECRET);
+            // const decoded = jwt.verify(token, envConfig.JWT_REFRESH_SECRET);
 
             await User.findByIdAndUpdate(
                 { refreshToken: token },
@@ -186,3 +188,90 @@ export const logout = async (req, res) => {
     }
 };
 
+
+//Forgot Password
+export const forgotPassword = async (req, res) => {
+    try {
+        const { email } = req.body;
+        const user = await User.findOne({ email });
+
+        if (!user) {
+            return res.status(404).json({
+                message: "User Not Found"
+            });
+        }
+        console.log("Line 202:", user);
+
+        const resetToken = generateResetToken();
+
+        const hashToken = hashResetToken(resetToken);
+        user.passwordResetToken = hashToken;
+        user.passwordResetExpires = Date.now() + 15 * 60 * 1000;
+
+        await user.save();
+        console.log("CLIENT_URL:", envConfig.CLIENT_URL);
+        const resetUrl = `${envConfig.CLIENT_URL}/reset-password/${resetToken}`;
+
+        await sendEmail({
+            to: user.email,
+            subject: "Reset Password",
+            html: `<h2>Password Reset</h2>
+                    <p>Click below link:</p>
+                    <a href="${resetUrl}">
+                    Reset Password
+                    </a>`
+        });
+
+        return res.status(200).json({
+            message: "Password Reset Url Sent"
+        });
+
+    } catch (err) {
+        console.log(err);
+        return res.status(500).json({
+            message: "Internal Server Error"
+        });
+
+    }
+};
+
+//Change Password
+export const changePassword = async (req, res) => {
+    try {
+        const { currentPassword, newPassword } = req.body;
+
+        const user = await User.findById(req.user.id).select("+password");
+        
+        
+        if (!user) {
+            return res.status(404).json({
+                message: "User Not Found"
+            });
+        }
+
+        const isPasswordValid = await bcrypt.compare(currentPassword, user.password);
+
+        if (!isPasswordValid) {
+            return res.status(400).json({
+                message: "Current password is incorrect"
+            });
+        }
+
+        user.password = newPassword;
+        //Logout from all devices
+        user.refreshToken = null;
+        await user.save();
+        res.clearCookie("refreshToken");
+
+        return res.status(200).json({
+            message: "Password Changed Successfully"
+        });
+
+    } catch (err) {
+        console.log("Line 271:", err);
+
+        return res.status(500).json({
+            message: "Internal Server Error"
+        });
+    }
+};
