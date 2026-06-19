@@ -1,5 +1,101 @@
-const productSchema = new mongoose.Schema({})
+import mongoose from "mongoose";
 
-const productModel = mongoose.model("Product", productSchema);
+const productSchema = new mongoose.Schema(
+{
+    vendor:{
+        type:mongoose.Schema.Types.ObjectId,
+        ref:"User",
+        required:true
+    },
 
-export default productModel;
+    store:{
+        type:mongoose.Schema.Types.ObjectId,
+        ref:"Store",
+        required:true
+    },
+
+    category:{
+        type:mongoose.Schema.Types.ObjectId,
+        ref:"Category"
+    },
+
+    name:{
+        type:String,
+        required:true
+    },
+
+    slug:{
+        type:String,
+        unique:true
+    },
+
+    description:{
+        type:String,
+        required:true
+    },
+
+    shortDescription:String,
+
+    price:{
+        type:Number,
+        required:true
+    },
+
+    discountPrice:Number,
+
+    stock:{
+        type:Number,
+        default:0
+    },
+
+    sku:{
+        type:String,
+        unique:true
+    },
+
+    brand:String,
+
+    images:[
+        {
+            public_id:String,
+            url:String
+        }
+    ],
+
+    variants:[
+        {
+            color:String,
+            size:String,
+            stock:Number
+        }
+    ],
+
+    tags:[String],
+
+    averageRating:{
+        type:Number,
+        default:0
+    },
+
+    totalReviews:{
+        type:Number,
+        default:0
+    },
+
+    isFeatured:{
+        type:Boolean,
+        default:false
+    },
+
+    status:{
+        type:String,
+        enum:["active","inactive"],
+        default:"active"
+    }
+},
+{
+    timestamps:true
+}
+);
+
+export default mongoose.model("Product",productSchema);
