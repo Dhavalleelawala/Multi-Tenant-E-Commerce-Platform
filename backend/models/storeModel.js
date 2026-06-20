@@ -1,38 +1,55 @@
-const storeSchema = new mongoose.Schema({
-  // ==================================================
-  // STORE INFORMATION
-  // Store identity and display information
-  // Example: store name, description, logo
-  // ==================================================
+import mongoose from "mongoose";
 
-  // ==================================================
-  // VENDOR ASSOCIATION
-  // Reference to the vendor who owns this store
-  // One vendor can own one store
-  // ==================================================
+const storeSchema = new mongoose.Schema(
+  {
+    storeName: {
+      type: String,
+      required: true,
+      trim: true,
+    },
 
-  // ==================================================
-  // CONTACT INFORMATION
-  // Store email, phone and communication details
-  // ==================================================
+    description: {
+      type: String,
+      required: true,
+      trim: true,
+    },
 
-  // ==================================================
-  // ADDRESS INFORMATION
-  // Physical/business address of the store
-  // ==================================================
+    vendorId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+      required: true,
+      unique: true,
+    },
 
-  // ==================================================
-  // STORE SETTINGS & CONFIGURATIONS
-  // Store preferences and operational settings
-  // Example: currency, language, notifications,
-  // tax settings, shipping settings
-  // ==================================================
+    email: {
+      type: String,
+      required: true,
+      unique: true,
+      trim: true,
+    },
 
-  // ==================================================
-  // STORE STATUS
-  // Active, inactive, suspended, etc.
-  // ==================================================
-});
+    phone: {
+      type: String,
+      required: true,
+      trim: true,
+    },
+
+    address: {
+      type: String,
+      required: true,
+      trim: true,
+    },
+
+    isActive: {
+      type: Boolean,
+      default: true,
+    },
+  },
+  {
+    timestamps: true,
+  }
+);
+
 const storeModel = mongoose.model("Store", storeSchema);
 
 export default storeModel;
