@@ -1,7 +1,7 @@
 import jwt from "jsonwebtoken";
 import envConfig from "../configs/envConfig.js";
 
-
+//Authenticate
 export const authenticate = (req, res, next) => {
     try {
         const bearerToken = req.headers.authorization;
@@ -14,9 +14,6 @@ export const authenticate = (req, res, next) => {
         }
         const token = bearerToken.split('Bearer ')[1];
         const decodedToken = jwt.verify(token, envConfig.JWT_TOKEN_SECRET);
-
-        // console.log("Decoded User:", decodedToken);
-
         req.user = decodedToken;
         next();
     } catch (err) {
@@ -24,9 +21,10 @@ export const authenticate = (req, res, next) => {
             message: err.message
         });
     }
-}
+};
 
 
+//Authorize
 export const authorize = (...roles) => {
     return (req, res, next) => {
         if (!roles.includes(req.user.role)) {
@@ -36,4 +34,37 @@ export const authorize = (...roles) => {
         }
         next();
     }
-}
+};
+
+//verifyAccessToken For Changing Password
+export const verifyAccessToken = (req,res,next) => {
+    try {
+
+        const authHeader =
+            req.headers.authorization;
+
+        if (!authHeader ||
+            !authHeader.startsWith("Bearer ")) {
+            return res.status(401).json({
+                message: "Access token required"
+            });
+        }
+
+        const token =
+            authHeader.split(" ")[1];
+
+        const decoded = jwt.verify(
+            token,
+            envConfig.JWT_TOKEN_SECRET
+        );
+
+        req.user = decoded;
+
+        next();
+
+    } catch (error) {
+        return res.status(401).json({
+            message: "Invalid token"
+        });
+    }
+};

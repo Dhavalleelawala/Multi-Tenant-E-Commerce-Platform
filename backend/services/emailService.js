@@ -1,4 +1,4 @@
-import transporter from "../configs/mail.js";
+import {transporter} from "../configs/mail.js";
 
 export const sendOTP = async (email, otp) => {
   await transporter.sendMail({
@@ -11,5 +11,18 @@ export const sendOTP = async (email, otp) => {
       <h1>${otp}</h1>
       <p>Expires in 10 minutes.</p>
     `,
+  });
+};
+
+export const sendEmail = async ({
+  to,
+  subject,
+  html
+}) => {
+  await transporter.sendMail({
+    from: process.env.EMAIL_USER,
+    to,
+    subject,
+    html
   });
 };
