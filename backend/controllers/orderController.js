@@ -1,4 +1,4 @@
-import crypto from "crypto";
+import { randomInt } from "node:crypto";
 import { Order, OrderItem } from "../models/orderModel.js";
 import Product from "../models/productModel.js";
 import User from "../models/userModel.js";
@@ -175,7 +175,7 @@ export const createOrder = async (req, res) => {
       Number(shippingFee);
 
     // Secure Order Number
-    const orderNumber = `ORD-${Date.now()}-${crypto.randomInt(1000, 10000)}`;
+    const orderNumber = `ORD-${Date.now()}-${randomInt(1000, 10000)}`;
 
     const order = await Order.create({
       orderNumber,
