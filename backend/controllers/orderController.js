@@ -1,8 +1,109 @@
+import crypto from "crypto";
 import { Order, OrderItem } from "../models/orderModel.js";
 import Product from "../models/productModel.js";
 import User from "../models/userModel.js";
 import Store from "../models/storeModel.js";
 
+
+// ===============================================
+// HELPER FUNCTIONS
+// ===============================================
+
+// Validate Customer
+const validateCustomer = async (customerId) => {
+  const customer = await User.findById(customerId);
+
+  if (!customer) {
+    throw new Error("Customer not found.");
+  }
+
+  if (customer.role?.toLowerCase() !== "customer") {
+    throw new Error("Only customers can place orders.");
+  }
+
+  return customer;
+};
+
+// Validate Store
+const validateStore = async (storeId) => {
+  const store = await Store.findById(storeId);
+
+  if (!store) {
+    throw new Error("Store not found.");
+  }
+
+  return store;
+};
+
+// Validate Products & Calculate Subtotal
+const processOrderItems = async (items, storeId) => {
+  let subtotal = 0;
+  const orderItems = [];
+
+  for (const item of items) {
+    const product = await Product.findById(item.productId);
+
+    if (!product) {
+      throw new Error(`Product not found (${item.productId})`);
+    }
+
+    if (product.status !== "active") {
+      throw new Error(`${product.name} is inactive.`);
+    }
+
+    if (product.store.toString() !== storeId.toString()) {
+      throw new Error(`${product.name} does not belong to this store.`);
+    }
+
+    if (product.stock < item.quantity) {
+      throw new Error(
+        `${product.name} has only ${product.stock} item(s) left.`
+      );
+    }
+
+    subtotal += product.price * item.quantity;
+
+    orderItems.push({
+      product,
+      quantity: item.quantity,
+      price: product.price,
+    });
+  }
+
+  return {
+    subtotal,
+    orderItems,
+  };
+};
+
+// Save Order Items & Reduce Stock
+const saveOrderItems = async (orderId, orderItems) => {
+  for (const item of orderItems) {
+    await OrderItem.create({
+      orderId,
+      productId: item.product._id,
+      quantity: item.quantity,
+      price: item.price,
+    });
+
+    item.product.stock -= item.quantity;
+    await item.product.save();
+  }
+};
+
+// Restore Product Stock
+const restoreStock = async (orderId) => {
+  const orderItems = await OrderItem.find({ orderId });
+
+  for (const item of orderItems) {
+    const product = await Product.findById(item.productId);
+
+    if (product) {
+      product.stock += item.quantity;
+      await product.save();
+    }
+  }
+};
 // ===============================================
 // CREATE ORDER
 // ===============================================
@@ -18,9 +119,7 @@ export const createOrder = async (req, res) => {
       paymentStatus = "Pending",
     } = req.body;
 
-    // -----------------------------
     // Validate Required Fields
-    // -----------------------------
     if (!customerId || !storeId) {
       return res.status(400).json({
         success: false,
@@ -35,106 +134,49 @@ export const createOrder = async (req, res) => {
       });
     }
 
-    // -----------------------------
-    // Validate Customer
-    // -----------------------------
-    const customer = await User.findById(customerId);
+    try {
+      await validateCustomer(customerId);
+      await validateStore(storeId);
+    } catch (validationError) {
+      const statusCode =
+        validationError.message === "Customer not found." ||
+        validationError.message === "Store not found."
+          ? 404
+          : 400;
 
-    if (!customer) {
-      return res.status(404).json({
+      return res.status(statusCode).json({
         success: false,
-        message: "Customer not found.",
+        message: validationError.message,
       });
     }
 
-    if (
-      customer.role &&
-      customer.role.toLowerCase() !== "customer"
-    ) {
-      return res.status(400).json({
+    let subtotal;
+    let orderItems;
+
+    try {
+      const result = await processOrderItems(items, storeId);
+      subtotal = result.subtotal;
+      orderItems = result.orderItems;
+    } catch (validationError) {
+      const statusCode =
+        validationError.message.includes("not found")
+          ? 404
+          : 400;
+
+      return res.status(statusCode).json({
         success: false,
-        message: "Only customers can place orders.",
+        message: validationError.message,
       });
     }
 
-    // -----------------------------
-    // Validate Store
-    // -----------------------------
-    const store = await Store.findById(storeId);
-
-    if (!store) {
-      return res.status(404).json({
-        success: false,
-        message: "Store not found.",
-      });
-    }
-
-    // -----------------------------
-    // Validate Products
-    // -----------------------------
-    let subtotal = 0;
-    const orderItems = [];
-
-    for (const item of items) {
-
-      const product = await Product.findById(item.productId);
-
-      if (!product) {
-        return res.status(404).json({
-          success: false,
-          message: `Product not found (${item.productId})`,
-        });
-      }
-
-      if (product.status !== "active") {
-        return res.status(400).json({
-          success: false,
-          message: `${product.name} is inactive.`,
-        });
-      }
-
-      if (product.store.toString() !== storeId.toString()) {
-        return res.status(400).json({
-          success: false,
-          message: `${product.name} does not belong to this store.`,
-        });
-      }
-
-      if (product.stock < item.quantity) {
-        return res.status(400).json({
-          success: false,
-          message: `${product.name} has only ${product.stock} item(s) left.`,
-        });
-      }
-
-      const itemTotal = product.price * item.quantity;
-
-      subtotal += itemTotal;
-
-      orderItems.push({
-        product,
-        quantity: item.quantity,
-        price: product.price,
-      });
-    }
-
-    // -----------------------------
-    // Calculate Total
-    // -----------------------------
     const totalAmount =
       subtotal +
       Number(tax) +
       Number(shippingFee);
 
-    // -----------------------------
-    // Generate Order Number
-    // -----------------------------
-    const orderNumber =
-      `ORD-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
+    // Secure Order Number
+    const orderNumber = `ORD-${Date.now()}-${crypto.randomInt(1000, 10000)}`;
 
-    // -----------------------------
-    // Create Order
-    // -----------------------------
     const order = await Order.create({
       orderNumber,
       customerId,
@@ -147,21 +189,7 @@ export const createOrder = async (req, res) => {
       orderStatus: "Pending",
     });
 
-    // -----------------------------
-    // Save Order Items
-    // -----------------------------
-    for (const item of orderItems) {
-
-      await OrderItem.create({
-        orderId: order._id,
-        productId: item.product._id,
-        quantity: item.quantity,
-        price: item.price,
-      });
-
-      item.product.stock -= item.quantity;
-      await item.product.save();
-    }
+    await saveOrderItems(order._id, orderItems);
 
     return res.status(201).json({
       success: true,
