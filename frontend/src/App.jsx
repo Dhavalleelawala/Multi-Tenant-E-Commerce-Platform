@@ -7,7 +7,7 @@ const App = () => {
   return (
     <BrowserRouter>
     <Routes>
-      <Route path='/' element={<Register/>}/>  //update this route to the home or hero component
+      <Route path='/' element={<Register/>}/>  {/*update this route to the home or hero component*/}
       <Route path="/register" element={<Register/>}/>
       <Route path="/login" element={<Login/>}/>
     </Routes>

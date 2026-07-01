@@ -1,8 +1,7 @@
-import React, { use } from 'react';
+import React, { useState } from "react";
 import { Form, Button, Col, Row, Stack } from 'react-bootstrap';
-import { useState } from 'react';
 import { Link } from "react-router-dom";
-const register = () => {
+const Register = () => {
   const [userDetails, setUserDetails] = useState({
     firstName: "",
     lastName: "",
@@ -95,4 +94,4 @@ const register = () => {
   )
 }
 
-export default register
+export default Register
