@@ -1,29 +1,43 @@
-const mongoose = require("mongoose");
+import mongoose from "mongoose";
 
-const orderItemSchema = new mongoose.Schema({
-  orderId: {
-    type: mongoose.Schema.Types.ObjectId,
-    ref: "Order",
-    required: true,
-  },
+// ==============================
+// Order Item Schema
+// ==============================
 
-  productId: {
-    type: mongoose.Schema.Types.ObjectId,
-    ref: "Product",
-    required: true,
-  },
+const orderItemSchema = new mongoose.Schema(
+  {
+    orderId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Order",
+      required: true,
+    },
 
-  quantity: {
-    type: Number,
-    required: true,
-    min: 1,
-  },
+    productId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Product",
+      required: true,
+    },
 
-  price: {
-    type: Number,
-    required: true,
+    quantity: {
+      type: Number,
+      required: true,
+      min: [1, "Quantity must be at least 1"],
+    },
+
+    price: {
+      type: Number,
+      required: true,
+      min: [0, "Price cannot be negative"],
+    },
   },
-});
+  {
+    timestamps: true,
+  }
+);
+
+// ==============================
+// Order Schema
+// ==============================
 
 const orderSchema = new mongoose.Schema(
   {
@@ -31,6 +45,7 @@ const orderSchema = new mongoose.Schema(
       type: String,
       required: true,
       unique: true,
+      trim: true,
     },
 
     customerId: {
@@ -49,26 +64,35 @@ const orderSchema = new mongoose.Schema(
       type: Number,
       required: true,
       default: 0,
+      min: 0,
     },
 
     tax: {
       type: Number,
       default: 0,
+      min: 0,
     },
 
     shippingFee: {
       type: Number,
       default: 0,
+      min: 0,
     },
 
     totalAmount: {
       type: Number,
       required: true,
+      min: 0,
     },
 
     paymentStatus: {
       type: String,
-      enum: ["Pending", "Paid", "Failed", "Refunded"],
+      enum: [
+        "Pending",
+        "Paid",
+        "Failed",
+        "Refunded",
+      ],
       default: "Pending",
     },
 
@@ -91,10 +115,19 @@ const orderSchema = new mongoose.Schema(
   }
 );
 
-const Order = mongoose.model("Order", orderSchema);
-const OrderItem = mongoose.model("OrderItem", orderItemSchema);
+// ==============================
+// Models
+// ==============================
 
-module.exports = {
-  Order,
-  OrderItem,
-};
+const Order = mongoose.model("Order", orderSchema);
+
+const OrderItem = mongoose.model(
+  "OrderItem",
+  orderItemSchema
+);
+
+// ==============================
+// Export Models
+// ==============================
+
+export { Order, OrderItem };
