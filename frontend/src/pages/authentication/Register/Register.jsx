@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { Form, Button, Col, Row, Stack } from 'react-bootstrap';
 import { Link } from "react-router-dom";
+import apiInstance from "../../../api/apiInstaince.js";
 const Register = () => {
   const [userDetails, setUserDetails] = useState({
     firstName: "",
@@ -19,79 +20,205 @@ const Register = () => {
     ));
   }
 
-  function handleSubmit(e) {
+  async function handleSubmit(e) {
     e.preventDefault();
-    console.log(userDetails);
-    setUserDetails({
-      firstName: "",
-      lastName: "",
-      email: "",
-      password: "",
-      phone: "",
-      role: ""
-    })
-    // Call your API here
+    try {
+      let response = await apiInstance.post("/auth/register", userDetails);
+      if (response.status === 200) {
+        if (response.data.token) {
+          localStorage.setItem("token", response.data.token);
+        }
+        alert("Registeration success!");
+        setUserDetails({
+          firstName: "",
+          lastName: "",
+          email: "",
+          password: "",
+          phone: "",
+          role: ""
+        })
+      }
+    } catch (err) {
+      alert(err.response?.data?.message || "Invalid email or password!");
+    }
   }
 
 
   return (
-    <>
-      <Stack gap={3}>
-        <div>
-          <Form onSubmit={handleSubmit}>
-            <Row className="mb-3">
-              <Form.Group as={Col} controlId="formGridEmail">
-                {/* <Form.Label>FirstName</Form.Label> */}
-                <Form.Control type="text" name="firstName" required placeholder="FirstName" value={userDetails.firstName} onChange={updateUserDetails} />
-              </Form.Group>
+    <div className="login-page">
 
-              <Form.Group as={Col} controlId="formGridPassword">
-                {/* <Form.Label>LastName</Form.Label> */}
-                <Form.Control type="text" name="lastName" required placeholder="LastName" value={userDetails.lastName} onChange={updateUserDetails} />
-              </Form.Group>
-            </Row>
+      {/* Floating Icons */}
+      <div className="floating-icon cart">🛒</div>
+      <div className="floating-icon box">📦</div>
+      <div className="floating-icon truck">🚚</div>
+      <div className="floating-icon payment">💳</div>
+      <div className="floating-icon analytics">📈</div>
 
-            <Form.Group className="mb-3" controlId="formGridAddress1">
-              {/* <Form.Label>Enail Address</Form.Label> */}
-              <Form.Control type="email" name="email" required placeholder="Email Address" value={userDetails.email} onChange={updateUserDetails} />
-            </Form.Group>
+      {/* Left Hero */}
+      <div className="hero-section">
 
-            <Form.Group className="mb-3" controlId="formGridAddress2">
-              {/* <Form.Label>Password</Form.Label> */}
-              <Form.Control type="password" name="password" required placeholder="Password" value={userDetails.password} onChange={updateUserDetails} />
-            </Form.Group>
+        <h1>Join MultiCommerce</h1>
 
-            <Row className="mb-3">
-              <Form.Group as={Col} controlId="formGridCity">
-                <Form.Label>Phone</Form.Label>
-                <Form.Control type="tel" name="phone" required placeholder='Phone no' value={userDetails.phone} onChange={updateUserDetails} />
-              </Form.Group>
+        <p>
+          Create your account and start managing stores,
+          products, orders and customers from one powerful platform.
+        </p>
 
-              <Form.Group as={Col} controlId="formGridState">
-                <Form.Label>Role</Form.Label>
-                <Form.Select name="role" value={userDetails.role} required onChange={updateUserDetails}>
-                  <option value="">Choose...</option>
-                  <option value="SuperAdmin">SuperAdmin</option>
-                  <option value="Vendor">Vendor</option>
-                  <option value="Customer">Customer</option>
-                </Form.Select>
-              </Form.Group>
-            </Row>
+        <div className="feature-grid">
 
-            <Form.Group className="mb-3" id="formGridCheckbox">
-              <Form.Check type="checkbox" label="I Agree terms & conditions " required />
-            </Form.Group>
-            <p>
-              Already Have An Account? <Link to="/login"><span style={{ textDecoration: "underline" }}>Login</span></Link>
-            </p>
-            <Button variant="primary" type="submit" onClick={updateUserDetails} >
-              Submit
-            </Button>
-          </Form>
+          <div className="feature-card">
+            <span>🏪</span>
+            <h5>Multiple Stores</h5>
+          </div>
+
+          <div className="feature-card">
+            <span>📦</span>
+            <h5>Order Tracking</h5>
+          </div>
+
+          <div className="feature-card">
+            <span>📊</span>
+            <h5>Analytics</h5>
+          </div>
+
+          <div className="feature-card">
+            <span>💳</span>
+            <h5>Secure Payments</h5>
+          </div>
+
         </div>
-      </Stack>
-    </>
-  )
-}
 
-export default Register
+      </div>
+
+      {/* Register Card */}
+
+      <div className="login-card register-card">
+
+        <h2 className="login-title">
+          Create Account 🚀
+        </h2>
+
+        <p className="login-subtitle">
+          Register to get started
+        </p>
+
+        <Form onSubmit={handleSubmit}>
+
+          <Row className="mb-3">
+
+            <Col>
+
+              <Form.Control
+                type="text"
+                name="firstName"
+                placeholder="First Name"
+                value={userDetails.firstName}
+                onChange={updateUserDetails}
+                required
+              />
+
+            </Col>
+
+            <Col>
+
+              <Form.Control
+                type="text"
+                name="lastName"
+                placeholder="Last Name"
+                value={userDetails.lastName}
+                onChange={updateUserDetails}
+                required
+              />
+
+            </Col>
+
+          </Row>
+
+          <Form.Group className="mb-3">
+
+            <Form.Control
+              type="email"
+              name="email"
+              placeholder="Email Address"
+              value={userDetails.email}
+              onChange={updateUserDetails}
+              required
+            />
+
+          </Form.Group>
+
+          <Form.Group className="mb-3">
+
+            <Form.Control
+              type="password"
+              name="password"
+              placeholder="Password"
+              value={userDetails.password}
+              onChange={updateUserDetails}
+              required
+            />
+
+          </Form.Group>
+
+          <Row className="mb-3">
+
+            <Col>
+
+              <Form.Control
+                type="tel"
+                name="phone"
+                placeholder="Phone Number"
+                value={userDetails.phone}
+                onChange={updateUserDetails}
+                required
+              />
+
+            </Col>
+
+            <Col>
+
+              <Form.Select
+                name="role"
+                value={userDetails.role}
+                onChange={updateUserDetails}
+                required
+              >
+                <option value="">Role</option>
+                <option value="superAdmin">SuperAdmin</option>
+                <option value="vendor">Vendor</option>
+                <option value="customer">Customer</option>
+              </Form.Select>
+
+            </Col>
+
+          </Row>
+
+          <Form.Check
+            className="mb-3"
+            required
+            label="I agree to Terms & Conditions"
+          />
+
+          <Button className="login-btn" type="submit">
+            Create Account
+          </Button>
+
+          <p className="register-text">
+
+            Already have an account?
+
+            <Link to="/login">
+              Login
+            </Link>
+
+          </p>
+
+        </Form>
+
+      </div>
+
+    </div>
+  );
+};
+
+export default Register;
