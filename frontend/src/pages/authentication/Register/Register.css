@@ -1,0 +1,62 @@
+/* Register Card */
+
+.register-card {
+    width: 520px;
+    max-width: 100%;
+}
+
+/* Better Select */
+
+.form-select {
+
+    border-radius: 12px;
+
+    height: 48px;
+
+}
+
+.form-select:focus {
+
+    border-color: #2563eb;
+
+    box-shadow: 0 0 0 .2rem rgba(37, 99, 235, .2);
+
+}
+
+/* Checkbox */
+
+.form-check-label {
+
+    color: #6b7280;
+
+    font-size: 14px;
+
+}
+
+/* Register Animation */
+
+.register-card {
+
+    animation: fadeUp .6s ease;
+
+}
+
+@keyframes fadeUp {
+
+    from {
+
+        opacity: 0;
+
+        transform: translateY(30px);
+
+    }
+
+    to {
+
+        opacity: 1;
+
+        transform: translateY(0);
+
+    }
+
+}
