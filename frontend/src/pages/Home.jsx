@@ -3,9 +3,16 @@ import { useDispatch, useSelector } from "react-redux";
 import { logout } from "../features/user/userSlice";
 import "./authentication/login/Login.css";
 
+const roleHome = {
+  superAdmin: "/admin/dashboard",
+  vendor: "/vendor",
+  customer: "/customer",
+};
+
 const Home = () => {
   const dispatch = useDispatch();
   const { user, isAuthenticated } = useSelector((state) => state.user);
+  const dashboardPath = roleHome[user?.role] || "/login";
 
   return (
     <div className="login-page" style={{ justifyContent: "center" }}>
@@ -14,13 +21,11 @@ const Home = () => {
         {isAuthenticated ? (
           <>
             <p className="login-subtitle">
-              Welcome, {user?.firstName || user?.email}.
+              Welcome, {user?.firstName || user?.email}. Continue to your {user?.role} panel.
             </p>
-            {user?.role === "superAdmin" ? (
-              <p>
-                <Link to="/admin/dashboard">Go to Admin Dashboard</Link>
-              </p>
-            ) : null}
+            <p>
+              <Link to={dashboardPath}>Open Dashboard</Link>
+            </p>
             <button
               type="button"
               className="login-btn"

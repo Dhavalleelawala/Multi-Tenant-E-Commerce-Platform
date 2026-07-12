@@ -6,9 +6,24 @@ import ResetPassword from "./pages/authentication/ResetPassword/ResetPassword";
 import VerifyEmail from "./pages/authentication/VerifyEmail/VerifyEmail";
 import ProtectedRoute from "./components/ProtectedRoute";
 import AdminLayout from "./layouts/AdminLayout";
+import VendorLayout from "./layouts/VendorLayout";
+import CustomerLayout from "./layouts/CustomerLayout";
 import AdminDashboard from "./pages/admin/AdminDashboard";
 import AdminPlaceholder from "./pages/admin/AdminPlaceholder";
 import Home from "./pages/Home";
+import VendorOverview from "./pages/vendor/VendorOverview";
+import VendorStore from "./pages/vendor/VendorStore";
+import VendorProducts from "./pages/vendor/VendorProducts";
+import VendorOrders from "./pages/vendor/VendorOrders";
+import VendorInventory from "./pages/vendor/VendorInventory";
+import CustomerHome from "./pages/customer/CustomerHome";
+import CustomerStores from "./pages/customer/CustomerStores";
+import CustomerStoreDetail from "./pages/customer/CustomerStoreDetail";
+import CustomerProducts from "./pages/customer/CustomerProducts";
+import CustomerProductDetail from "./pages/customer/CustomerProductDetail";
+import CustomerCart from "./pages/customer/CustomerCart";
+import CustomerOrders from "./pages/customer/CustomerOrders";
+import ProfilePage from "./pages/shared/ProfilePage";
 
 const App = () => {
   return (
@@ -121,6 +136,40 @@ const App = () => {
               />
             }
           />
+        </Route>
+
+        <Route
+          path="/vendor"
+          element={
+            <ProtectedRoute roles={["vendor"]}>
+              <VendorLayout />
+            </ProtectedRoute>
+          }
+        >
+          <Route index element={<VendorOverview />} />
+          <Route path="store" element={<VendorStore />} />
+          <Route path="products" element={<VendorProducts />} />
+          <Route path="orders" element={<VendorOrders />} />
+          <Route path="inventory" element={<VendorInventory />} />
+          <Route path="profile" element={<ProfilePage roleLabel="Vendor" />} />
+        </Route>
+
+        <Route
+          path="/customer"
+          element={
+            <ProtectedRoute roles={["customer"]}>
+              <CustomerLayout />
+            </ProtectedRoute>
+          }
+        >
+          <Route index element={<CustomerHome />} />
+          <Route path="stores" element={<CustomerStores />} />
+          <Route path="stores/:id" element={<CustomerStoreDetail />} />
+          <Route path="products" element={<CustomerProducts />} />
+          <Route path="products/:id" element={<CustomerProductDetail />} />
+          <Route path="cart" element={<CustomerCart />} />
+          <Route path="orders" element={<CustomerOrders />} />
+          <Route path="profile" element={<ProfilePage roleLabel="Customer" />} />
         </Route>
       </Routes>
     </BrowserRouter>
