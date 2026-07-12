@@ -2,13 +2,15 @@ import {
   createStore as createStoreService,
   getAllStores as getAllStoresService,
   getStoreById,
+  getStoreByVendorId,
   updateStoreById,
   deleteStoreById,
 } from "../services/storeService.js";
 
 const createStore = async (req, res) => {
   try {
-    const { storeName, email, vendorId } = req.body;
+    const vendorId = req.body.vendorId || req.user?.id;
+    const { storeName, email, description, phone, address } = req.body;
 
     if (!storeName || !email || !vendorId) {
       return res.status(400).json({
@@ -16,7 +18,15 @@ const createStore = async (req, res) => {
       });
     }
 
-    const store = await createStoreService(req.body);
+    const store = await createStoreService({
+      storeName,
+      email,
+      vendorId,
+      description: description || `${storeName} store`,
+      phone: phone || "N/A",
+      address: address || "N/A",
+      isActive: req.body.isActive !== undefined ? req.body.isActive : true,
+    });
 
     return res.status(201).json({
       success: true,
@@ -52,6 +62,27 @@ const getStore = async (req, res) => {
     if (!store) {
       return res.status(404).json({
         message: "Store not found",
+      });
+    }
+
+    return res.status(200).json({
+      success: true,
+      data: store,
+    });
+  } catch (err) {
+    return res.status(500).json({
+      message: err.message,
+    });
+  }
+};
+
+const getStoreByVendor = async (req, res) => {
+  try {
+    const store = await getStoreByVendorId(req.params.vendorId);
+
+    if (!store) {
+      return res.status(404).json({
+        message: "Store not found for this vendor",
       });
     }
 
@@ -112,10 +143,7 @@ export {
   createStore,
   getAllStores,
   getStore,
+  getStoreByVendor,
   updateStore,
   deleteStore,
 };
-
-
-
-

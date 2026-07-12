@@ -12,6 +12,10 @@ export const getStoreById = async (id) => {
   return await storeModel.findById(id);
 };
 
+export const getStoreByVendorId = async (vendorId) => {
+  return await storeModel.findOne({ vendorId });
+};
+
 export const updateStoreById = async (id, updateData) => {
   return await storeModel.findByIdAndUpdate(id, updateData, {
     new: true,
