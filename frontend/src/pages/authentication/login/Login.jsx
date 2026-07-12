@@ -1,153 +1,147 @@
-import React, { useState } from 'react';
-import "./Login.css"
+import { useState } from "react";
+import "./Login.css";
 import { FloatingLabel, Form, Button } from "react-bootstrap";
-import { Link } from 'react-router-dom';
-import apiInstance from '../../../api/apiInstaince';
-const Login = () => {
+import { Link, useNavigate } from "react-router-dom";
+import { useDispatch } from "react-redux";
+import apiInstance from "../../../api/apiInstaince";
+import { loginSuccess } from "../../../features/user/userSlice";
 
+const Login = () => {
+  const navigate = useNavigate();
+  const dispatch = useDispatch();
   const [userData, setUserData] = useState({
     email: "",
-    password: ""
+    password: "",
   });
 
   function submitDetails(event) {
-    setUserData((prev) => (
-      {
-        ...prev,
-        [event.target.name]: event.target.value
-      }
-    ));
+    setUserData((prev) => ({
+      ...prev,
+      [event.target.name]: event.target.value,
+    }));
   }
 
   async function handleSubmit(event) {
     event.preventDefault();
     try {
-      let response = await apiInstance.post('/auth/login', userData);
+      const response = await apiInstance.post("/auth/login", userData);
       if (response.status === 200) {
-        if (response.data.token) {
-          localStorage.setItem("token", response.data.token);
+        dispatch(
+          loginSuccess({
+            accessToken: response.data.accessToken,
+            user: response.data.user,
+          })
+        );
+
+        const role = response.data.user?.role;
+        if (role === "superAdmin") {
+          navigate("/admin/dashboard");
+        } else if (role === "vendor") {
+          navigate("/vendor");
+        } else {
+          navigate("/customer");
         }
-        alert("Login successful!");
-        setUserData({
-          email: "",
-          password: "",
-        });
       }
-    }
-    catch (err) {
+    } catch (err) {
+      if (err.response?.data?.requiresVerification) {
+        alert(err.response.data.message);
+        navigate(
+          `/verify-email?email=${encodeURIComponent(
+            err.response.data.email || userData.email
+          )}`
+        );
+        return;
+      }
       alert(err.response?.data?.message || "Invalid email or password!");
     }
   }
-    return (
-      <div className="login-page">
 
-        {/* Floating Background Icons */}
-        <div className="floating-icon cart">🛒</div>
-        <div className="floating-icon box">📦</div>
-        <div className="floating-icon truck">🚚</div>
-        <div className="floating-icon payment">💳</div>
-        <div className="floating-icon analytics">📈</div>
+  return (
+    <div className="login-page">
+      <div className="floating-icon cart">🛒</div>
+      <div className="floating-icon box">📦</div>
+      <div className="floating-icon truck">🚚</div>
+      <div className="floating-icon payment">💳</div>
+      <div className="floating-icon analytics">📈</div>
 
-        {/* Left Section */}
-        <div className="hero-section">
+      <div className="hero-section">
+        <h1>MultiCommerce</h1>
+        <p>
+          One platform to manage multiple stores, products, orders and
+          customers.
+        </p>
 
-          <h1>MultiCommerce</h1>
+        <div className="feature-grid">
+          <div className="feature-card">
+            <span>🛒</span>
+            <h5>Products</h5>
+          </div>
+          <div className="feature-card">
+            <span>📦</span>
+            <h5>Orders</h5>
+          </div>
+          <div className="feature-card">
+            <span>🚚</span>
+            <h5>Delivery</h5>
+          </div>
+          <div className="feature-card">
+            <span>💳</span>
+            <h5>Payments</h5>
+          </div>
+        </div>
+      </div>
 
-          <p>
-            One platform to manage multiple stores,
-            products, orders and customers.
-          </p>
+      <div className="login-card">
+        <h2 className="login-title">Welcome Back</h2>
+        <p className="login-subtitle">Login to continue to your account</p>
 
-          <div className="feature-grid">
+        <Form onSubmit={handleSubmit}>
+          <FloatingLabel
+            controlId="floatingInput"
+            label="Email Address"
+            className="mb-3"
+          >
+            <Form.Control
+              type="email"
+              name="email"
+              value={userData.email}
+              onChange={submitDetails}
+              placeholder="Email"
+              required
+            />
+          </FloatingLabel>
 
-            <div className="feature-card">
-              <span>🛒</span>
-              <h5>Products</h5>
-            </div>
+          <FloatingLabel
+            controlId="floatingPassword"
+            label="Password"
+            className="mb-3"
+          >
+            <Form.Control
+              type="password"
+              name="password"
+              value={userData.password}
+              onChange={submitDetails}
+              placeholder="Password"
+              required
+            />
+          </FloatingLabel>
 
-            <div className="feature-card">
-              <span>📦</span>
-              <h5>Orders</h5>
-            </div>
-
-            <div className="feature-card">
-              <span>🚚</span>
-              <h5>Delivery</h5>
-            </div>
-
-            <div className="feature-card">
-              <span>💳</span>
-              <h5>Payments</h5>
-            </div>
-
+          <div className="forgot-password">
+            <Link to="/forgot-password">Forgot Password?</Link>
           </div>
 
-        </div>
+          <Button className="login-btn" type="submit">
+            Login
+          </Button>
 
-        {/* Login Card */}
-        <div className="login-card">
-
-          <h2 className="login-title">
-            Welcome Back 👋
-          </h2>
-
-          <p className="login-subtitle">
-            Login to continue to your account
+          <p className="register-text">
+            Don&apos;t have an account?
+            <Link to="/register"> Register</Link>
           </p>
-
-          <Form onSubmit={handleSubmit}>
-
-            <FloatingLabel
-              controlId="floatingInput"
-              label="Email Address"
-              className="mb-3"
-            >
-              <Form.Control
-                type="email"
-                name="email"
-                value={userData.email}
-                onChange={submitDetails}
-                placeholder="Email"
-                required
-              />
-            </FloatingLabel>
-
-            <FloatingLabel
-              controlId="floatingPassword"
-              label="Password"
-              className="mb-3"
-            >
-              <Form.Control
-                type="password"
-                name="password"
-                value={userData.password}
-                onChange={submitDetails}
-                placeholder="Password"
-                required
-              />
-            </FloatingLabel>
-
-            <div className="forgot-password">
-              <Link to="/forgot-password">
-                Forgot Password?
-              </Link>
-            </div>
-
-            <Button className="login-btn" type="submit">
-              Login
-            </Button>
-
-            <p className="register-text">
-              Don't have an account?
-              <Link to="/register"> Register</Link>
-            </p>
-
-          </Form>
-
-        </div>
-
+        </Form>
       </div>
-    );
-  };
+    </div>
+  );
+};
 
-  export default Login;
+export default Login;

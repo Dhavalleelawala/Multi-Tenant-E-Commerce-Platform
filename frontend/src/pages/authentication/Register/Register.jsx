@@ -1,14 +1,17 @@
-import React, { useState } from "react";
-import { Form, Button, Col, Row, Stack } from 'react-bootstrap';
-import { Link } from "react-router-dom";
+import { useState } from "react";
+import { Form, Button, Col, Row } from 'react-bootstrap';
+import { Link, useNavigate } from "react-router-dom";
 import apiInstance from "../../../api/apiInstaince.js";
+import "../login/Login.css";
+import "./Register.css";
 const Register = () => {
+  const navigate = useNavigate();
   const [userDetails, setUserDetails] = useState({
     firstName: "",
     lastName: "",
     email: "",
     password: "",
-    phone: "",
+    phoneNumber: "",
     role: ""
   });
 
@@ -24,17 +27,18 @@ const Register = () => {
     e.preventDefault();
     try {
       let response = await apiInstance.post("/auth/register", userDetails);
-      if (response.status === 200) {
-        if (response.data.token) {
-          localStorage.setItem("token", response.data.token);
+      if (response.status === 200 || response.status === 201) {
+        if (response.data.accessToken) {
+          localStorage.setItem("token", response.data.accessToken);
         }
-        alert("Registeration success!");
+        alert(response.data.message || "Registration successful!");
+        navigate(`/verify-email?email=${encodeURIComponent(userDetails.email)}`);
         setUserDetails({
           firstName: "",
           lastName: "",
           email: "",
           password: "",
-          phone: "",
+          phoneNumber: "",
           role: ""
         })
       }
@@ -166,9 +170,9 @@ const Register = () => {
 
               <Form.Control
                 type="tel"
-                name="phone"
+                name="phoneNumber"
                 placeholder="Phone Number"
-                value={userDetails.phone}
+                value={userDetails.phoneNumber}
                 onChange={updateUserDetails}
                 required
               />
