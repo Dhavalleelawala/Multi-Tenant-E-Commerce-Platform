@@ -5,7 +5,10 @@ export const createStore = async (storeData) => {
 };
 
 export const getAllStores = async () => {
-  return await storeModel.find({});
+  return await storeModel
+    .find({})
+    .populate("vendorId", "firstName lastName email role phoneNumber isActive")
+    .sort({ createdAt: -1 });
 };
 
 export const getStoreById = async (id) => {

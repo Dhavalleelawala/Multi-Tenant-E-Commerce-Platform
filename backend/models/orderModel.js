@@ -96,6 +96,32 @@ const orderSchema = new mongoose.Schema(
       default: "Pending",
     },
 
+    paymentMethod: {
+      type: String,
+      enum: ["COD", "UPI", "Card", "NetBanking", "Wallet"],
+      default: "COD",
+    },
+
+    paymentId: {
+      type: String,
+      default: null,
+    },
+
+    paidAt: {
+      type: Date,
+      default: null,
+    },
+
+    paymentNote: {
+      type: String,
+      default: null,
+    },
+
+    razorpayOrderId: {
+      type: String,
+      default: null,
+    },
+
     orderStatus: {
       type: String,
       enum: [
@@ -114,6 +140,12 @@ const orderSchema = new mongoose.Schema(
     timestamps: true,
   }
 );
+
+orderSchema.index({ customerId: 1, createdAt: -1 });
+orderSchema.index({ storeId: 1, createdAt: -1 });
+orderSchema.index({ paymentStatus: 1 });
+orderSchema.index({ orderStatus: 1 });
+orderSchema.index({ razorpayOrderId: 1 });
 
 // ==============================
 // Models

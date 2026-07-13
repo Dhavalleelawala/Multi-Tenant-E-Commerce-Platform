@@ -37,7 +37,35 @@ const storeSchema = new mongoose.Schema(
     address: {
       type: String,
       required: true,
+    },
+
+    shippingFee: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
+
+    freeShippingAbove: {
+      type: Number,
+      default: null,
+    },
+
+    shippingPolicy: {
+      type: String,
+      default: "",
       trim: true,
+    },
+
+    returnPolicy: {
+      type: String,
+      default: "",
+      trim: true,
+    },
+
+    estimatedDeliveryDays: {
+      type: Number,
+      default: 5,
+      min: 1,
     },
 
     isActive: {
@@ -49,6 +77,9 @@ const storeSchema = new mongoose.Schema(
     timestamps: true,
   }
 );
+
+storeSchema.index({ isActive: 1 });
+storeSchema.index({ storeName: "text", description: "text" });
 
 const storeModel = mongoose.model("Store", storeSchema);
 

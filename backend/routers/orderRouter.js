@@ -10,6 +10,10 @@ import {
   cancelOrder,
   returnOrder,
   deleteOrder,
+  payOrder,
+  updatePaymentStatus,
+  verifyRazorpayPayment,
+  getRazorpayConfig,
 } from "../controllers/orderController.js";
 
 import { authenticate, authorize } from "../middlewares/authMiddleware.js";
@@ -37,6 +41,29 @@ router.put(
   authenticate,
   authorize("vendor", "superAdmin"),
   updateOrderStatus
+);
+
+router.get("/razorpay/config", getRazorpayConfig);
+
+router.post(
+  "/pay/:id",
+  authenticate,
+  authorize("customer", "superAdmin"),
+  payOrder
+);
+
+router.post(
+  "/verify-payment",
+  authenticate,
+  authorize("customer", "superAdmin"),
+  verifyRazorpayPayment
+);
+
+router.put(
+  "/payment/:id",
+  authenticate,
+  authorize("vendor", "superAdmin"),
+  updatePaymentStatus
 );
 
 router.get("/", authenticate, authorize("superAdmin"), getAllOrders);
