@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
 import { logout } from "../features/user/userSlice";
-import "./authentication/login/Login.css";
+import AuthLayout from "../layouts/AuthLayout";
 
 const roleHome = {
   superAdmin: "/admin/dashboard",
@@ -12,38 +12,56 @@ const roleHome = {
 const Home = () => {
   const dispatch = useDispatch();
   const { user, isAuthenticated } = useSelector((state) => state.user);
-  const dashboardPath = roleHome[user?.role] || "/login";
+  const dashboardPath = roleHome[user?.role] || "/customer";
 
   return (
-    <div className="login-page" style={{ justifyContent: "center" }}>
-      <div className="login-card" style={{ textAlign: "center" }}>
-        <h2 className="login-title">MultiCommerce</h2>
+    <AuthLayout
+      title="MultiCommerce"
+      subtitle="Shop products, manage stores, and track orders in one place"
+    >
+      <h2>{isAuthenticated ? `Hi, ${user?.firstName || user?.email}` : "Welcome"}</h2>
+      <p className="fk-auth-lead">
+        {isAuthenticated
+          ? `Continue to your ${user?.role} panel or browse the shop.`
+          : "Browse products freely. Login when you are ready to buy."}
+      </p>
+
+      <div className="fk-auth-form">
         {isAuthenticated ? (
           <>
-            <p className="login-subtitle">
-              Welcome, {user?.firstName || user?.email}. Continue to your {user?.role} panel.
-            </p>
-            <p>
-              <Link to={dashboardPath}>Open Dashboard</Link>
-            </p>
-            <button
-              type="button"
-              className="login-btn"
-              onClick={() => dispatch(logout())}
+            <Link className="fk-auth-btn" to={dashboardPath} style={{ textAlign: "center", textDecoration: "none" }}>
+              Open Dashboard
+            </Link>
+            <Link
+              className="fk-auth-btn fk-auth-btn-secondary"
+              to="/customer"
+              style={{ textAlign: "center", textDecoration: "none" }}
             >
+              Browse Shop
+            </Link>
+            <button type="button" className="fk-auth-btn fk-auth-btn-secondary" onClick={() => dispatch(logout())}>
               Logout
             </button>
           </>
         ) : (
           <>
-            <p className="login-subtitle">Please login or create an account.</p>
-            <p className="register-text">
-              <Link to="/login">Login</Link> · <Link to="/register">Register</Link>
-            </p>
+            <Link className="fk-auth-btn" to="/customer" style={{ textAlign: "center", textDecoration: "none" }}>
+              Browse Shop
+            </Link>
+            <Link
+              className="fk-auth-btn fk-auth-btn-secondary"
+              to="/login"
+              style={{ textAlign: "center", textDecoration: "none" }}
+            >
+              Login
+            </Link>
+            <div className="fk-auth-footer">
+              New here? <Link to="/register">Create an account</Link>
+            </div>
           </>
         )}
       </div>
-    </div>
+    </AuthLayout>
   );
 };
 

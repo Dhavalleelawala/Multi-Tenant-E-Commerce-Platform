@@ -29,14 +29,28 @@ export const orderApi = {
   byStore: (storeId) => apiInstance.get(`/order/store/${storeId}`),
   getById: (id) => apiInstance.get(`/order/${id}`),
   updateStatus: (id, status) => apiInstance.put(`/order/status/${id}`, { status }),
+  pay: (id, paymentMethod) => apiInstance.post(`/order/pay/${id}`, { paymentMethod }),
+  verifyPayment: (payload) => apiInstance.post("/order/verify-payment", payload),
+  razorpayConfig: () => apiInstance.get("/order/razorpay/config"),
+  updatePayment: (id, payload) => apiInstance.put(`/order/payment/${id}`, payload),
   cancel: (id) => apiInstance.put(`/order/cancel/${id}`),
   returnOrder: (id) => apiInstance.put(`/order/return/${id}`),
   listAll: () => apiInstance.get("/order"),
   remove: (id) => apiInstance.delete(`/order/${id}`),
 };
 
+export const categoryApi = {
+  list: (params) => apiInstance.get("/category", { params }),
+  getBySlug: (slug) => apiInstance.get(`/category/${slug}`),
+  create: (payload) => apiInstance.post("/category", payload),
+  update: (id, payload) => apiInstance.put(`/category/${id}`, payload),
+};
+
 export const userApi = {
   getById: (id) => apiInstance.get(`/user/${id}`),
   update: (id, payload) => apiInstance.put(`/user/updateUser/${id}`, payload),
-  list: () => apiInstance.get("/user/admin/users"),
+  list: (params) => apiInstance.get("/user/admin/users", { params }),
+  toggleStatus: (id, isActive) =>
+    apiInstance.patch(`/user/admin/users/${id}/status`, { isActive }),
+  remove: (id) => apiInstance.delete(`/user/deleteUser/${id}`),
 };

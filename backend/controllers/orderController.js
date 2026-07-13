@@ -3,6 +3,13 @@ import { Order, OrderItem } from "../models/orderModel.js";
 import Product from "../models/productModel.js";
 import User from "../models/userModel.js";
 import Store from "../models/storeModel.js";
+import {
+  createRazorpayOrder,
+  getRazorpayKeyId,
+  isRazorpayConfigured,
+  verifyRazorpaySignature,
+} from "../services/razorpayService.js";
+import { sendOrderConfirmation, sendPaymentReceipt } from "../services/emailService.js";
 
 
 // ===============================================
@@ -116,8 +123,16 @@ export const createOrder = async (req, res) => {
       items,
       shippingFee = 0,
       tax = 0,
-      paymentStatus = "Pending",
+      paymentMethod = "COD",
     } = req.body;
+
+    const allowedMethods = ["COD", "UPI", "Card", "NetBanking", "Wallet"];
+    if (!allowedMethods.includes(paymentMethod)) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid payment method.",
+      });
+    }
 
     // Validate Required Fields
     if (!customerId || !storeId) {
@@ -177,6 +192,17 @@ export const createOrder = async (req, res) => {
     // Secure Order Number
     const orderNumber = `ORD-${Date.now()}-${randomInt(1000, 10000)}`;
 
+    // COD → Pending payment. Online → Razorpay checkout (Pending until verified).
+    const isOnline = paymentMethod !== "COD";
+
+    if (isOnline && !isRazorpayConfigured()) {
+      return res.status(503).json({
+        success: false,
+        message:
+          "Online payments require Razorpay. Add RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET, or choose Cash on Delivery.",
+      });
+    }
+
     const order = await Order.create({
       orderNumber,
       customerId,
@@ -185,16 +211,66 @@ export const createOrder = async (req, res) => {
       tax,
       shippingFee,
       totalAmount,
-      paymentStatus,
+      paymentMethod,
+      paymentStatus: "Pending",
+      paymentId: null,
+      paidAt: null,
+      paymentNote: isOnline ? "Awaiting Razorpay payment" : "Pay on delivery",
       orderStatus: "Pending",
     });
 
+    let razorpay = null;
+    if (isOnline) {
+      try {
+        razorpay = await createRazorpayOrder({
+          amount: totalAmount,
+          receipt: order.orderNumber,
+          notes: {
+            orderId: String(order._id),
+            orderNumber: order.orderNumber,
+          },
+        });
+        order.razorpayOrderId = razorpay.id;
+        await order.save();
+      } catch (rzpErr) {
+        await Order.findByIdAndDelete(order._id);
+        return res.status(502).json({
+          success: false,
+          message: rzpErr.message || "Failed to create Razorpay order.",
+        });
+      }
+    }
+
     await saveOrderItems(order._id, orderItems);
+
+    try {
+      const customer = await User.findById(customerId).select("email firstName");
+      await sendOrderConfirmation({
+        to: customer?.email,
+        orderNumber: order.orderNumber,
+        totalAmount: order.totalAmount,
+        paymentMethod: order.paymentMethod,
+        paymentStatus: order.paymentStatus,
+        orderStatus: order.orderStatus,
+      });
+    } catch (mailErr) {
+      console.error("Order confirmation email failed:", mailErr.message);
+    }
 
     return res.status(201).json({
       success: true,
-      message: "Order created successfully.",
+      message: isOnline
+        ? "Order created. Complete payment with Razorpay."
+        : "Order placed. Pay on delivery.",
       data: order,
+      razorpay: razorpay
+        ? {
+            key: razorpay.keyId,
+            orderId: razorpay.id,
+            amount: razorpay.amount,
+            currency: razorpay.currency,
+          }
+        : null,
     });
 
   } catch (error) {
@@ -218,8 +294,8 @@ export const getAllOrders = async (req, res) => {
   try {
 
     const orders = await Order.find()
-      .populate("customerId", "name email")
-      .populate("storeId", "name")
+      .populate("customerId", "firstName lastName email role")
+      .populate("storeId", "storeName email vendorId")
       .sort({ createdAt: -1 });
 
     return res.status(200).json({
@@ -381,6 +457,15 @@ export const getOrdersByStore = async (req, res) => {
 export const updateOrderStatus = async (req, res) => {
   try {
     const { status } = req.body;
+    const validStatuses = [
+      "Pending",
+      "Confirmed",
+      "Processing",
+      "Shipped",
+      "Delivered",
+      "Cancelled",
+      "Returned",
+    ];
 
     const order = await Order.findById(req.params.id);
 
@@ -401,7 +486,15 @@ export const updateOrderStatus = async (req, res) => {
       Returned: [],
     };
 
-    if (!allowedTransitions[order.orderStatus].includes(status)) {
+    const isAdmin = req.user?.role === "superAdmin";
+    if (!validStatuses.includes(status)) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid order status.",
+      });
+    }
+
+    if (!isAdmin && !allowedTransitions[order.orderStatus]?.includes(status)) {
       return res.status(400).json({
         success: false,
         message: `Cannot change status from ${order.orderStatus} to ${status}.`,
@@ -609,5 +702,271 @@ export const deleteOrder = async (req, res) => {
       error: error.message,
     });
 
+  }
+};
+
+// ===============================================
+// PAY ORDER (start / resume Razorpay for pending)
+// ===============================================
+
+export const payOrder = async (req, res) => {
+  try {
+    const { paymentMethod = "UPI" } = req.body;
+    const allowedMethods = ["UPI", "Card", "NetBanking", "Wallet"];
+
+    if (!allowedMethods.includes(paymentMethod)) {
+      return res.status(400).json({
+        success: false,
+        message: "Choose UPI, Card, NetBanking, or Wallet.",
+      });
+    }
+
+    if (!isRazorpayConfigured()) {
+      return res.status(503).json({
+        success: false,
+        message:
+          "Razorpay is not configured. Set RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET.",
+      });
+    }
+
+    const order = await Order.findById(req.params.id);
+    if (!order) {
+      return res.status(404).json({ success: false, message: "Order not found." });
+    }
+
+    if (
+      req.user.role !== "superAdmin" &&
+      String(order.customerId) !== String(req.user.id)
+    ) {
+      return res.status(403).json({ success: false, message: "Access denied." });
+    }
+
+    if (["Cancelled", "Returned"].includes(order.orderStatus)) {
+      return res.status(400).json({
+        success: false,
+        message: "Cannot pay for cancelled or returned orders.",
+      });
+    }
+
+    if (order.paymentStatus === "Paid") {
+      return res.status(400).json({
+        success: false,
+        message: "Order is already paid.",
+      });
+    }
+
+    order.paymentMethod = paymentMethod;
+
+    let razorpay;
+    try {
+      razorpay = await createRazorpayOrder({
+        amount: order.totalAmount,
+        receipt: order.orderNumber,
+        notes: {
+          orderId: String(order._id),
+          orderNumber: order.orderNumber,
+        },
+      });
+    } catch (rzpErr) {
+      return res.status(502).json({
+        success: false,
+        message: rzpErr.message || "Failed to create Razorpay order.",
+      });
+    }
+
+    order.razorpayOrderId = razorpay.id;
+    order.paymentNote = "Awaiting Razorpay payment";
+    await order.save();
+
+    return res.status(200).json({
+      success: true,
+      message: "Razorpay order created. Complete payment.",
+      data: order,
+      razorpay: {
+        key: razorpay.keyId,
+        orderId: razorpay.id,
+        amount: razorpay.amount,
+        currency: razorpay.currency,
+      },
+    });
+  } catch (error) {
+    return res.status(500).json({
+      success: false,
+      message: error.message || "Payment failed.",
+    });
+  }
+};
+
+// ===============================================
+// VERIFY RAZORPAY PAYMENT
+// ===============================================
+
+export const verifyRazorpayPayment = async (req, res) => {
+  try {
+    const {
+      orderId,
+      razorpay_order_id,
+      razorpay_payment_id,
+      razorpay_signature,
+    } = req.body;
+
+    if (
+      !orderId ||
+      !razorpay_order_id ||
+      !razorpay_payment_id ||
+      !razorpay_signature
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Missing Razorpay payment details.",
+      });
+    }
+
+    const order = await Order.findById(orderId);
+    if (!order) {
+      return res.status(404).json({ success: false, message: "Order not found." });
+    }
+
+    if (
+      req.user.role !== "superAdmin" &&
+      String(order.customerId) !== String(req.user.id)
+    ) {
+      return res.status(403).json({ success: false, message: "Access denied." });
+    }
+
+    if (order.paymentStatus === "Paid") {
+      return res.status(200).json({
+        success: true,
+        message: "Order already paid.",
+        data: order,
+      });
+    }
+
+    if (
+      order.razorpayOrderId &&
+      order.razorpayOrderId !== razorpay_order_id
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Razorpay order mismatch.",
+      });
+    }
+
+    const valid = verifyRazorpaySignature({
+      razorpayOrderId: razorpay_order_id,
+      razorpayPaymentId: razorpay_payment_id,
+      razorpaySignature: razorpay_signature,
+    });
+
+    if (!valid) {
+      order.paymentStatus = "Failed";
+      order.paymentNote = "Razorpay signature verification failed";
+      await order.save();
+      return res.status(400).json({
+        success: false,
+        message: "Payment verification failed.",
+      });
+    }
+
+    order.paymentStatus = "Paid";
+    order.paymentId = razorpay_payment_id;
+    order.razorpayOrderId = razorpay_order_id;
+    order.paidAt = new Date();
+    order.paymentNote = `Paid via Razorpay (${order.paymentMethod})`;
+    if (order.orderStatus === "Pending") {
+      order.orderStatus = "Confirmed";
+    }
+    await order.save();
+
+    try {
+      const customer = await User.findById(order.customerId).select("email");
+      await sendPaymentReceipt({
+        to: customer?.email,
+        orderNumber: order.orderNumber,
+        totalAmount: order.totalAmount,
+        paymentId: order.paymentId,
+      });
+    } catch (mailErr) {
+      console.error("Payment receipt email failed:", mailErr.message);
+    }
+
+    return res.status(200).json({
+      success: true,
+      message: "Payment verified successfully.",
+      data: order,
+    });
+  } catch (error) {
+    return res.status(500).json({
+      success: false,
+      message: error.message || "Payment verification failed.",
+    });
+  }
+};
+
+export const getRazorpayConfig = async (req, res) => {
+  return res.status(200).json({
+    success: true,
+    configured: isRazorpayConfigured(),
+    keyId: getRazorpayKeyId(),
+  });
+};
+
+// ===============================================
+// UPDATE PAYMENT STATUS (vendor/admin)
+// ===============================================
+
+export const updatePaymentStatus = async (req, res) => {
+  try {
+    const { paymentStatus, paymentNote } = req.body;
+    const allowed = ["Pending", "Paid", "Failed", "Refunded"];
+
+    if (!allowed.includes(paymentStatus)) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid payment status.",
+      });
+    }
+
+    const order = await Order.findById(req.params.id);
+    if (!order) {
+      return res.status(404).json({ success: false, message: "Order not found." });
+    }
+
+    if (req.user.role === "vendor") {
+      const store = await Store.findById(order.storeId);
+      if (!store || String(store.vendorId) !== String(req.user.id)) {
+        return res.status(403).json({
+          success: false,
+          message: "You can only update payments for your store orders.",
+        });
+      }
+    }
+
+    order.paymentStatus = paymentStatus;
+    if (paymentNote) order.paymentNote = paymentNote;
+
+    if (paymentStatus === "Paid") {
+      order.paidAt = order.paidAt || new Date();
+      order.paymentId = order.paymentId || `PAY-${Date.now()}-${randomInt(1000, 10000)}`;
+      if (order.orderStatus === "Pending") order.orderStatus = "Confirmed";
+      order.paymentNote = order.paymentNote || "Marked paid by store/admin";
+    }
+
+    if (paymentStatus === "Refunded") {
+      order.paymentNote = paymentNote || "Refunded by store/admin";
+    }
+
+    await order.save();
+
+    return res.status(200).json({
+      success: true,
+      message: "Payment status updated.",
+      data: order,
+    });
+  } catch (error) {
+    return res.status(500).json({
+      success: false,
+      message: error.message || "Failed to update payment.",
+    });
   }
 };

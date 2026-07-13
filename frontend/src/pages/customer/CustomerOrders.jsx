@@ -1,11 +1,17 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { useSelector } from "react-redux";
 import { orderApi } from "../../api/services";
+import usePagination from "../../hooks/usePagination";
+import Pagination from "../../components/Pagination";
+import { completeRazorpayPayment } from "../../utils/completeRazorpayPayment";
 
 const CustomerOrders = () => {
   const user = useSelector((state) => state.user.user);
   const [orders, setOrders] = useState([]);
   const [message, setMessage] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [payingId, setPayingId] = useState(null);
 
   useEffect(() => {
     let active = true;
@@ -19,6 +25,8 @@ const CustomerOrders = () => {
       } catch (err) {
         if (!active) return;
         setMessage(err.response?.data?.message || "Unable to load orders.");
+      } finally {
+        if (active) setLoading(false);
       }
     }
 
@@ -51,53 +59,139 @@ const CustomerOrders = () => {
     }
   }
 
+  async function payNow(orderId) {
+    setPayingId(orderId);
+    try {
+      const response = await orderApi.pay(orderId, "UPI");
+      const order = response.data?.data;
+      const razorpay = response.data?.razorpay;
+      await completeRazorpayPayment({
+        order,
+        razorpay,
+        user,
+        description: `Pay for ${order?.orderNumber || "order"}`,
+      });
+      await reloadOrders();
+      setMessage("Payment successful.");
+    } catch (err) {
+      alert(err.response?.data?.message || err.message || "Payment failed");
+    } finally {
+      setPayingId(null);
+    }
+  }
+
+  const { pageItems, page, setPage, totalPages, totalItems, from, to } = usePagination(orders, {
+    pageSize: 10,
+  });
+
   return (
-    <div className="stack-gap">
-      <div>
-        <h2 className="page-title">My Orders</h2>
-        <p className="page-subtitle">Track, cancel, or return your orders.</p>
+    <>
+      <div className="shop-page-header">
+        <h1 className="shop-page-title">My Orders</h1>
+        <Link className="shop-btn shop-btn-outline" to="/customer/payments">
+          Payment history
+        </Link>
       </div>
+      {message ? <p className="shop-muted">{message}</p> : null}
 
-      {message ? <p className="muted">{message}</p> : null}
-
-      <div className="table-card">
-        <table className="data-table">
-          <thead>
-            <tr>
-              <th>Order</th>
-              <th>Total</th>
-              <th>Payment</th>
-              <th>Status</th>
-              <th>Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            {orders.map((order) => (
-              <tr key={order._id}>
-                <td>{order.orderNumber || order._id}</td>
-                <td>₹{order.totalAmount}</td>
-                <td>{order.paymentStatus}</td>
-                <td>
-                  <span className="status-chip">{order.orderStatus}</span>
-                </td>
-                <td className="row-actions">
-                  {["Pending", "Confirmed"].includes(order.orderStatus) ? (
-                    <button type="button" className="panel-btn danger" onClick={() => cancel(order._id)}>
-                      Cancel
-                    </button>
-                  ) : null}
-                  {order.orderStatus === "Delivered" ? (
-                    <button type="button" className="panel-btn secondary" onClick={() => returnOrder(order._id)}>
-                      Return
-                    </button>
-                  ) : null}
-                </td>
+      {loading ? (
+        <p className="shop-muted">Loading orders...</p>
+      ) : !orders.length ? (
+        <div className="shop-empty">
+          <h2>No orders yet</h2>
+          <p>When you place an order, it will show up here.</p>
+          <Link className="shop-btn shop-btn-primary" to="/customer/products">
+            Continue Shopping
+          </Link>
+        </div>
+      ) : (
+        <div className="shop-panel">
+          <table className="shop-table">
+            <thead>
+              <tr>
+                <th>Order</th>
+                <th>Total</th>
+                <th>Payment</th>
+                <th>Status</th>
+                <th>Actions</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </div>
+            </thead>
+            <tbody>
+              {pageItems.map((order) => {
+                const canPay =
+                  order.paymentStatus === "Pending" &&
+                  !["Cancelled", "Returned"].includes(order.orderStatus);
+
+                return (
+                  <tr key={order._id}>
+                    <td>
+                      <strong>{order.orderNumber || order._id.slice(-8)}</strong>
+                      <div className="shop-muted" style={{ fontSize: "0.8rem", marginTop: 4 }}>
+                        {order.createdAt
+                          ? new Date(order.createdAt).toLocaleString()
+                          : ""}
+                      </div>
+                    </td>
+                    <td>₹{order.totalAmount}</td>
+                    <td>
+                      <div>{order.paymentMethod || "—"}</div>
+                      <span className="shop-chip" style={{ marginTop: 4 }}>
+                        {order.paymentStatus}
+                      </span>
+                    </td>
+                    <td>
+                      <span className="shop-chip">{order.orderStatus}</span>
+                    </td>
+                    <td style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                      {canPay ? (
+                        <button
+                          type="button"
+                          className="shop-btn shop-btn-primary"
+                          style={{ padding: "8px 12px" }}
+                          disabled={payingId === order._id}
+                          onClick={() => payNow(order._id)}
+                        >
+                          {payingId === order._id ? "Paying..." : "Pay Now"}
+                        </button>
+                      ) : null}
+                      {["Pending", "Confirmed"].includes(order.orderStatus) ? (
+                        <button
+                          type="button"
+                          className="shop-btn shop-btn-ghost"
+                          style={{ padding: "8px 12px" }}
+                          onClick={() => cancel(order._id)}
+                        >
+                          Cancel
+                        </button>
+                      ) : null}
+                      {order.orderStatus === "Delivered" ? (
+                        <button
+                          type="button"
+                          className="shop-btn shop-btn-outline"
+                          style={{ padding: "8px 12px" }}
+                          onClick={() => returnOrder(order._id)}
+                        >
+                          Return
+                        </button>
+                      ) : null}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+          <Pagination
+            variant="shop"
+            page={page}
+            totalPages={totalPages}
+            totalItems={totalItems}
+            from={from}
+            to={to}
+            onPageChange={setPage}
+          />
+        </div>
+      )}
+    </>
   );
 };
 

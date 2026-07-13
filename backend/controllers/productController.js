@@ -1,12 +1,19 @@
 import Product from "../models/productModel.js";
+import Category from "../models/categoryModel.js";
 import uploadToCloudinary from "../utils/uploadToCloudinary.js";
 import cloudinary from "../configs/cloudinary.js";
+import {
+  ensureUniqueSku,
+  generateProductSku,
+  generateProductSlug,
+} from "../utils/generateProductSku.js";
 
 export const createProduct = async (req, res) => {
   try {
-    let images = [];
+    let images = Array.isArray(req.body.images) ? req.body.images : [];
 
     if (req.files && req.files.length > 0) {
+      images = [];
       for (const file of req.files) {
         const result = await uploadToCloudinary(file.buffer);
 
@@ -17,10 +24,39 @@ export const createProduct = async (req, res) => {
       }
     }
 
+    let variants = [];
+    if (req.body.variants) {
+      try {
+        variants =
+          typeof req.body.variants === "string"
+            ? JSON.parse(req.body.variants)
+            : req.body.variants;
+      } catch {
+        variants = [];
+      }
+    }
+
+    const body = { ...req.body };
+    delete body.variants;
+    delete body.sku;
+    delete body.slug;
+
+    const baseSku = generateProductSku({
+      name: body.name,
+      brand: body.brand,
+      storeId: body.store,
+      variants,
+    });
+    const sku = await ensureUniqueSku(Product, baseSku);
+    const slug = generateProductSlug(body.name);
+
     const product = await Product.create({
-      ...req.body,
+      ...body,
       vendor: req.user.id,
       images,
+      variants,
+      sku,
+      slug,
     });
 
     res.status(201).json({
@@ -120,6 +156,20 @@ export const getAllProducts = async (req, res) => {
       query.status = req.query.status;
     }
 
+    if (req.query.category) {
+      const categoryParam = req.query.category;
+      if (/^[0-9a-fA-F]{24}$/.test(categoryParam)) {
+        query.category = categoryParam;
+      } else {
+        const categoryDoc = await Category.findOne({ slug: categoryParam });
+        if (categoryDoc) {
+          query.category = categoryDoc._id;
+        } else {
+          return res.status(200).json([]);
+        }
+      }
+    }
+
     const products = await Product.find(query)
       .populate("category")
       .populate("store")
@@ -141,7 +191,9 @@ export const searchProducts = async (req, res) => {
       $regex: keyword,
       $options: "i",
     },
-  });
+  })
+    .populate("category")
+    .populate("store");
 
   res.status(200).json(products);
 };

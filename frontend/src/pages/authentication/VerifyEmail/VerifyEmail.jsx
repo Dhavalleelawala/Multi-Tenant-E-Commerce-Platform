@@ -1,12 +1,19 @@
 import { useState } from "react";
-import { FloatingLabel, Form, Button } from "react-bootstrap";
 import { Link, useSearchParams, useNavigate } from "react-router-dom";
 import apiInstance from "../../../api/apiInstaince";
-import "../login/Login.css";
+import AuthLayout from "../../../layouts/AuthLayout";
 
 const VerifyEmail = () => {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
+  const portal = searchParams.get("portal") || "customer";
+  const loginPath =
+    portal === "vendor"
+      ? "/vendor/login"
+      : portal === "admin"
+        ? "/admin/login"
+        : "/login";
+  const [submitting, setSubmitting] = useState(false);
   const [formData, setFormData] = useState({
     email: searchParams.get("email") || "",
     otp: "",
@@ -21,70 +28,64 @@ const VerifyEmail = () => {
 
   async function handleSubmit(event) {
     event.preventDefault();
-
+    setSubmitting(true);
     try {
       const response = await apiInstance.post("/auth/verify-email", formData);
-
       if (response.status === 200) {
         alert(response.data.message || "Email verified successfully.");
-        navigate("/login");
+        navigate(loginPath);
       }
     } catch (err) {
       alert(err.response?.data?.message || "Invalid or expired OTP.");
+    } finally {
+      setSubmitting(false);
     }
   }
 
   return (
-    <div className="login-page">
-      <div className="floating-icon cart">🛒</div>
-      <div className="floating-icon box">📦</div>
-      <div className="floating-icon truck">🚚</div>
-      <div className="floating-icon payment">💳</div>
-      <div className="floating-icon analytics">📈</div>
+    <AuthLayout
+      title="Verify Email"
+      subtitle="Enter the OTP sent to your inbox to activate your account"
+    >
+      <h2>Email verification</h2>
+      <p className="fk-auth-lead">Check your email for the 6-digit OTP</p>
 
-      <div className="hero-section">
-        <h1>MultiCommerce</h1>
-        <p>Verify your email to activate your account.</p>
-      </div>
+      <form className="fk-auth-form" onSubmit={handleSubmit}>
+        <div className="fk-auth-field">
+          <label htmlFor="verify-email">Email Address</label>
+          <input
+            id="verify-email"
+            type="email"
+            name="email"
+            value={formData.email}
+            onChange={updateField}
+            placeholder="Enter Email"
+            required
+          />
+        </div>
 
-      <div className="login-card">
-        <h2 className="login-title">Verify Email</h2>
-        <p className="login-subtitle">Enter the OTP sent to your email.</p>
+        <div className="fk-auth-field">
+          <label htmlFor="verify-otp">OTP</label>
+          <input
+            id="verify-otp"
+            type="text"
+            name="otp"
+            value={formData.otp}
+            onChange={updateField}
+            placeholder="Enter 6-digit OTP"
+            required
+          />
+        </div>
 
-        <Form onSubmit={handleSubmit}>
-          <FloatingLabel controlId="verifyEmail" label="Email Address" className="mb-3">
-            <Form.Control
-              type="email"
-              name="email"
-              value={formData.email}
-              onChange={updateField}
-              placeholder="Email"
-              required
-            />
-          </FloatingLabel>
+        <button className="fk-auth-btn" type="submit" disabled={submitting}>
+          {submitting ? "Verifying..." : "Verify Email"}
+        </button>
 
-          <FloatingLabel controlId="verifyOtp" label="OTP" className="mb-3">
-            <Form.Control
-              type="text"
-              name="otp"
-              value={formData.otp}
-              onChange={updateField}
-              placeholder="6-digit OTP"
-              required
-            />
-          </FloatingLabel>
-
-          <Button className="login-btn" type="submit">
-            Verify Email
-          </Button>
-
-          <p className="register-text">
-            Already verified?
-            <Link to="/login"> Login</Link>
-          </p>
-        </Form>
-      </div>
-    </div>
+        <div className="fk-auth-footer">
+          Already verified? <Link to={loginPath}>Log in</Link>
+        </div>
+      </form>
+    </AuthLayout>
   );
 };
 

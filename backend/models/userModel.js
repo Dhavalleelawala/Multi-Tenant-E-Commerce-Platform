@@ -110,6 +110,8 @@ userSchema.methods.incrementOTPAttempts = async function () {
   await this.save({ validateBeforeSave: false });
 };
 
+userSchema.index({ role: 1, isActive: 1 });
+userSchema.index({ tenantId: 1 });
 
 const userModel = mongoose.model('User', userSchema);
 export default userModel;

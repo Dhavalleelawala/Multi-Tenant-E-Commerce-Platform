@@ -98,4 +98,9 @@ const productSchema = new mongoose.Schema(
 }
 );
 
+productSchema.index({ store: 1, status: 1 });
+productSchema.index({ vendor: 1 });
+productSchema.index({ category: 1 });
+productSchema.index({ name: "text", description: "text", brand: "text" });
+
 export default mongoose.model("Product",productSchema);
