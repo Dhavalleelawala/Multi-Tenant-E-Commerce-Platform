@@ -1,7 +1,7 @@
 import express from "express";
 import helmet from "helmet";
 import router from "./routers/index.js";
-import "./configs/database.js";
+import { ensureDb } from "./configs/database.js";
 import envConfig from "./configs/envConfig.js";
 import cors from "cors";
 import cookieParser from "cookie-parser";
@@ -49,12 +49,24 @@ app.use(
   })
 );
 app.use(cookieParser());
-app.use("/api", router);
 
-app.get("/health", (_req, res) => {
+// Wait for MongoDB on every API request (required on Vercel cold starts).
+app.use("/api", ensureDb, router);
+
+app.get("/health", async (_req, res) => {
+  let dbState = "unknown";
+  try {
+    const { default: mongoose } = await import("mongoose");
+    const states = ["disconnected", "connected", "connecting", "disconnecting"];
+    dbState = states[mongoose.connection.readyState] || String(mongoose.connection.readyState);
+  } catch {
+    dbState = "error";
+  }
+
   res.status(200).json({
     status: "ok",
     service: "MultiCommerce API",
+    db: dbState,
     timestamp: new Date().toISOString(),
   });
 });

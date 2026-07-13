@@ -1,14 +1,69 @@
 import mongoose from "mongoose";
 import envConfig from "./envConfig.js";
 
-export const db = async () => {
-    try {
-        await mongoose.connect(envConfig.MONGODB_URL);
-        console.log("Connected to MongoDB");
-    } catch (error) {
-        console.log(error);
-        return;
-    }
+/**
+ * Cached connection for Vercel serverless (reuse across warm invocations).
+ * Without waiting for connect, Mongoose buffers queries and times out at 10s.
+ */
+const globalCache = globalThis;
+
+if (!globalCache.__multicommerceMongoose) {
+  globalCache.__multicommerceMongoose = { conn: null, promise: null };
 }
 
-export default db();
+const cache = globalCache.__multicommerceMongoose;
+
+export async function connectDB() {
+  const uri = String(envConfig.MONGODB_URL || "").trim();
+
+  if (!uri) {
+    throw new Error("MONGODB_URL is not set");
+  }
+
+  if (cache.conn && mongoose.connection.readyState === 1) {
+    return cache.conn;
+  }
+
+  if (!cache.promise) {
+    mongoose.set("bufferCommands", false);
+
+    cache.promise = mongoose
+      .connect(uri, {
+        serverSelectionTimeoutMS: 10000,
+        maxPoolSize: 10,
+      })
+      .then((m) => {
+        console.log("Connected to MongoDB");
+        return m;
+      })
+      .catch((err) => {
+        cache.promise = null;
+        console.error("MongoDB connection failed:", err.message);
+        throw err;
+      });
+  }
+
+  cache.conn = await cache.promise;
+  return cache.conn;
+}
+
+/** Express middleware — ensure DB is ready before route handlers. */
+export async function ensureDb(req, res, next) {
+  try {
+    await connectDB();
+    next();
+  } catch (err) {
+    return res.status(503).json({
+      message:
+        err.message ||
+        "Database unavailable. Check MONGODB_URL and Atlas Network Access (allow 0.0.0.0/0 for Vercel).",
+    });
+  }
+}
+
+// Local / long-running process: connect on boot (non-blocking log only).
+if (!process.env.VERCEL) {
+  connectDB().catch(() => {});
+}
+
+export default connectDB;

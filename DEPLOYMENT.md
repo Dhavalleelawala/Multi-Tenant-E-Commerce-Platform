@@ -23,6 +23,18 @@ Also required on backend: `MONGODB_URL`, `JWT_*`, email, Cloudinary, Razorpay, `
 
 ---
 
+## MongoDB Atlas (required for Vercel)
+
+If you see `users.findOne() buffering timed out`:
+
+1. Atlas → **Network Access** → add `0.0.0.0/0` (allow from anywhere; needed for Vercel serverless IPs).
+2. Confirm `MONGODB_URL` is set on the **multicommerce-api** Vercel project (production).
+3. Redeploy the API after changing Network Access or env vars.
+
+The API now awaits MongoDB on each `/api` request (serverless-safe cached connection).
+
+---
+
 ## Redeploy
 
 ```bash
