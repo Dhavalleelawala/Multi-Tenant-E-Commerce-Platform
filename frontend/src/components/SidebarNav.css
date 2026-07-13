@@ -1,0 +1,89 @@
+.side-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.side-nav-item,
+.side-nav-group {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.side-nav-link,
+.side-nav-group-btn {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 11px 14px;
+  border-radius: 12px;
+  border: none;
+  background: transparent;
+  color: #cbd5e1;
+  text-decoration: none;
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+  transition: 0.2s ease;
+  box-sizing: border-box;
+}
+
+.side-nav-link:hover,
+.side-nav-group-btn:hover,
+.side-nav-link.active,
+.side-nav-group.has-active > .side-nav-group-btn {
+  background: rgba(37, 99, 235, 0.22);
+  color: #fff;
+}
+
+.side-nav-link i,
+.side-nav-group-btn i:first-child {
+  width: 1.1rem;
+  text-align: center;
+  flex-shrink: 0;
+}
+
+.side-nav-link span,
+.side-nav-group-btn span {
+  flex: 1;
+}
+
+.side-nav-chevron {
+  margin-left: auto;
+  font-size: 0.7rem;
+  opacity: 0.75;
+}
+
+.side-nav-children {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 2px 0 6px 10px;
+  margin-left: 12px;
+  border-left: 1px solid rgba(148, 163, 184, 0.22);
+}
+
+.side-nav-children .side-nav-link {
+  padding: 9px 12px;
+  font-size: 0.92rem;
+  color: #94a3b8;
+}
+
+.side-nav-children .side-nav-link:hover,
+.side-nav-children .side-nav-link.active {
+  color: #f8fafc;
+  background: rgba(56, 189, 248, 0.14);
+}
+
+.side-nav-badge {
+  margin-left: auto;
+  font-style: normal;
+  background: #06b6d4;
+  color: #0f172a;
+  border-radius: 999px;
+  padding: 2px 8px;
+  font-size: 0.75rem;
+  font-weight: 700;
+}

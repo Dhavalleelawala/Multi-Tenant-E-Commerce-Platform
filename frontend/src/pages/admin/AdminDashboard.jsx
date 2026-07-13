@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
 import apiInstance from "../../api/apiInstaince";
+import { SalesAreaChart } from "../../components/charts/AnalyticsCharts";
+import { notify } from "../../utils/notify";
 
 const formatCurrency = (value) =>
   new Intl.NumberFormat("en-IN", {
@@ -12,7 +14,7 @@ const AdminDashboard = () => {
   const [stats, setStats] = useState(null);
   const [dailyReport, setDailyReport] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
+  const [error, setError] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -25,7 +27,8 @@ const AdminDashboard = () => {
         setDailyReport(response.data.dailyReport || []);
       } catch (err) {
         if (!active) return;
-        setError(err.response?.data?.message || "Failed to load dashboard");
+        setError(true);
+        notify.fromError(err, "Failed to load dashboard");
       } finally {
         if (active) setLoading(false);
       }
@@ -41,8 +44,8 @@ const AdminDashboard = () => {
     return <p className="dashboard-loading">Loading dashboard...</p>;
   }
 
-  if (error) {
-    return <p className="dashboard-error">{error}</p>;
+  if (error || !stats) {
+    return <p className="dashboard-error">Unable to load dashboard. Please try again.</p>;
   }
 
   const cards = [
@@ -57,7 +60,12 @@ const AdminDashboard = () => {
   ];
 
   return (
-    <div>
+    <div className="stack-gap">
+      <div>
+        <h2 className="page-title">Platform Analytics</h2>
+        <p className="page-subtitle">Revenue, orders, inventory and 7-day trends.</p>
+      </div>
+
       <div className="dashboard-grid">
         {cards.map((card) => (
           <div className="stat-card" key={card.label}>
@@ -68,7 +76,12 @@ const AdminDashboard = () => {
       </div>
 
       <section className="dashboard-panel">
-        <h3>Daily Report (Last 7 Days)</h3>
+        <h3>Sales & Orders (Last 7 Days)</h3>
+        <SalesAreaChart data={dailyReport} />
+      </section>
+
+      <section className="dashboard-panel">
+        <h3>Daily Report Table</h3>
         <table className="daily-table">
           <thead>
             <tr>

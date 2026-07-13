@@ -1,7 +1,8 @@
-import { NavLink, Outlet, useNavigate } from "react-router-dom";
+import { Outlet, useNavigate } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
 import { logout } from "../features/user/userSlice";
 import apiInstance from "../api/apiInstaince";
+import SidebarNav from "../components/SidebarNav";
 import "./PanelLayout.css";
 
 const PanelLayout = ({
@@ -9,6 +10,8 @@ const PanelLayout = ({
   brandSubtitle,
   menuItems,
   homePath,
+  logoutPath = "/login",
+  logoutEndpoint = "/auth/logout",
 }) => {
   const dispatch = useDispatch();
   const navigate = useNavigate();
@@ -19,12 +22,12 @@ const PanelLayout = ({
 
   async function handleLogout() {
     try {
-      await apiInstance.post("/auth/logout");
+      await apiInstance.post(logoutEndpoint);
     } catch {
       // ignore
     } finally {
       dispatch(logout());
-      navigate("/login");
+      navigate(logoutPath);
     }
   }
 
@@ -35,25 +38,7 @@ const PanelLayout = ({
           <h1>{brandTitle}</h1>
           <p>{brandSubtitle}</p>
         </div>
-
-        <nav className="panel-nav">
-          {menuItems.map((item) => (
-            <NavLink
-              key={item.to}
-              to={item.to}
-              end={item.end}
-              className={({ isActive }) =>
-                isActive ? "panel-nav-link active" : "panel-nav-link"
-              }
-            >
-              <span>{item.icon}</span>
-              {item.label}
-              {item.showCartBadge && cartCount > 0 ? (
-                <em className="panel-badge">{cartCount}</em>
-              ) : null}
-            </NavLink>
-          ))}
-        </nav>
+        <SidebarNav menuItems={menuItems} cartCount={cartCount} />
       </aside>
 
       <div className="panel-main">
