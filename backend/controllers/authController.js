@@ -5,18 +5,75 @@ import envConfig from "../configs/envConfig.js";
 import jwt from "jsonwebtoken";
 import { generateAccessToken, generateRefreshToken, generateResetToken, hashResetToken } from "../utils/generateToken.js";
 import { sendEmail, sendOTP } from "../services/emailService.js";
+import { clearRefreshCookie, getRefreshCookieOptions } from "../utils/cookieOptions.js";
 // create  User
 export const registerUser = async (req, res) => {
     try {
+        const email = String(req.body.email || "").trim().toLowerCase();
+        const { password, role, firstName, lastName, phoneNumber } = req.body;
+
+        if (!email || !password || !firstName || !lastName) {
+            return res.status(400).json({
+                message: "Email, password, first name and last name are required"
+            });
+        }
+
+        if (role && role !== "customer") {
+            return res.status(403).json({
+                message:
+                    role === "vendor"
+                        ? "Vendors must register at the vendor portal (/vendor/register)."
+                        : "This registration is for customers only.",
+                useVendorPortal: role === "vendor",
+            });
+        }
+
+        const safeRole = "customer";
+
+        const existingUser = await User.findOne({ email }).select("+otp.code +otp.expiresAt");
+
+        if (existingUser) {
+            if (existingUser.isEmailVerified) {
+                return res.status(409).json({
+                    message: "Email already registered. Please login."
+                });
+            }
+
+            if (existingUser.role && existingUser.role !== "customer") {
+                return res.status(409).json({
+                    message: "Email already registered with another account type."
+                });
+            }
+
+            const otp = crypto.randomInt(100000, 1000000).toString();
+            existingUser.password = password;
+            existingUser.role = safeRole;
+            existingUser.firstName = firstName;
+            existingUser.lastName = lastName;
+            existingUser.phoneNumber = phoneNumber;
+            existingUser.otp = {
+                code: otp,
+                type: "email_verification",
+                expiresAt: new Date(Date.now() + 10 * 60 * 1000)
+            };
+            await existingUser.save();
+            await sendOTP(existingUser.email, otp);
+
+            return res.status(200).json({
+                message: "Account already exists but is not verified. A new OTP has been sent to your email.",
+                userId: existingUser._id,
+                email: existingUser.email
+            });
+        }
+
         const otp = crypto.randomInt(100000, 1000000).toString();
         const user = await User.create({
-            email: req.body.email,
-            password: req.body.password,
-            role: req.body.role || "customer",
-            firstName: req.body.firstName,
-            lastName: req.body.lastName,
-            phoneNumber: req.body.phoneNumber,
-
+            email,
+            password,
+            role: safeRole,
+            firstName,
+            lastName,
+            phoneNumber,
             otp: {
                 code: otp,
                 type: "email_verification",
@@ -26,14 +83,20 @@ export const registerUser = async (req, res) => {
 
         await sendOTP(user.email, otp);
 
-        res.status(201).json({
+        return res.status(201).json({
             message: "User created successfully. Please verify the OTP sent to your email.",
             userId: user._id,
             email: user.email
         });
     } catch (err) {
-        res.status(500).json({
-            message: err.message
+        if (err.code === 11000) {
+            return res.status(409).json({
+                message: "Email already registered. Please login or use another email."
+            });
+        }
+
+        return res.status(500).json({
+            message: err.message || "Registration failed"
         });
     }
 };
@@ -115,6 +178,26 @@ export const loggedIn = async (req, res) => {
             });
         }
 
+        if (user.isActive === false) {
+            return res.status(403).json({
+                message: "Your account has been deactivated. Contact admin for support."
+            });
+        }
+
+        if (user.role === "superAdmin") {
+            return res.status(403).json({
+                message: "Super Admins must sign in at the admin portal (/admin/login).",
+                useAdminPortal: true,
+            });
+        }
+
+        if (user.role === "vendor") {
+            return res.status(403).json({
+                message: "Vendors must sign in at the vendor portal (/vendor/login).",
+                useVendorPortal: true,
+            });
+        }
+
         const accessToken = generateAccessToken(user);
         const refreshToken = generateRefreshToken(user);
 
@@ -122,12 +205,7 @@ export const loggedIn = async (req, res) => {
         user.lastLogin = new Date();
         await user.save();
 
-        res.cookie("refreshToken", refreshToken, {
-            httpOnly: true,
-            secure: false,  //true in production (HTTPS)
-            sameSite: "strict",
-            maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
-        });
+        res.cookie("refreshToken", refreshToken, getRefreshCookieOptions());
 
         res.status(200).json({
             message: "Login successful",
@@ -192,7 +270,7 @@ export const logout = async (req, res) => {
             );
         }
 
-        res.clearCookie("refreshToken");
+        clearRefreshCookie(res);
 
         return res.status(200).json({ message: "Logged out successfully" });
 
@@ -202,12 +280,25 @@ export const logout = async (req, res) => {
 };
 
 
-//Forgot Password
+const PORTAL_ROLE_MAP = {
+    customer: "customer",
+    vendor: "vendor",
+    admin: "superAdmin",
+};
+
+const PORTAL_LOGIN_PATH = {
+    customer: "/login",
+    vendor: "/vendor/login",
+    admin: "/admin/login",
+};
+
+//Forgot Password (customer / vendor / admin portals)
 export const forgotPassword = async (req, res) => {
     try {
-        const normalizedEmail = String(req.body.email)
+        const normalizedEmail = String(req.body.email || "")
             .trim()
             .toLowerCase();
+        const portal = String(req.body.portal || "customer").toLowerCase();
 
         if (!normalizedEmail) {
             return res.status(400).json({
@@ -215,47 +306,75 @@ export const forgotPassword = async (req, res) => {
             });
         }
 
-        const user = await User.findOne({
-            email: normalizedEmail
-        });
+        if (!PORTAL_ROLE_MAP[portal]) {
+            return res.status(400).json({
+                message: "Invalid portal. Use customer, vendor, or admin."
+            });
+        }
+
+        const expectedRole = PORTAL_ROLE_MAP[portal];
+        const user = await User.findOne({ email: normalizedEmail });
 
         if (!user) {
             return res.status(404).json({
-                message: "User Not Found"
+                message: "No account found with this email."
             });
         }
-        console.log("Line 202:", user);
+
+        if (user.role !== expectedRole) {
+            const hint =
+                user.role === "superAdmin"
+                    ? "Use the admin portal forgot password page."
+                    : user.role === "vendor"
+                      ? "Use the vendor portal forgot password page."
+                      : "Use the customer forgot password page.";
+            return res.status(403).json({
+                message: `This email belongs to a ${user.role === "superAdmin" ? "super admin" : user.role} account. ${hint}`,
+                usePortal:
+                    user.role === "superAdmin"
+                        ? "admin"
+                        : user.role === "vendor"
+                          ? "vendor"
+                          : "customer",
+            });
+        }
+
+        if (user.isActive === false) {
+            return res.status(403).json({
+                message: "This account is deactivated. Contact support."
+            });
+        }
 
         const resetToken = generateResetToken();
-
-        const hashToken = hashResetToken(resetToken);
-        user.passwordResetToken = hashToken;
+        user.passwordResetToken = hashResetToken(resetToken);
         user.passwordResetExpires = Date.now() + 15 * 60 * 1000;
-
         await user.save();
-        console.log("CLIENT_URL:", envConfig.CLIENT_URL);
-        const resetUrl = `${envConfig.CLIENT_URL}/resetPassword/${resetToken}`;
+
+        const resetUrl = `${envConfig.CLIENT_URL}/resetPassword/${resetToken}?portal=${portal}`;
+        const portalLabel =
+            portal === "admin" ? "Admin" : portal === "vendor" ? "Vendor" : "Customer";
 
         await sendEmail({
             to: user.email,
-            subject: "Reset Password",
-            html: `<h2>Password Reset</h2>
-                    <p>Click below link:</p>
-                    <a href="${resetUrl}">
-                    Reset Password
-                    </a>`
+            subject: `${portalLabel} password reset — MultiCommerce`,
+            html: `<h2>${portalLabel} password reset</h2>
+                    <p>We received a request to reset your MultiCommerce password.</p>
+                    <p>This link expires in <strong>15 minutes</strong>.</p>
+                    <p><a href="${resetUrl}">Reset your password</a></p>
+                    <p>If you did not request this, you can ignore this email.</p>`
         });
 
         return res.status(200).json({
-            message: "Password Reset Url Sent"
+            message: "Password reset link sent to your email.",
+            portal,
+            loginPath: PORTAL_LOGIN_PATH[portal],
         });
 
     } catch (err) {
-        console.log(err);
+        console.log("forgotPassword error:", err);
         return res.status(500).json({
-            message: "Internal Server Error"
+            message: err.message || "Internal Server Error"
         });
-
     }
 };
 
@@ -264,8 +383,25 @@ export const changePassword = async (req, res) => {
     try {
         const { currentPassword, newPassword } = req.body;
 
-        const user = await User.findById(req.user.id).select("+password");
+        if (!currentPassword || !newPassword) {
+            return res.status(400).json({
+                message: "Current password and new password are required"
+            });
+        }
 
+        if (String(newPassword).length < 6) {
+            return res.status(400).json({
+                message: "New password must be at least 6 characters long"
+            });
+        }
+
+        if (currentPassword === newPassword) {
+            return res.status(400).json({
+                message: "New password must be different from the current password"
+            });
+        }
+
+        const user = await User.findById(req.user.id).select("+password");
 
         if (!user) {
             return res.status(404).json({
@@ -285,17 +421,17 @@ export const changePassword = async (req, res) => {
         //Logout from all devices
         user.refreshToken = null;
         await user.save();
-        res.clearCookie("refreshToken");
+        clearRefreshCookie(res);
 
         return res.status(200).json({
-            message: "Password Changed Successfully"
+            message: "Password changed successfully. Please sign in again."
         });
 
     } catch (err) {
-        console.log("Line 271:", err);
+        console.log("changePassword error:", err);
 
         return res.status(500).json({
-            message: "Internal Server Error"
+            message: err.message || "Internal Server Error"
         });
     }
 };
@@ -335,8 +471,18 @@ export const resetPassword = async (req, res) => {
 
         await user.save();
 
+        const portal =
+            user.role === "superAdmin"
+                ? "admin"
+                : user.role === "vendor"
+                  ? "vendor"
+                  : "customer";
+
         return res.status(200).json({
-            message: "Password reset successful"
+            message: "Password reset successful. Please sign in with your new password.",
+            portal,
+            loginPath: PORTAL_LOGIN_PATH[portal],
+            role: user.role,
         });
 
     } catch (error) {
