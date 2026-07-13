@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
 import { productApi } from "../../api/services";
+import usePagination from "../../hooks/usePagination";
+import Pagination from "../../components/Pagination";
 
 const VendorInventory = () => {
   const [products, setProducts] = useState([]);
@@ -9,6 +11,10 @@ const VendorInventory = () => {
   }, []);
 
   const lowStock = products.filter((item) => (item.stock || 0) <= 5);
+
+  const { pageItems, page, setPage, totalPages, totalItems, from, to } = usePagination(products, {
+    pageSize: 10,
+  });
 
   return (
     <div className="stack-gap">
@@ -44,7 +50,7 @@ const VendorInventory = () => {
             </tr>
           </thead>
           <tbody>
-            {products.map((product) => (
+            {pageItems.map((product) => (
               <tr key={product._id}>
                 <td>{product.name}</td>
                 <td>{product.sku || "-"}</td>
@@ -58,6 +64,14 @@ const VendorInventory = () => {
             ))}
           </tbody>
         </table>
+        <Pagination
+          page={page}
+          totalPages={totalPages}
+          totalItems={totalItems}
+          from={from}
+          to={to}
+          onPageChange={setPage}
+        />
       </div>
     </div>
   );

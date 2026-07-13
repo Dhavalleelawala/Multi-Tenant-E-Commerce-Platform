@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useSelector } from "react-redux";
 import { storeApi } from "../../api/services";
+import { notify } from "../../utils/notify";
 
 const emptyForm = {
   storeName: "",
@@ -13,8 +14,7 @@ const emptyForm = {
 const VendorStore = () => {
   const user = useSelector((state) => state.user.user);
   const [store, setStore] = useState(null);
-  const [form, setForm] = useState(emptyForm);
-  const [message, setMessage] = useState("");
+  const [form, setForm] = useState(emptyForm);
 
   useEffect(() => {
     async function load() {
@@ -46,24 +46,23 @@ const VendorStore = () => {
   }
 
   async function handleSubmit(event) {
-    event.preventDefault();
-    setMessage("");
+    event.preventDefault();
 
     try {
       if (store?._id) {
         const response = await storeApi.update(store._id, form);
         setStore(response.data.data);
-        setMessage("Store updated successfully.");
+        notify.success("Store updated successfully.");
       } else {
         const response = await storeApi.create({
           ...form,
           vendorId: user.id,
         });
         setStore(response.data.data);
-        setMessage("Store created successfully.");
+        notify.success("Store created successfully.");
       }
     } catch (err) {
-      setMessage(err.response?.data?.message || "Failed to save store.");
+      notify.fromError(err, "Failed to save store.");
     }
   }
 
@@ -118,8 +117,7 @@ const VendorStore = () => {
           <button className="panel-btn" type="submit">
             {store ? "Save Changes" : "Create Store"}
           </button>
-        </form>
-        {message ? <p className="muted">{message}</p> : null}
+        </form>
       </div>
     </div>
   );

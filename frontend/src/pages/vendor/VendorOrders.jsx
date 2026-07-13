@@ -1,6 +1,9 @@
 import { useEffect, useState } from "react";
 import { useSelector } from "react-redux";
 import { orderApi, storeApi } from "../../api/services";
+import usePagination from "../../hooks/usePagination";
+import Pagination from "../../components/Pagination";
+import { notify } from "../../utils/notify";
 
 const nextStatuses = {
   Pending: ["Confirmed", "Cancelled"],
@@ -12,8 +15,7 @@ const nextStatuses = {
 
 const VendorOrders = () => {
   const user = useSelector((state) => state.user.user);
-  const [orders, setOrders] = useState([]);
-  const [message, setMessage] = useState("");
+  const [orders, setOrders] = useState([]);
 
   useEffect(() => {
     let active = true;
@@ -28,7 +30,7 @@ const VendorOrders = () => {
         setOrders(ordersRes.data?.data || ordersRes.data || []);
       } catch (err) {
         if (!active) return;
-        setMessage(err.response?.data?.message || "Unable to load store orders.");
+        notify.fromError(err, "Unable to load store orders.");
       }
     }
 
@@ -50,18 +52,20 @@ const VendorOrders = () => {
       await orderApi.updateStatus(orderId, status);
       await reloadOrders();
     } catch (err) {
-      alert(err.response?.data?.message || "Status update failed");
+      notify.fromError(err, "Status update failed");
     }
   }
+
+  const { pageItems, page, setPage, totalPages, totalItems, from, to } = usePagination(orders, {
+    pageSize: 10,
+  });
 
   return (
     <div className="stack-gap">
       <div>
         <h2 className="page-title">Store Orders</h2>
         <p className="page-subtitle">Track and update fulfillment status.</p>
-      </div>
-
-      {message ? <p className="muted">{message}</p> : null}
+      </div>
 
       <div className="table-card">
         <table className="data-table">
@@ -75,11 +79,14 @@ const VendorOrders = () => {
             </tr>
           </thead>
           <tbody>
-            {orders.map((order) => (
+            {pageItems.map((order) => (
               <tr key={order._id}>
                 <td>{order.orderNumber || order._id}</td>
                 <td>₹{order.totalAmount}</td>
-                <td>{order.paymentStatus}</td>
+                <td>
+                  <div>{order.paymentMethod || "—"}</div>
+                  <span className="status-chip">{order.paymentStatus}</span>
+                </td>
                 <td>
                   <span className="status-chip">{order.orderStatus}</span>
                 </td>
@@ -99,6 +106,14 @@ const VendorOrders = () => {
             ))}
           </tbody>
         </table>
+        <Pagination
+          page={page}
+          totalPages={totalPages}
+          totalItems={totalItems}
+          from={from}
+          to={to}
+          onPageChange={setPage}
+        />
       </div>
     </div>
   );
