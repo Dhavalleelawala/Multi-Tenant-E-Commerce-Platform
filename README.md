@@ -24,13 +24,16 @@ Deploy frontend + API on Vercel: **[DEPLOYMENT.md](./DEPLOYMENT.md)**
 
 **API:** `http://localhost:3000/api` · **App:** `http://localhost:5173` · **Health:** `http://localhost:3000/health`
 
-Production (Vercel — set after deploy): see **[DEPLOYMENT.md](./DEPLOYMENT.md)**  
-- Frontend: `https://YOUR-FRONTEND.vercel.app`  
-- Backend API: `https://YOUR-API.vercel.app/api`  
+**Production (Vercel):**  
+- Frontend: https://multicommerce-web.vercel.app  
+- Backend API: https://multicommerce-api.vercel.app/api  
+- Health: https://multicommerce-api.vercel.app/health  
 
-After deploy, set:
-- Frontend env `VITE_API_URL=https://YOUR-API.vercel.app/api`
-- Backend env `CLIENT_URL=https://YOUR-FRONTEND.vercel.app`
+Env wiring (already set on Vercel):
+- Frontend `VITE_API_URL=https://multicommerce-api.vercel.app/api`
+- Backend `CLIENT_URL=https://multicommerce-web.vercel.app`
+
+See **[DEPLOYMENT.md](./DEPLOYMENT.md)** for redeploy steps.
 
 ---
 
