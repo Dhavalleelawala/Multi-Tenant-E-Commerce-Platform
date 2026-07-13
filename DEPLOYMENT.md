@@ -63,4 +63,4 @@ After changing `CLIENT_URL`, redeploy the **backend** (CORS + password-reset lin
 
 ---
 
-*See also: [DEVELOPER_GUIDE.md](./DEVELOPER_GUIDE.md), [DOCUMENTATION.md](./DOCUMENTATION.md)*
+*See also: [DEVELOPER_GUIDE.md](./DEVELOPER_GUIDE.md), [DOCUMENTATION.md](./DOCUMENTATION.md), [CI/CD](./.github/CI_CD.md)*

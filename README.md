@@ -18,7 +18,7 @@
 - Vendor portal: [/vendor/login](https://multicommerce-web.vercel.app/vendor/login)
 - Admin portal: [/admin/login](https://multicommerce-web.vercel.app/admin/login)
 
-Docs: [DOCUMENTATION.md](./DOCUMENTATION.md) · [DEVELOPER_GUIDE.md](./DEVELOPER_GUIDE.md) · [DEPLOYMENT.md](./DEPLOYMENT.md)
+Docs: [DOCUMENTATION.md](./DOCUMENTATION.md) · [DEVELOPER_GUIDE.md](./DEVELOPER_GUIDE.md) · [DEPLOYMENT.md](./DEPLOYMENT.md) · [CI/CD](./.github/CI_CD.md)
 
 ---
 
