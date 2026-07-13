@@ -1,70 +1,87 @@
 import { useEffect, useState } from "react";
-import { Link, useParams } from "react-router-dom";
-import { useDispatch } from "react-redux";
+import { useParams } from "react-router-dom";
 import { productApi, storeApi } from "../../api/services";
-import { addToCart } from "../../features/cart/cartSlice";
+import ProductCard from "../../components/shop/ProductCard";
+import usePagination from "../../hooks/usePagination";
+import Pagination from "../../components/Pagination";
 
 const CustomerStoreDetail = () => {
   const { id } = useParams();
-  const dispatch = useDispatch();
   const [store, setStore] = useState(null);
   const [products, setProducts] = useState([]);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    let active = true;
+
     async function load() {
-      const [storeRes, productsRes] = await Promise.all([
-        storeApi.getById(id),
-        productApi.list({ store: id, status: "active" }),
-      ]);
-      setStore(storeRes.data.data);
-      setProducts(productsRes.data || []);
+      try {
+        const [storeRes, productsRes] = await Promise.all([
+          storeApi.getById(id),
+          productApi.list({ store: id, status: "active" }),
+        ]);
+        if (!active) return;
+        setStore(storeRes.data.data || storeRes.data);
+        setProducts(productsRes.data || []);
+      } catch (err) {
+        console.error(err);
+      } finally {
+        if (active) setLoading(false);
+      }
     }
 
-    load().catch(console.error);
+    load();
+    return () => {
+      active = false;
+    };
   }, [id]);
 
-  if (!store) return <p className="muted">Loading store...</p>;
+  const { pageItems, page, setPage, totalPages, totalItems, from, to } = usePagination(products, {
+    pageSize: 12,
+    resetKey: id,
+  });
+
+  if (loading) return <p className="shop-muted">Loading store...</p>;
+  if (!store) return <p className="shop-muted">Store not found.</p>;
 
   return (
-    <div className="stack-gap">
-      <div>
-        <h2 className="page-title">{store.storeName}</h2>
-        <p className="page-subtitle">{store.description}</p>
-      </div>
+    <>
+      <section className="shop-banner" style={{ minHeight: 180, marginBottom: 16 }}>
+        <div>
+          <h1 style={{ fontSize: "2rem" }}>{store.storeName}</h1>
+          <p>{store.description || "Shop products from this store."}</p>
+        </div>
+      </section>
 
-      <div className="card-grid">
-        {products.map((product) => (
-          <div className="entity-card" key={product._id}>
-            {product.images?.[0]?.url ? <img src={product.images[0].url} alt={product.name} /> : null}
-            <h3>{product.name}</h3>
-            <p>₹{product.price}</p>
-            <div className="entity-actions">
-              <Link className="panel-btn secondary" to={`/customer/products/${product._id}`}>
-                View
-              </Link>
-              <button
-                type="button"
-                className="panel-btn"
-                onClick={() =>
-                  dispatch(
-                    addToCart({
-                      productId: product._id,
-                      name: product.name,
-                      price: product.price,
-                      storeId: id,
-                      stock: product.stock,
-                      image: product.images?.[0]?.url || null,
-                    })
-                  )
-                }
-              >
-                Add to Cart
-              </button>
+      <section className="shop-section">
+        <div className="shop-section-head">
+          <h2>Products from {store.storeName}</h2>
+        </div>
+        {products.length ? (
+          <>
+            <div className="shop-product-grid">
+              {pageItems.map((product) => (
+                <ProductCard key={product._id} product={product} storeId={id} />
+              ))}
             </div>
+            <Pagination
+              variant="shop"
+              page={page}
+              totalPages={totalPages}
+              totalItems={totalItems}
+              from={from}
+              to={to}
+              onPageChange={setPage}
+            />
+          </>
+        ) : (
+          <div className="shop-empty" style={{ boxShadow: "none" }}>
+            <h2>No products in this store</h2>
+            <p>Check back later for new arrivals.</p>
           </div>
-        ))}
-      </div>
-    </div>
+        )}
+      </section>
+    </>
   );
 };
 

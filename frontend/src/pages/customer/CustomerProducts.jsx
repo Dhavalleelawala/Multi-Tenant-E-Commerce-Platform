@@ -1,101 +1,152 @@
-import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
-import { useDispatch } from "react-redux";
-import { productApi } from "../../api/services";
-import { addToCart } from "../../features/cart/cartSlice";
+import { useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "react-router-dom";
+import { categoryApi, productApi } from "../../api/services";
+import ProductCard from "../../components/shop/ProductCard";
+import usePagination from "../../hooks/usePagination";
+import Pagination from "../../components/Pagination";
 
 const CustomerProducts = () => {
-  const dispatch = useDispatch();
-  const [keyword, setKeyword] = useState("");
+  const [searchParams, setSearchParams] = useSearchParams();
+  const initialQ = searchParams.get("q") || "";
+  const categorySlug = searchParams.get("category") || "";
+  const [keyword, setKeyword] = useState(initialQ);
   const [products, setProducts] = useState([]);
-
-  async function load(search = "") {
-    if (search.trim()) {
-      const response = await productApi.search(search.trim());
-      setProducts(response.data || []);
-      return;
-    }
-
-    const response = await productApi.list({ status: "active" });
-    setProducts(response.data || []);
-  }
+  const [categoryName, setCategoryName] = useState("");
+  const [sort, setSort] = useState("relevance");
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     let active = true;
 
-    async function loadProducts() {
+    async function load() {
+      setLoading(true);
+      const q = searchParams.get("q") || "";
+      const category = searchParams.get("category") || "";
+      setKeyword(q);
+
       try {
-        const response = await productApi.list({ status: "active" });
-        if (!active) return;
-        setProducts(response.data || []);
+        if (category) {
+          const catRes = await categoryApi.getBySlug(category);
+          if (active) setCategoryName(catRes.data?.data?.name || category);
+        } else if (active) {
+          setCategoryName("");
+        }
+
+        let list = [];
+        if (q.trim()) {
+          const response = await productApi.search(q.trim());
+          list = response.data || [];
+          if (category) {
+            list = list.filter(
+              (p) =>
+                p.category?.slug === category ||
+                String(p.category?._id || p.category) === category
+            );
+          }
+        } else {
+          const params = { status: "active" };
+          if (category) params.category = category;
+          const response = await productApi.list(params);
+          list = response.data || [];
+        }
+
+        if (active) setProducts(list);
       } catch (err) {
         console.error(err);
+        if (active) setProducts([]);
+      } finally {
+        if (active) setLoading(false);
       }
     }
 
-    loadProducts();
+    load();
     return () => {
       active = false;
     };
-  }, []);
+  }, [searchParams]);
+
+  const sorted = [...products].sort((a, b) => {
+    if (sort === "price-asc") return a.price - b.price;
+    if (sort === "price-desc") return b.price - a.price;
+    return 0;
+  });
+
+  const { pageItems, page, setPage, totalPages, totalItems, from, to } = usePagination(sorted, {
+    pageSize: 12,
+    resetKey: `${searchParams.toString()}-${sort}`,
+  });
+
+  const title = keyword
+    ? `Results for “${keyword}”`
+    : categoryName
+      ? categoryName
+      : "All Products";
 
   return (
-    <div className="stack-gap">
-      <div>
-        <h2 className="page-title">Products</h2>
-        <p className="page-subtitle">Search and shop the full catalog.</p>
-      </div>
+    <>
+      <h1 className="shop-page-title">{title}</h1>
 
       <form
-        className="search-bar"
+        className="shop-toolbar"
         onSubmit={(event) => {
           event.preventDefault();
-          load(keyword).catch(console.error);
+          const next = {};
+          if (keyword.trim()) next.q = keyword.trim();
+          if (categorySlug) next.category = categorySlug;
+          setSearchParams(next);
         }}
       >
         <input
           value={keyword}
           onChange={(event) => setKeyword(event.target.value)}
-          placeholder="Search products..."
+          placeholder="Search products, brands and more"
         />
-        <button className="panel-btn" type="submit">
-          Search
+        <select value={sort} onChange={(e) => setSort(e.target.value)}>
+          <option value="relevance">Relevance</option>
+          <option value="price-asc">Price — Low to High</option>
+          <option value="price-desc">Price — High to Low</option>
+        </select>
+        <button className="shop-btn shop-btn-primary" type="submit">
+          <i className="fa-solid fa-magnifying-glass" aria-hidden="true" /> Search
         </button>
       </form>
 
-      <div className="card-grid">
-        {products.map((product) => (
-          <div className="entity-card" key={product._id}>
-            {product.images?.[0]?.url ? <img src={product.images[0].url} alt={product.name} /> : null}
-            <h3>{product.name}</h3>
-            <p>₹{product.price} · Stock {product.stock}</p>
-            <div className="entity-actions">
-              <Link className="panel-btn secondary" to={`/customer/products/${product._id}`}>
-                Details
-              </Link>
-              <button
-                type="button"
-                className="panel-btn"
-                onClick={() =>
-                  dispatch(
-                    addToCart({
-                      productId: product._id,
-                      name: product.name,
-                      price: product.price,
-                      storeId: product.store?._id || product.store,
-                      stock: product.stock,
-                      image: product.images?.[0]?.url || null,
-                    })
-                  )
-                }
-              >
-                Add to Cart
-              </button>
-            </div>
+      {loading ? (
+        <p className="shop-muted">Loading products...</p>
+      ) : sorted.length ? (
+        <section className="shop-section">
+          <div className="shop-product-grid">
+            {pageItems.map((product) => (
+              <ProductCard key={product._id} product={product} />
+            ))}
           </div>
-        ))}
-      </div>
-    </div>
+          <Pagination
+            variant="shop"
+            page={page}
+            totalPages={totalPages}
+            totalItems={totalItems}
+            from={from}
+            to={to}
+            onPageChange={setPage}
+          />
+        </section>
+      ) : (
+        <div className="shop-empty">
+          <h2>No products found</h2>
+          <p>Try another keyword or browse all products.</p>
+          <button
+            type="button"
+            className="shop-btn shop-btn-primary"
+            onClick={() => {
+              setKeyword("");
+              setSearchParams({});
+            }}
+          >
+            Clear filters
+          </button>
+        </div>
+      )}
+    </>
   );
 };
 

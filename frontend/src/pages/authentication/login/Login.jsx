@@ -1,14 +1,15 @@
 import { useState } from "react";
-import "./Login.css";
-import { FloatingLabel, Form, Button } from "react-bootstrap";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useDispatch } from "react-redux";
 import apiInstance from "../../../api/apiInstaince";
 import { loginSuccess } from "../../../features/user/userSlice";
+import AuthLayout from "../../../layouts/AuthLayout";
 
 const Login = () => {
   const navigate = useNavigate();
+  const location = useLocation();
   const dispatch = useDispatch();
+  const [submitting, setSubmitting] = useState(false);
   const [userData, setUserData] = useState({
     email: "",
     password: "",
@@ -23,6 +24,7 @@ const Login = () => {
 
   async function handleSubmit(event) {
     event.preventDefault();
+    setSubmitting(true);
     try {
       const response = await apiInstance.post("/auth/login", userData);
       if (response.status === 200) {
@@ -33,16 +35,25 @@ const Login = () => {
           })
         );
 
-        const role = response.data.user?.role;
-        if (role === "superAdmin") {
-          navigate("/admin/dashboard");
-        } else if (role === "vendor") {
-          navigate("/vendor");
+        const redirectTo = location.state?.from?.pathname;
+
+        if (redirectTo?.startsWith("/customer")) {
+          navigate(redirectTo);
         } else {
           navigate("/customer");
         }
       }
     } catch (err) {
+      if (err.response?.data?.useAdminPortal) {
+        alert(err.response.data.message);
+        navigate("/admin/login");
+        return;
+      }
+      if (err.response?.data?.useVendorPortal) {
+        alert(err.response.data.message);
+        navigate("/vendor/login");
+        return;
+      }
       if (err.response?.data?.requiresVerification) {
         alert(err.response.data.message);
         navigate(
@@ -53,94 +64,69 @@ const Login = () => {
         return;
       }
       alert(err.response?.data?.message || "Invalid email or password!");
+    } finally {
+      setSubmitting(false);
     }
   }
 
   return (
-    <div className="login-page">
-      <div className="floating-icon cart">🛒</div>
-      <div className="floating-icon box">📦</div>
-      <div className="floating-icon truck">🚚</div>
-      <div className="floating-icon payment">💳</div>
-      <div className="floating-icon analytics">📈</div>
+    <AuthLayout
+      title="Login"
+      subtitle="Get access to your Orders, Wishlist and Recommendations"
+    >
+      <h2>Welcome back</h2>
+      <p className="fk-auth-lead">Enter your details to continue shopping</p>
 
-      <div className="hero-section">
-        <h1>MultiCommerce</h1>
-        <p>
-          One platform to manage multiple stores, products, orders and
-          customers.
+      <form className="fk-auth-form" onSubmit={handleSubmit}>
+        <div className="fk-auth-field">
+          <label htmlFor="login-email">Email Address</label>
+          <input
+            id="login-email"
+            type="email"
+            name="email"
+            value={userData.email}
+            onChange={submitDetails}
+            placeholder="Enter Email"
+            required
+            autoComplete="email"
+          />
+        </div>
+
+        <div className="fk-auth-field">
+          <label htmlFor="login-password">Password</label>
+          <input
+            id="login-password"
+            type="password"
+            name="password"
+            value={userData.password}
+            onChange={submitDetails}
+            placeholder="Enter Password"
+            required
+            autoComplete="current-password"
+          />
+        </div>
+
+        <div className="fk-auth-actions">
+          <Link className="fk-auth-link" to="/forgot-password">
+            Forgot Password?
+          </Link>
+        </div>
+
+        <button className="fk-auth-btn" type="submit" disabled={submitting}>
+          {submitting ? "Logging in..." : "Login"}
+        </button>
+
+        <p className="fk-auth-note">
+          By continuing, you agree to MultiCommerce Terms of Use and Privacy Policy.
         </p>
 
-        <div className="feature-grid">
-          <div className="feature-card">
-            <span>🛒</span>
-            <h5>Products</h5>
-          </div>
-          <div className="feature-card">
-            <span>📦</span>
-            <h5>Orders</h5>
-          </div>
-          <div className="feature-card">
-            <span>🚚</span>
-            <h5>Delivery</h5>
-          </div>
-          <div className="feature-card">
-            <span>💳</span>
-            <h5>Payments</h5>
-          </div>
+        <div className="fk-auth-footer">
+          New to MultiCommerce? <Link to="/register">Create an account</Link>
+          <br />
+          <Link to="/vendor/login">Seller login</Link>
         </div>
-      </div>
-
-      <div className="login-card">
-        <h2 className="login-title">Welcome Back</h2>
-        <p className="login-subtitle">Login to continue to your account</p>
-
-        <Form onSubmit={handleSubmit}>
-          <FloatingLabel
-            controlId="floatingInput"
-            label="Email Address"
-            className="mb-3"
-          >
-            <Form.Control
-              type="email"
-              name="email"
-              value={userData.email}
-              onChange={submitDetails}
-              placeholder="Email"
-              required
-            />
-          </FloatingLabel>
-
-          <FloatingLabel
-            controlId="floatingPassword"
-            label="Password"
-            className="mb-3"
-          >
-            <Form.Control
-              type="password"
-              name="password"
-              value={userData.password}
-              onChange={submitDetails}
-              placeholder="Password"
-              required
-            />
-          </FloatingLabel>
-
-          <div className="forgot-password">
-            <Link to="/forgot-password">Forgot Password?</Link>
-          </div>
-
-          <Button className="login-btn" type="submit">
-            Login
-          </Button>
-
-          <p className="register-text">
-            Don&apos;t have an account?
-            <Link to="/register"> Register</Link>
-          </p>
-        </Form>
-      </div>
-    </div>
+      </form>
+    </AuthLayout>
   );
 };
 

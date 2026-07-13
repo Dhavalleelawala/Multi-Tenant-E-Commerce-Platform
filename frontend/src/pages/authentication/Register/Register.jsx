@@ -1,227 +1,172 @@
 import { useState } from "react";
-import { Form, Button, Col, Row } from 'react-bootstrap';
 import { Link, useNavigate } from "react-router-dom";
 import apiInstance from "../../../api/apiInstaince.js";
-import "../login/Login.css";
-import "./Register.css";
+import AuthLayout from "../../../layouts/AuthLayout";
+
 const Register = () => {
   const navigate = useNavigate();
+  const [submitting, setSubmitting] = useState(false);
   const [userDetails, setUserDetails] = useState({
     firstName: "",
     lastName: "",
     email: "",
     password: "",
     phoneNumber: "",
-    role: ""
+    role: "customer",
   });
 
   function updateUserDetails(event) {
-    setUserDetails((prev) => (
-      {
-        ...prev, [event.target.name]: event.target.value
-      }
-    ));
+    setUserDetails((prev) => ({
+      ...prev,
+      [event.target.name]: event.target.value,
+    }));
   }
 
   async function handleSubmit(e) {
     e.preventDefault();
+    setSubmitting(true);
     try {
-      let response = await apiInstance.post("/auth/register", userDetails);
+      const response = await apiInstance.post("/auth/register", {
+        ...userDetails,
+        role: "customer",
+      });
       if (response.status === 200 || response.status === 201) {
-        if (response.data.accessToken) {
-          localStorage.setItem("token", response.data.accessToken);
-        }
         alert(response.data.message || "Registration successful!");
-        navigate(`/verify-email?email=${encodeURIComponent(userDetails.email)}`);
+        navigate(
+          `/verify-email?email=${encodeURIComponent(userDetails.email)}&portal=customer`
+        );
         setUserDetails({
           firstName: "",
           lastName: "",
           email: "",
           password: "",
           phoneNumber: "",
-          role: ""
-        })
+          role: "customer",
+        });
       }
     } catch (err) {
-      alert(err.response?.data?.message || "Invalid email or password!");
+      const message = err.response?.data?.message || "Registration failed.";
+      alert(message);
+      if (err.response?.data?.useVendorPortal) {
+        navigate("/vendor/register");
+        return;
+      }
+      if (err.response?.status === 409) {
+        navigate("/login");
+      }
+    } finally {
+      setSubmitting(false);
     }
   }
 
-
   return (
-    <div className="login-page">
+    <AuthLayout
+      title="Looks like you're new here!"
+      subtitle="Sign up with your email to get started"
+      wide
+    >
+      <h2>Create Account</h2>
+      <p className="fk-auth-lead">Join MultiCommerce as a customer</p>
 
-      {/* Floating Icons */}
-      <div className="floating-icon cart">🛒</div>
-      <div className="floating-icon box">📦</div>
-      <div className="floating-icon truck">🚚</div>
-      <div className="floating-icon payment">💳</div>
-      <div className="floating-icon analytics">📈</div>
-
-      {/* Left Hero */}
-      <div className="hero-section">
-
-        <h1>Join MultiCommerce</h1>
-
-        <p>
-          Create your account and start managing stores,
-          products, orders and customers from one powerful platform.
-        </p>
-
-        <div className="feature-grid">
-
-          <div className="feature-card">
-            <span>🏪</span>
-            <h5>Multiple Stores</h5>
+      <form className="fk-auth-form" onSubmit={handleSubmit}>
+        <div className="fk-auth-row">
+          <div className="fk-auth-field">
+            <label htmlFor="reg-firstName">First Name</label>
+            <input
+              id="reg-firstName"
+              type="text"
+              name="firstName"
+              placeholder="First Name"
+              value={userDetails.firstName}
+              onChange={updateUserDetails}
+              required
+            />
           </div>
-
-          <div className="feature-card">
-            <span>📦</span>
-            <h5>Order Tracking</h5>
+          <div className="fk-auth-field">
+            <label htmlFor="reg-lastName">Last Name</label>
+            <input
+              id="reg-lastName"
+              type="text"
+              name="lastName"
+              placeholder="Last Name"
+              value={userDetails.lastName}
+              onChange={updateUserDetails}
+              required
+            />
           </div>
-
-          <div className="feature-card">
-            <span>📊</span>
-            <h5>Analytics</h5>
-          </div>
-
-          <div className="feature-card">
-            <span>💳</span>
-            <h5>Secure Payments</h5>
-          </div>
-
         </div>
 
-      </div>
+        <div className="fk-auth-field">
+          <label htmlFor="reg-email">Email Address</label>
+          <input
+            id="reg-email"
+            type="email"
+            name="email"
+            placeholder="Enter Email"
+            value={userDetails.email}
+            onChange={updateUserDetails}
+            required
+            autoComplete="email"
+          />
+        </div>
 
-      {/* Register Card */}
+        <div className="fk-auth-field">
+          <label htmlFor="reg-password">Password</label>
+          <input
+            id="reg-password"
+            type="password"
+            name="password"
+            placeholder="Enter Password"
+            value={userDetails.password}
+            onChange={updateUserDetails}
+            required
+            autoComplete="new-password"
+          />
+        </div>
 
-      <div className="login-card register-card">
+        <div className="fk-auth-field">
+          <label htmlFor="reg-phone">Phone Number</label>
+          <input
+            id="reg-phone"
+            type="tel"
+            name="phoneNumber"
+            placeholder="Phone Number"
+            value={userDetails.phoneNumber}
+            onChange={updateUserDetails}
+            required
+          />
+        </div>
 
-        <h2 className="login-title">
-          Create Account 🚀
-        </h2>
+        <label className="fk-auth-check">
+          <input type="checkbox" required />
+          <span>
+            I agree to the{" "}
+            <Link className="fk-auth-link" to="/customer/info/terms">
+              Terms of Use
+            </Link>{" "}
+            &{" "}
+            <Link className="fk-auth-link" to="/customer/info/privacy">
+              Privacy Policy
+            </Link>
+          </span>
+        </label>
 
-        <p className="login-subtitle">
-          Register to get started
+        <button className="fk-auth-btn" type="submit" disabled={submitting}>
+          {submitting ? "Creating..." : "CONTINUE"}
+        </button>
+
+        <p className="fk-auth-note">
+          Want to sell?{" "}
+          <Link className="fk-auth-link" to="/vendor/register">
+            Register as a vendor
+          </Link>
         </p>
 
-        <Form onSubmit={handleSubmit}>
-
-          <Row className="mb-3">
-
-            <Col>
-
-              <Form.Control
-                type="text"
-                name="firstName"
-                placeholder="First Name"
-                value={userDetails.firstName}
-                onChange={updateUserDetails}
-                required
-              />
-
-            </Col>
-
-            <Col>
-
-              <Form.Control
-                type="text"
-                name="lastName"
-                placeholder="Last Name"
-                value={userDetails.lastName}
-                onChange={updateUserDetails}
-                required
-              />
-
-            </Col>
-
-          </Row>
-
-          <Form.Group className="mb-3">
-
-            <Form.Control
-              type="email"
-              name="email"
-              placeholder="Email Address"
-              value={userDetails.email}
-              onChange={updateUserDetails}
-              required
-            />
-
-          </Form.Group>
-
-          <Form.Group className="mb-3">
-
-            <Form.Control
-              type="password"
-              name="password"
-              placeholder="Password"
-              value={userDetails.password}
-              onChange={updateUserDetails}
-              required
-            />
-
-          </Form.Group>
-
-          <Row className="mb-3">
-
-            <Col>
-
-              <Form.Control
-                type="tel"
-                name="phoneNumber"
-                placeholder="Phone Number"
-                value={userDetails.phoneNumber}
-                onChange={updateUserDetails}
-                required
-              />
-
-            </Col>
-
-            <Col>
-
-              <Form.Select
-                name="role"
-                value={userDetails.role}
-                onChange={updateUserDetails}
-                required
-              >
-                <option value="">Role</option>
-                <option value="superAdmin">SuperAdmin</option>
-                <option value="vendor">Vendor</option>
-                <option value="customer">Customer</option>
-              </Form.Select>
-
-            </Col>
-
-          </Row>
-
-          <Form.Check
-            className="mb-3"
-            required
-            label="I agree to Terms & Conditions"
-          />
-
-          <Button className="login-btn" type="submit">
-            Create Account
-          </Button>
-
-          <p className="register-text">
-
-            Already have an account?
-
-            <Link to="/login">
-              Login
-            </Link>
-
-          </p>
-
-        </Form>
-
-      </div>
-
-    </div>
+        <div className="fk-auth-footer">
+          Existing User? <Link to="/login">Log in</Link>
+        </div>
+      </form>
+    </AuthLayout>
   );
 };
 
