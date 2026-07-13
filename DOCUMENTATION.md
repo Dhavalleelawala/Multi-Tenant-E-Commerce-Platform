@@ -2,7 +2,9 @@
 
 Multi-Tenant E-Commerce Platform (SaaS) for independent vendors to register, create storefronts, manage inventory, and sell within one unified marketplace.
 
-**For developers joining the repo:** start with **[DEVELOPER_GUIDE.md](./DEVELOPER_GUIDE.md)** (portals, request flow, where to edit). This file focuses on features, APIs, and setup.
+**Live app:** https://multicommerce-web.vercel.app · **API:** https://multicommerce-api.vercel.app/api · **Health:** https://multicommerce-api.vercel.app/health
+
+**For developers joining the repo:** start with **[DEVELOPER_GUIDE.md](./DEVELOPER_GUIDE.md)** (portals, request flow, where to edit). This file focuses on features, APIs, and setup. Deploy notes: **[DEPLOYMENT.md](./DEPLOYMENT.md)**.
 
 ---
 

@@ -1,10 +1,36 @@
 # MultiCommerce — Multi-Tenant E-Commerce Platform (SaaS)
 
-A comprehensive multi-tenant marketplace where **vendors** create storefronts, **customers** shop with Razorpay/COD, and **super admins** monitor the platform.
+**MultiCommerce** is a full-stack multi-tenant marketplace SaaS. Vendors create and run their own storefronts, customers browse and checkout with Razorpay or COD, and Super Admins oversee users, sales, inventory, and platform analytics—all from one product.
 
-Full technical write-up: **[DOCUMENTATION.md](./DOCUMENTATION.md)**  
-Developer flow & architecture: **[DEVELOPER_GUIDE.md](./DEVELOPER_GUIDE.md)**  
-Deploy frontend + API on Vercel: **[DEPLOYMENT.md](./DEPLOYMENT.md)**
+---
+
+## Live Demo
+
+| | URL |
+|---|-----|
+| **Web App** | https://multicommerce-web.vercel.app |
+| **API** | https://multicommerce-api.vercel.app/api |
+| **Health** | https://multicommerce-api.vercel.app/health |
+
+**Try it**
+- Shop: [/customer](https://multicommerce-web.vercel.app/customer)
+- Customer login: [/login](https://multicommerce-web.vercel.app/login)
+- Vendor portal: [/vendor/login](https://multicommerce-web.vercel.app/vendor/login)
+- Admin portal: [/admin/login](https://multicommerce-web.vercel.app/admin/login)
+
+Docs: [DOCUMENTATION.md](./DOCUMENTATION.md) · [DEVELOPER_GUIDE.md](./DEVELOPER_GUIDE.md) · [DEPLOYMENT.md](./DEPLOYMENT.md)
+
+---
+
+## Description
+
+MultiCommerce solves local / multi-vendor retail online presence without each seller building a separate site:
+
+- **Customers** browse public catalogs, manage cart & wishlist, place orders (Razorpay online or Cash on Delivery), and track orders/payments after login.
+- **Vendors** register via a dedicated portal, set up one store, upload products (Cloudinary images, variants, auto SKU), manage inventory, fulfill orders, and view sales analytics.
+- **Super Admins** use a separate admin portal for dashboard charts, user activation, stores/products/orders/payments oversight, and platform settings.
+
+Built with React + Vite + Redux on the frontend and Node.js + Express + MongoDB on the backend. Auth uses JWT + httpOnly refresh cookies, email OTP, and portal-aware forgot/reset/change password.
 
 ---
 
@@ -22,18 +48,11 @@ Deploy frontend + API on Vercel: **[DEPLOYMENT.md](./DEPLOYMENT.md)**
 | Payments | Razorpay + COD |
 | Media / Email | Cloudinary, Nodemailer |
 
-**API:** `http://localhost:3000/api` · **App:** `http://localhost:5173` · **Health:** `http://localhost:3000/health`
+**Local:** API `http://localhost:3000/api` · App `http://localhost:5173` · Health `http://localhost:3000/health`
 
-**Production (Vercel):**  
-- Frontend: https://multicommerce-web.vercel.app  
-- Backend API: https://multicommerce-api.vercel.app/api  
-- Health: https://multicommerce-api.vercel.app/health  
-
-Env wiring (already set on Vercel):
+**Production env (Vercel):**
 - Frontend `VITE_API_URL=https://multicommerce-api.vercel.app/api`
 - Backend `CLIENT_URL=https://multicommerce-web.vercel.app`
-
-See **[DEPLOYMENT.md](./DEPLOYMENT.md)** for redeploy steps.
 
 ---
 
@@ -114,4 +133,5 @@ Cancelled   Cancelled                Returned
 
 ---
 
-*Multi-Tenant E-Commerce Platform — MultiCommerce*
+*Multi-Tenant E-Commerce Platform — MultiCommerce*  
+Live: [multicommerce-web.vercel.app](https://multicommerce-web.vercel.app)
