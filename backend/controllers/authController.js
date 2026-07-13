@@ -4,8 +4,7 @@ import bcrypt from "bcryptjs";
 import envConfig from "../configs/envConfig.js";
 import jwt from "jsonwebtoken";
 import { generateAccessToken, generateRefreshToken, generateResetToken, hashResetToken } from "../utils/generateToken.js";
-import { sendEmail } from "../services/emailService.js";
-import { json } from "node:stream/consumers";
+import { sendEmail, sendOTP } from "../services/emailService.js";
 // create  User
 export const registerUser = async (req, res) => {
     try {
@@ -13,9 +12,10 @@ export const registerUser = async (req, res) => {
         const user = await User.create({
             email: req.body.email,
             password: req.body.password,
-            role: req.body.role,
+            role: req.body.role || "customer",
             firstName: req.body.firstName,
             lastName: req.body.lastName,
+            phoneNumber: req.body.phoneNumber,
 
             otp: {
                 code: otp,
@@ -23,11 +23,13 @@ export const registerUser = async (req, res) => {
                 expiresAt: new Date(Date.now() + 10 * 60 * 1000)
             }
         });
-        console.log("User created successfully:", user);
-        console.log("OTP:", otp);
+
+        await sendOTP(user.email, otp);
+
         res.status(201).json({
-            message: "User Created Successfully",
-            userId: user._id
+            message: "User created successfully. Please verify the OTP sent to your email.",
+            userId: user._id,
+            email: user.email
         });
     } catch (err) {
         res.status(500).json({
@@ -71,11 +73,10 @@ export const verifyEmail = async (req, res) => {
         }
 
         user.isEmailVerified = true;
-
-        await user.save();
+        await user.clearOTP();
 
         res.status(200).json({
-            message: "Email Verified Successfully"
+            message: "Email verified successfully. You can now login."
         });
 
     } catch (err) {
@@ -105,10 +106,20 @@ export const loggedIn = async (req, res) => {
         if (!isPasswordValid) {
             return res.status(401).json({ message: "Invalid Password" });
         }
+
+        if (!user.isEmailVerified) {
+            return res.status(403).json({
+                message: "Please verify your email with the OTP before logging in.",
+                email: user.email,
+                requiresVerification: true
+            });
+        }
+
         const accessToken = generateAccessToken(user);
         const refreshToken = generateRefreshToken(user);
 
         user.refreshToken = refreshToken;
+        user.lastLogin = new Date();
         await user.save();
 
         res.cookie("refreshToken", refreshToken, {
@@ -125,6 +136,8 @@ export const loggedIn = async (req, res) => {
                 id: user._id,
                 email: user.email,
                 role: user.role,
+                firstName: user.firstName,
+                lastName: user.lastName,
             }
         });
 
@@ -173,9 +186,9 @@ export const logout = async (req, res) => {
         if (token) {
             // const decoded = jwt.verify(token, envConfig.JWT_REFRESH_SECRET);
 
-            await User.findByIdAndUpdate(
+            await User.findOneAndUpdate(
                 { refreshToken: token },
-                { refreshToken: null, }
+                { refreshToken: null }
             );
         }
 

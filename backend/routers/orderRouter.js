@@ -12,95 +12,56 @@ import {
   deleteOrder,
 } from "../controllers/orderController.js";
 
-import {
-  authenticate,
-  authorize,
-} from "../middlewares/authMiddleware.js";
+import { authenticate, authorize } from "../middlewares/authMiddleware.js";
 
 const router = express.Router();
 
-// ==============================
-// CUSTOMER ROUTES
-// ==============================
+router.post("/create", authenticate, authorize("customer", "superAdmin"), createOrder);
 
-// Create Order
-router.post(
-  "/create",
-  authenticate,
-  authorize,
-  createOrder
-);
-
-// Customer Order History
 router.get(
   "/customer/:customerId",
   authenticate,
-  authorize,
+  authorize("customer", "superAdmin"),
   getOrdersByCustomer
 );
 
-// ==============================
-// VENDOR ROUTES
-// ==============================
-
-// Vendor Orders
 router.get(
   "/store/:storeId",
   authenticate,
-  authorize,
+  authorize("vendor", "superAdmin"),
   getOrdersByStore
 );
 
-// Update Order Status
 router.put(
   "/status/:id",
   authenticate,
-  authorize,
+  authorize("vendor", "superAdmin"),
   updateOrderStatus
 );
 
-// ==============================
-// COMMON ROUTES
-// ==============================
+router.get("/", authenticate, authorize("superAdmin"), getAllOrders);
 
-// Get All Orders
-router.get(
-  "/",
-  authenticate,
-  authorize,
-  getAllOrders
-);
-
-// Get Single Order
 router.get(
   "/:id",
   authenticate,
-  authorize,
+  authorize("customer", "vendor", "superAdmin"),
   getOrderById
 );
 
-// Cancel Order
 router.put(
   "/cancel/:id",
   authenticate,
-  authorize,
+  authorize("customer", "superAdmin"),
   cancelOrder
 );
 
-// Return Order
 router.put(
   "/return/:id",
   authenticate,
-  authorize,
+  authorize("customer", "superAdmin"),
   returnOrder
 );
 
-// Delete Order
-router.delete(
-  "/:id",
-  authenticate,
- authorize,
-  deleteOrder
-);
+router.delete("/:id", authenticate, authorize("superAdmin"), deleteOrder);
 
 export default router;

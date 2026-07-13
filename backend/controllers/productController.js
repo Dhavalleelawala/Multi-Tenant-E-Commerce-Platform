@@ -19,7 +19,7 @@ export const createProduct = async (req, res) => {
 
     const product = await Product.create({
       ...req.body,
-      vendor: req.user._id,
+      vendor: req.user.id,
       images,
     });
 
@@ -38,7 +38,7 @@ export const createProduct = async (req, res) => {
 export const getVendorProducts = async (req, res) => {
   try {
     const products = await Product.find({
-      vendor: req.user._id,
+      vendor: req.user.id,
     }).populate("category");
 
     res.status(200).json(products);
@@ -103,6 +103,31 @@ export const deleteProduct = async (req, res) => {
   } catch (error) {
     res.status(500).json({
       success: false,
+      message: error.message,
+    });
+  }
+};
+
+export const getAllProducts = async (req, res) => {
+  try {
+    const query = {};
+
+    if (req.query.store) {
+      query.store = req.query.store;
+    }
+
+    if (req.query.status) {
+      query.status = req.query.status;
+    }
+
+    const products = await Product.find(query)
+      .populate("category")
+      .populate("store")
+      .sort({ createdAt: -1 });
+
+    res.status(200).json(products);
+  } catch (error) {
+    res.status(500).json({
       message: error.message,
     });
   }

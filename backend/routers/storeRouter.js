@@ -4,15 +4,18 @@ import {
   deleteStore,
   getAllStores,
   getStore,
+  getStoreByVendor,
   updateStore,
 } from "../controllers/storeController.js";
+import { authenticate, authorize } from "../middlewares/authMiddleware.js";
 
 const router = Router();
 
-router.post("/", createStore);
+router.post("/", authenticate, authorize("vendor", "superAdmin"), createStore);
 router.get("/", getAllStores);
+router.get("/vendor/:vendorId", authenticate, authorize("vendor", "superAdmin"), getStoreByVendor);
 router.get("/:id", getStore);
-router.put("/:id", updateStore);
-router.delete("/:id", deleteStore);
+router.put("/:id", authenticate, authorize("vendor", "superAdmin"), updateStore);
+router.delete("/:id", authenticate, authorize("vendor", "superAdmin"), deleteStore);
 
 export default router;
