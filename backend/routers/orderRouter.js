@@ -14,6 +14,7 @@ import {
   updatePaymentStatus,
   verifyRazorpayPayment,
   getRazorpayConfig,
+  downloadInvoice,
 } from "../controllers/orderController.js";
 
 import { authenticate, authorize } from "../middlewares/authMiddleware.js";
@@ -67,6 +68,13 @@ router.put(
 );
 
 router.get("/", authenticate, authorize("superAdmin"), getAllOrders);
+
+router.get(
+  "/:id/invoice",
+  authenticate,
+  authorize("customer", "vendor", "superAdmin"),
+  downloadInvoice
+);
 
 router.get(
   "/:id",

@@ -4,12 +4,15 @@ import Pagination from "../../components/Pagination";
 import usePagination from "../../hooks/usePagination";
 import "../../layouts/PanelLayout.css";
 import { notify } from "../../utils/notify";
+import { downloadOrderInvoice } from "../../utils/downloadOrderInvoice";
+import { canDownloadInvoice } from "../../utils/canDownloadInvoice";
 
 const AdminPayments = () => {
   const [orders, setOrders] = useState([]);
   const [filter, setFilter] = useState("all");
   const [loading, setLoading] = useState(true);
   const [updatingId, setUpdatingId] = useState(null);
+  const [invoiceId, setInvoiceId] = useState(null);
 
   async function load() {
     setLoading(true);
@@ -135,6 +138,21 @@ const AdminPayments = () => {
                   <small className="muted">{order.paymentId || "—"}</small>
                 </td>
                 <td className="row-actions">
+                  {canDownloadInvoice(order) ? (
+                    <button
+                      type="button"
+                      className="panel-btn secondary"
+                      disabled={invoiceId === order._id}
+                      onClick={() =>
+                        downloadOrderInvoice(order, {
+                          onStart: () => setInvoiceId(order._id),
+                          onDone: () => setInvoiceId(null),
+                        })
+                      }
+                    >
+                      {invoiceId === order._id ? "Invoice…" : "Invoice PDF"}
+                    </button>
+                  ) : null}
                   {order.paymentStatus === "Pending" ? (
                     <button
                       type="button"

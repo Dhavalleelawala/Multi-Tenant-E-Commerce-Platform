@@ -65,6 +65,12 @@ export function verifyRazorpaySignature({
   return expected === razorpaySignature;
 }
 
+/** Fetch payment from Razorpay to confirm amount / order binding */
+export async function fetchRazorpayPayment(paymentId) {
+  const client = getClient();
+  return client.payments.fetch(paymentId);
+}
+
 export function getRazorpayKeyId() {
   return keyId || null;
 }

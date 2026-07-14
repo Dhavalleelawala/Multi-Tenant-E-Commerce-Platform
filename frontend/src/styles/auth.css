@@ -1,0 +1,77 @@
+@layer components {
+  .fk-auth-panel h2 {
+    @apply m-0 mb-1.5 text-xl font-semibold text-fk-text;
+  }
+
+  .fk-auth-panel .fk-auth-lead {
+    @apply m-0 mb-[22px] text-fk-muted text-sm;
+  }
+
+  .fk-auth-form {
+    @apply flex flex-col gap-4 flex-1;
+  }
+
+  .fk-auth-field {
+    @apply flex flex-col gap-1.5;
+  }
+
+  .fk-auth-field label {
+    @apply text-xs text-fk-muted font-medium;
+  }
+
+  .fk-auth-field input,
+  .fk-auth-field select {
+    @apply border-0 border-b border-fk-border rounded-none outline-none py-2.5 px-0.5 text-[0.95rem] font-[inherit] text-fk-text bg-transparent;
+  }
+
+  .fk-auth-field input:focus,
+  .fk-auth-field select:focus {
+    @apply border-b-fk-blue;
+  }
+
+  .fk-auth-row {
+    @apply grid grid-cols-2 gap-3.5;
+  }
+
+  .fk-auth-actions {
+    @apply flex justify-between items-center gap-3 mt-1;
+  }
+
+  .fk-auth-link {
+    @apply text-fk-blue no-underline text-sm font-medium hover:underline;
+  }
+
+  .fk-auth-btn {
+    @apply w-full border-0 rounded-sm bg-fk-orange text-white font-[inherit] text-[0.98rem] font-semibold tracking-wide py-3.5 px-[18px] cursor-pointer shadow-[0_1px_2px_rgba(0,0,0,0.16)] hover:bg-fk-orange-hover disabled:opacity-65 disabled:cursor-not-allowed;
+  }
+
+  .fk-auth-btn-secondary {
+    @apply bg-white text-fk-blue border border-fk-border shadow-none hover:bg-[#f7faff];
+  }
+
+  .fk-auth-check {
+    @apply flex items-start gap-2 text-sm text-fk-muted;
+  }
+
+  .fk-auth-check input {
+    @apply mt-0.5;
+  }
+
+  .fk-auth-footer {
+    @apply mt-auto pt-[22px] text-center text-fk-muted text-sm;
+  }
+
+  .fk-auth-footer a {
+    @apply text-fk-blue font-semibold no-underline hover:underline;
+  }
+
+  .fk-auth-note {
+    @apply m-0 text-xs text-fk-muted leading-snug;
+  }
+
+  @media (max-width: 800px) {
+    .fk-auth-row {
+      @apply grid-cols-1;
+    }
+  }
+}

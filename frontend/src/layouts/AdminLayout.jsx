@@ -3,7 +3,7 @@ import { useDispatch, useSelector } from "react-redux";
 import { logout } from "../features/user/userSlice";
 import apiInstance from "../api/apiInstaince";
 import SidebarNav from "../components/SidebarNav";
-import "./AdminLayout.css";
+import "../styles/panel.css";
 
 const menuItems = [
   { to: "/admin/dashboard", label: "Dashboard", icon: "fa-solid fa-chart-pie" },
@@ -50,6 +50,7 @@ const menuItems = [
     children: [
       { to: "/admin/reports", label: "Reports", icon: "fa-solid fa-file-lines" },
       { to: "/admin/reviews", label: "Reviews", icon: "fa-solid fa-star" },
+      { to: "/admin/marketing", label: "Home Marketing", icon: "fa-solid fa-images" },
     ],
   },
   {

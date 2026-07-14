@@ -1,3 +1,5 @@
+import { getRefreshMaxAgeMs } from "./generateToken.js";
+
 /**
  * Cookie options for refresh tokens.
  * Cross-origin Vercel frontends need secure + SameSite=None.
@@ -10,7 +12,7 @@ export function getRefreshCookieOptions() {
     httpOnly: true,
     secure: isProd,
     sameSite: isProd ? "none" : "lax",
-    maxAge: 7 * 24 * 60 * 60 * 1000,
+    maxAge: getRefreshMaxAgeMs(),
     path: "/",
   };
 }

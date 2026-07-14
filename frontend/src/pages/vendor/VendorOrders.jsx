@@ -4,6 +4,8 @@ import { orderApi, storeApi } from "../../api/services";
 import usePagination from "../../hooks/usePagination";
 import Pagination from "../../components/Pagination";
 import { notify } from "../../utils/notify";
+import { downloadOrderInvoice } from "../../utils/downloadOrderInvoice";
+import { canDownloadInvoice } from "../../utils/canDownloadInvoice";
 
 const nextStatuses = {
   Pending: ["Confirmed", "Cancelled"],
@@ -15,7 +17,8 @@ const nextStatuses = {
 
 const VendorOrders = () => {
   const user = useSelector((state) => state.user.user);
-  const [orders, setOrders] = useState([]);
+  const [orders, setOrders] = useState([]);
+  const [invoiceId, setInvoiceId] = useState(null);
 
   useEffect(() => {
     let active = true;
@@ -65,7 +68,7 @@ const VendorOrders = () => {
       <div>
         <h2 className="page-title">Store Orders</h2>
         <p className="page-subtitle">Track and update fulfillment status.</p>
-      </div>
+      </div>
 
       <div className="table-card">
         <table className="data-table">
@@ -91,6 +94,21 @@ const VendorOrders = () => {
                   <span className="status-chip">{order.orderStatus}</span>
                 </td>
                 <td className="row-actions">
+                  {canDownloadInvoice(order) ? (
+                    <button
+                      type="button"
+                      className="panel-btn secondary"
+                      disabled={invoiceId === order._id}
+                      onClick={() =>
+                        downloadOrderInvoice(order, {
+                          onStart: () => setInvoiceId(order._id),
+                          onDone: () => setInvoiceId(null),
+                        })
+                      }
+                    >
+                      {invoiceId === order._id ? "Invoice…" : "Invoice PDF"}
+                    </button>
+                  ) : null}
                   {(nextStatuses[order.orderStatus] || []).map((status) => (
                     <button
                       key={status}

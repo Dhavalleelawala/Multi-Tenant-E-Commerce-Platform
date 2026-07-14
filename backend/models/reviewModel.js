@@ -1,28 +1,49 @@
 import mongoose from "mongoose";
 
 const reviewSchema = new mongoose.Schema(
-{
-    product:{
-        type:mongoose.Schema.Types.ObjectId,
-        ref:"Product"
+  {
+    product: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Product",
+      required: true,
+      index: true,
     },
 
-    customer:{
-        type:mongoose.Schema.Types.ObjectId,
-        ref:"User"
+    customer: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+      required: true,
     },
 
-    rating:{
-        type:Number,
-        min:1,
-        max:5
+    rating: {
+      type: Number,
+      required: true,
+      min: 1,
+      max: 5,
     },
 
-    comment:String
-},
-{
-    timestamps:true
-}
+    title: {
+      type: String,
+      trim: true,
+      maxlength: 120,
+    },
+
+    comment: {
+      type: String,
+      trim: true,
+      maxlength: 2000,
+    },
+
+    images: [
+      {
+        public_id: String,
+        url: String,
+      },
+    ],
+  },
+  { timestamps: true }
 );
 
-export default mongoose.model("Review",reviewSchema);
+reviewSchema.index({ product: 1, customer: 1 }, { unique: true });
+
+export default mongoose.model("Review", reviewSchema);

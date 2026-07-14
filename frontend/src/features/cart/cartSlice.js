@@ -20,10 +20,17 @@ const cartSlice = createSlice({
   reducers: {
     addToCart: (state, action) => {
       const product = action.payload;
-      const existing = state.items.find((item) => item.productId === product.productId);
+      const variantKey = product.variantLabel || "";
+      const existing = state.items.find(
+        (item) =>
+          item.productId === product.productId &&
+          (item.variantLabel || "") === variantKey
+      );
 
       if (existing) {
         existing.quantity += product.quantity || 1;
+        existing.stock = product.stock ?? existing.stock;
+        existing.price = product.price ?? existing.price;
       } else {
         state.items.push({
           productId: product.productId,
@@ -33,21 +40,39 @@ const cartSlice = createSlice({
           stock: product.stock,
           image: product.image || null,
           quantity: product.quantity || 1,
+          options: product.options || null,
+          variantLabel: variantKey || null,
         });
       }
 
       persist(state.items);
     },
     updateQuantity: (state, action) => {
-      const { productId, quantity } = action.payload;
-      const item = state.items.find((entry) => entry.productId === productId);
+      const { productId, quantity, variantLabel = "" } = action.payload;
+      const item = state.items.find(
+        (entry) =>
+          entry.productId === productId &&
+          (entry.variantLabel || "") === (variantLabel || "")
+      );
       if (item) {
         item.quantity = Math.max(1, quantity);
       }
       persist(state.items);
     },
     removeFromCart: (state, action) => {
-      state.items = state.items.filter((item) => item.productId !== action.payload);
+      const payload = action.payload;
+      if (typeof payload === "string") {
+        state.items = state.items.filter((item) => item.productId !== payload);
+      } else {
+        const { productId, variantLabel = "" } = payload || {};
+        state.items = state.items.filter(
+          (item) =>
+            !(
+              item.productId === productId &&
+              (item.variantLabel || "") === variantLabel
+            )
+        );
+      }
       persist(state.items);
     },
     clearCart: (state) => {

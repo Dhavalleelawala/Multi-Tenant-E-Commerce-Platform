@@ -12,6 +12,7 @@ const PanelLayout = ({
   homePath,
   logoutPath = "/login",
   logoutEndpoint = "/auth/logout",
+  theme = "dark",
 }) => {
   const dispatch = useDispatch();
   const navigate = useNavigate();
@@ -32,7 +33,7 @@ const PanelLayout = ({
   }
 
   return (
-    <div className="panel-shell">
+    <div className={`panel-shell ${theme === "light" ? "panel-shell--light" : ""}`}>
       <aside className="panel-sidebar">
         <div className="panel-brand">
           <h1>{brandTitle}</h1>

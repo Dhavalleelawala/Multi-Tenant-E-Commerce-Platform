@@ -1,1 +1,26 @@
+@import url("https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap");
 @import "tailwindcss";
+
+@theme {
+  --font-sans: "Poppins", ui-sans-serif, system-ui, sans-serif;
+  --color-fk-blue: #2874f0;
+  --color-fk-blue-dark: #1a5dc9;
+  --color-fk-orange: #fb641b;
+  --color-fk-orange-hover: #e45712;
+  --color-fk-yellow: #ff9f00;
+  --color-fk-yellow-accent: #ffe500;
+  --color-fk-bg: #f1f3f6;
+  --color-fk-text: #212121;
+  --color-fk-muted: #878787;
+  --color-fk-green: #388e3c;
+  --color-fk-border: #e0e0e0;
+  --color-fk-footer: #172337;
+  --color-fk-aside-text: #c2d6ff;
+  --color-fk-perk-text: #e8f0ff;
+  --shadow-fk: 0 1px 2px rgba(0, 0, 0, 0.1);
+  --shadow-fk-lg: 0 2px 8px rgba(0, 0, 0, 0.12);
+}
+
+/* Shop + auth layers (no @reference back to this file) */
+@import "./styles/auth.css";
+@import "./styles/shop.css";

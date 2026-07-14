@@ -41,6 +41,7 @@ const vendorMenu = [
     icon: "fa-solid fa-comments",
     children: [
       { to: "/vendor/reviews", label: "Reviews", icon: "fa-solid fa-star" },
+      { to: "/vendor/marketing", label: "Home Marketing", icon: "fa-solid fa-images" },
     ],
   },
   {
@@ -62,11 +63,12 @@ const vendorMenu = [
 const VendorLayout = () => (
   <PanelLayout
     brandTitle="MultiCommerce"
-    brandSubtitle="Vendor Panel"
+    brandSubtitle="Vendor workspace"
     menuItems={vendorMenu}
     homePath="/vendor"
     logoutPath="/vendor/login"
     logoutEndpoint="/vendor/auth/logout"
+    theme="light"
   />
 );
 

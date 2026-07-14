@@ -29,6 +29,17 @@ const orderItemSchema = new mongoose.Schema(
       required: true,
       min: [0, "Price cannot be negative"],
     },
+
+    /** Snapshot of selected model/options at purchase time */
+    variantOptions: {
+      type: mongoose.Schema.Types.Mixed,
+      default: null,
+    },
+
+    variantLabel: {
+      type: String,
+      default: null,
+    },
   },
   {
     timestamps: true,
@@ -58,6 +69,24 @@ const orderSchema = new mongoose.Schema(
       type: mongoose.Schema.Types.ObjectId,
       ref: "Store",
       required: true,
+    },
+
+    shippingAddress: {
+      type: new mongoose.Schema(
+        {
+          fullName: { type: String, trim: true },
+          phone: { type: String, trim: true },
+          pincode: { type: String, trim: true },
+          locality: { type: String, trim: true },
+          addressLine: { type: String, trim: true },
+          city: { type: String, trim: true },
+          state: { type: String, trim: true },
+          addressType: { type: String, default: "Home" },
+        },
+        { _id: false }
+      ),
+      // Validated in createOrder; optional here so older orders still update cleanly
+      default: undefined,
     },
 
     subtotal: {

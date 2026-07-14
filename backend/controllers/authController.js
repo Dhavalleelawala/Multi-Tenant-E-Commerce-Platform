@@ -226,7 +226,7 @@ export const loggedIn = async (req, res) => {
     }
 };
 
-//refreshToken API
+//refreshToken API — rotates access + refresh so sessions stay valid for weeks
 
 export const refreshToken = async (req, res) => {
     try {
@@ -241,17 +241,41 @@ export const refreshToken = async (req, res) => {
 
         const user = await User.findById(decoded.id).select("+refreshToken");
 
-        if (!user || user.refreshToken !== token) {
+        if (!user || !user.isActive) {
+            clearRefreshCookie(res);
+            return res.status(403).json({ message: "Invalid refresh token" });
+        }
+
+        if (user.refreshToken !== token) {
+            // Possible reuse after rotation — clear for safety
+            user.refreshToken = null;
+            await user.save({ validateBeforeSave: false });
+            clearRefreshCookie(res);
             return res.status(403).json({ message: "Invalid refresh token" });
         }
 
         const newAccessToken = generateAccessToken(user);
+        const newRefreshToken = generateRefreshToken(user);
+
+        user.refreshToken = newRefreshToken;
+        await user.save({ validateBeforeSave: false });
+
+        res.cookie("refreshToken", newRefreshToken, getRefreshCookieOptions());
 
         return res.status(200).json({
             accessToken: newAccessToken,
+            expiresIn: envConfig.JWT_ACCESS_EXPIRES || "1h",
+            user: {
+                id: user._id,
+                email: user.email,
+                role: user.role,
+                firstName: user.firstName,
+                lastName: user.lastName,
+            },
         });
 
     } catch (err) {
+        clearRefreshCookie(res);
         return res.status(403).json({ message: "Token expired or invalid" });
     }
 };

@@ -1,101 +1,148 @@
 import mongoose from "mongoose";
+import { PRODUCT_TYPE_IDS } from "../utils/productTypeTemplates.js";
+
+const variantSchema = new mongoose.Schema(
+  {
+    color: String,
+    size: String,
+    storage: String,
+    ram: String,
+    connectivity: String,
+    capacity: String,
+    chipset: String,
+    stock: { type: Number, default: 0 },
+    /** Version MRP (optional — falls back to product price) */
+    price: Number,
+    /** Version selling / discount price */
+    discountPrice: Number,
+  },
+  { _id: false }
+);
+
+const optionGroupSchema = new mongoose.Schema(
+  {
+    key: { type: String, required: true },
+    label: { type: String, required: true },
+    values: [String],
+  },
+  { _id: false }
+);
+
+const specSchema = new mongoose.Schema(
+  {
+    label: { type: String, required: true },
+    value: { type: String, required: true },
+  },
+  { _id: false }
+);
 
 const productSchema = new mongoose.Schema(
-{
-    vendor:{
-        type:mongoose.Schema.Types.ObjectId,
-        ref:"User",
-        required:true
+  {
+    vendor: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+      required: true,
     },
 
-    store:{
-        type:mongoose.Schema.Types.ObjectId,
-        ref:"Store",
-        required:true
+    store: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Store",
+      required: true,
     },
 
-    category:{
-        type:mongoose.Schema.Types.ObjectId,
-        ref:"Category"
+    category: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Category",
     },
 
-    name:{
-        type:String,
-        required:true
+    name: {
+      type: String,
+      required: true,
     },
 
-    slug:{
-        type:String,
-        unique:true
+    slug: {
+      type: String,
+      unique: true,
     },
 
-    description:{
-        type:String,
-        required:true
+    /** HTML description from vendor rich editor */
+    description: {
+      type: String,
+      required: true,
     },
 
-    shortDescription:String,
+    shortDescription: String,
 
-    price:{
-        type:Number,
-        required:true
+    /** Amazon-style “About this item” bullets */
+    aboutItems: [String],
+
+    productType: {
+      type: String,
+      enum: PRODUCT_TYPE_IDS,
+      default: "generic",
+      index: true,
     },
 
-    discountPrice:Number,
+    /** Key/value technical details */
+    specifications: [specSchema],
 
-    stock:{
-        type:Number,
-        default:0
+    /** Customer-facing choices (color, storage, …) */
+    optionGroups: [optionGroupSchema],
+
+    price: {
+      type: Number,
+      required: true,
     },
 
-    sku:{
-        type:String,
-        unique:true
+    discountPrice: Number,
+
+    stock: {
+      type: Number,
+      default: 0,
     },
 
-    brand:String,
+    sku: {
+      type: String,
+      unique: true,
+    },
 
-    images:[
-        {
-            public_id:String,
-            url:String
-        }
+    brand: String,
+
+    images: [
+      {
+        public_id: String,
+        url: String,
+      },
     ],
 
-    variants:[
-        {
-            color:String,
-            size:String,
-            stock:Number
-        }
-    ],
+    variants: [variantSchema],
 
-    tags:[String],
+    tags: [String],
 
-    averageRating:{
-        type:Number,
-        default:0
+    averageRating: {
+      type: Number,
+      default: 0,
     },
 
-    totalReviews:{
-        type:Number,
-        default:0
+    totalReviews: {
+      type: Number,
+      default: 0,
     },
 
-    isFeatured:{
-        type:Boolean,
-        default:false
+    isFeatured: {
+      type: Boolean,
+      default: false,
     },
 
-    status:{
-        type:String,
-        enum:["active","inactive"],
-        default:"active"
-    }
-},
-{
-    timestamps:true
-}
+    status: {
+      type: String,
+      enum: ["active", "inactive"],
+      default: "active",
+    },
+  },
+  {
+    timestamps: true,
+  }
 );
 
 productSchema.index({ store: 1, status: 1 });
@@ -103,4 +150,4 @@ productSchema.index({ vendor: 1 });
 productSchema.index({ category: 1 });
 productSchema.index({ name: "text", description: "text", brand: "text" });
 
-export default mongoose.model("Product",productSchema);
+export default mongoose.model("Product", productSchema);

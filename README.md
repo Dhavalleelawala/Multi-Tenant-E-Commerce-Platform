@@ -42,7 +42,7 @@ Built with React + Vite + Redux on the frontend and Node.js + Express + MongoDB 
 
 | Layer | Tech |
 |-------|------|
-| Frontend | React, Vite, Redux Toolkit, React Router, Recharts |
+| Frontend | React, Vite, Redux Toolkit, React Router, Recharts, **Tailwind CSS** |
 | Backend | Node.js, Express, MongoDB/Mongoose, Helmet, JWT, Bcrypt |
 | Auth | JWT access + httpOnly refresh cookie + email OTP |
 | Payments | Razorpay + COD |
@@ -53,6 +53,7 @@ Built with React + Vite + Redux on the frontend and Node.js + Express + MongoDB 
 **Production env (Vercel):**
 - Frontend `VITE_API_URL=https://multicommerce-api.vercel.app/api`
 - Backend `CLIENT_URL=https://multicommerce-web.vercel.app`
+- Backend JWT (optional overrides; defaults are long-lived): `JWT_ACCESS_EXPIRES=1h`, `JWT_REFRESH_EXPIRES=30d`
 
 ---
 

@@ -5,6 +5,8 @@ import { orderApi } from "../../api/services";
 import usePagination from "../../hooks/usePagination";
 import Pagination from "../../components/Pagination";
 import { completeRazorpayPayment } from "../../utils/completeRazorpayPayment";
+import { downloadOrderInvoice } from "../../utils/downloadOrderInvoice";
+import { canDownloadInvoice } from "../../utils/canDownloadInvoice";
 
 const CustomerPayments = () => {
   const user = useSelector((state) => state.user.user);
@@ -14,6 +16,7 @@ const CustomerPayments = () => {
   const [loading, setLoading] = useState(true);
   const [payingId, setPayingId] = useState(null);
   const [payMethod, setPayMethod] = useState("UPI");
+  const [invoiceId, setInvoiceId] = useState(null);
 
   async function load() {
     if (!user?.id) return;
@@ -164,7 +167,7 @@ const CustomerPayments = () => {
                     <td className="shop-muted" style={{ fontSize: "0.85rem" }}>
                       {order.paymentId || "—"}
                     </td>
-                    <td>
+                    <td style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
                       {canPay ? (
                         <button
                           type="button"
@@ -175,7 +178,23 @@ const CustomerPayments = () => {
                         >
                           {payingId === order._id ? "Paying..." : `Pay (${payMethod})`}
                         </button>
-                      ) : (
+                      ) : null}
+                      {canDownloadInvoice(order) ? (
+                        <button
+                          type="button"
+                          className="shop-btn shop-btn-outline"
+                          style={{ padding: "8px 12px" }}
+                          disabled={invoiceId === order._id}
+                          onClick={() =>
+                            downloadOrderInvoice(order, {
+                              onStart: () => setInvoiceId(order._id),
+                              onDone: () => setInvoiceId(null),
+                            })
+                          }
+                        >
+                          {invoiceId === order._id ? "Downloading…" : "Invoice PDF"}
+                        </button>
+                      ) : canPay ? null : (
                         <span className="shop-muted">{order.paymentNote || "—"}</span>
                       )}
                     </td>

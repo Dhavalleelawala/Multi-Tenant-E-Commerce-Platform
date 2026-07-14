@@ -4,16 +4,19 @@ import Pagination from "../../components/Pagination";
 import usePagination from "../../hooks/usePagination";
 import "../../layouts/PanelLayout.css";
 import { notify } from "../../utils/notify";
+import { downloadOrderInvoice } from "../../utils/downloadOrderInvoice";
+import { canDownloadInvoice } from "../../utils/canDownloadInvoice";
 
 const STATUS_OPTIONS = ["Pending", "Confirmed", "Processing", "Shipped", "Delivered", "Cancelled", "Returned"];
 
 const AdminOrders = () => {
   const [orders, setOrders] = useState([]);
   const [statusFilter, setStatusFilter] = useState("all");
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(true);
+  const [invoiceId, setInvoiceId] = useState(null);
 
   async function load() {
-    setLoading(true);
+    setLoading(true);
     try {
       const response = await orderApi.listAll();
       setOrders(response.data?.data || []);
@@ -93,7 +96,7 @@ const AdminOrders = () => {
         <button type="button" className="panel-btn secondary" onClick={load}>
           Refresh
         </button>
-      </div>
+      </div>
       {loading ? <p className="muted">Loading orders...</p> : null}
 
       <div className="table-card">
@@ -135,6 +138,21 @@ const AdminOrders = () => {
                   <span className="status-chip">{order.orderStatus}</span>
                 </td>
                 <td className="row-actions">
+                  {canDownloadInvoice(order) ? (
+                    <button
+                      type="button"
+                      className="panel-btn secondary"
+                      disabled={invoiceId === order._id}
+                      onClick={() =>
+                        downloadOrderInvoice(order, {
+                          onStart: () => setInvoiceId(order._id),
+                          onDone: () => setInvoiceId(null),
+                        })
+                      }
+                    >
+                      {invoiceId === order._id ? "Invoice…" : "Invoice PDF"}
+                    </button>
+                  ) : null}
                   <select
                     defaultValue={order.orderStatus}
                     onChange={(e) => updateStatus(order._id, e.target.value)}

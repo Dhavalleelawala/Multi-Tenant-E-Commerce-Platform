@@ -9,23 +9,38 @@ import cookieParser from "cookie-parser";
 const PORT = envConfig.PORT || 8080;
 const app = express();
 
-/** Support one or more frontend origins: CLIENT_URL=https://a.vercel.app,https://b.vercel.app */
+/** Allow CLIENT_URL list + local Vite ports during development. */
 function resolveCorsOrigin() {
   const raw = envConfig.CLIENT_URL || "http://localhost:5173";
-  const list = String(raw)
+  const allowed = String(raw)
     .split(",")
     .map((s) => s.trim())
     .filter(Boolean);
 
-  if (list.length <= 1) {
-    return list[0] || "http://localhost:5173";
-  }
+  const isDev =
+    process.env.NODE_ENV !== "production" && process.env.VERCEL !== "1";
 
   return (origin, callback) => {
-    if (!origin || list.includes(origin)) {
+    // Same-origin / non-browser tools (curl, Postman)
+    if (!origin) {
       callback(null, true);
       return;
     }
+
+    if (allowed.includes(origin)) {
+      callback(null, true);
+      return;
+    }
+
+    // Vite often jumps to 5174+ when 5173 is busy
+    if (
+      isDev &&
+      /^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(origin)
+    ) {
+      callback(null, true);
+      return;
+    }
+
     callback(new Error(`CORS blocked for origin: ${origin}`));
   };
 }

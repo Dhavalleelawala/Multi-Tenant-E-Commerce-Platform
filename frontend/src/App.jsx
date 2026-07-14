@@ -1,5 +1,7 @@
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import { useEffect, useState } from "react";
 import ToastContainer from "./components/notifications/ToastContainer";
+import { bootstrapSession } from "./api/apiInstaince";
 import Register from "./pages/authentication/Register/Register";
 import Login from "./pages/authentication/login/Login";
 import ForgotPassword from "./pages/authentication/ForgotPassword/ForgotPassword";
@@ -28,6 +30,7 @@ import VendorRegister from "./pages/vendor/VendorRegister";
 import StockAlerts from "./pages/shared/StockAlerts";
 import CouponsManager from "./pages/shared/CouponsManager";
 import ReviewsHub from "./pages/shared/ReviewsHub";
+import MarketingBanners from "./pages/shared/MarketingBanners";
 import VendorShipping from "./pages/vendor/VendorShipping";
 import Home from "./pages/Home";
 import VendorOverview from "./pages/vendor/VendorOverview";
@@ -73,6 +76,37 @@ import ProfilePage from "./pages/shared/ProfilePage";
 import ChangePasswordPage from "./pages/shared/ChangePasswordPage";
 
 const App = () => {
+  const [sessionReady, setSessionReady] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    const hasSession =
+      Boolean(localStorage.getItem("token")) || Boolean(localStorage.getItem("user"));
+
+    if (!hasSession) {
+      setSessionReady(true);
+      return undefined;
+    }
+
+    bootstrapSession()
+      .catch(() => false)
+      .finally(() => {
+        if (active) setSessionReady(true);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  if (!sessionReady) {
+    return (
+      <div style={{ padding: 24, textAlign: "center", color: "#565656" }}>
+        Restoring your session…
+      </div>
+    );
+  }
+
   return (
     <BrowserRouter>
       <ToastContainer />
@@ -119,6 +153,7 @@ const App = () => {
           <Route path="coupons" element={<CouponsManager role="admin" />} />
           <Route path="reports" element={<AdminReports />} />
           <Route path="reviews" element={<ReviewsHub scope="admin" />} />
+          <Route path="marketing" element={<MarketingBanners scope="admin" />} />
           <Route path="settings" element={<AdminSettings />} />
           <Route path="profile" element={<ProfilePage roleLabel="Admin" />} />
           <Route
@@ -151,6 +186,7 @@ const App = () => {
           <Route path="alerts" element={<StockAlerts scope="vendor" />} />
           <Route path="coupons" element={<CouponsManager role="vendor" />} />
           <Route path="reviews" element={<ReviewsHub scope="vendor" />} />
+          <Route path="marketing" element={<MarketingBanners scope="vendor" />} />
           <Route path="profile" element={<ProfilePage roleLabel="Vendor" />} />
           <Route
             path="change-password"

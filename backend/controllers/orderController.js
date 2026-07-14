@@ -5,11 +5,19 @@ import User from "../models/userModel.js";
 import Store from "../models/storeModel.js";
 import {
   createRazorpayOrder,
+  fetchRazorpayPayment,
   getRazorpayKeyId,
   isRazorpayConfigured,
   verifyRazorpaySignature,
 } from "../services/razorpayService.js";
 import { sendOrderConfirmation, sendPaymentReceipt } from "../services/emailService.js";
+import { buildInvoicePdf } from "../services/invoicePdfService.js";
+import { resolveShippingAddressForOrder } from "./addressController.js";
+import {
+  findMatchingVariantIndex,
+  resolveOrderLinePricing,
+  sumVariantStock,
+} from "../utils/productPricing.js";
 
 
 // ===============================================
@@ -42,12 +50,17 @@ const validateStore = async (storeId) => {
   return store;
 };
 
-// Validate Products & Calculate Subtotal
+// Validate Products & Calculate Subtotal (server-side prices only)
 const processOrderItems = async (items, storeId) => {
   let subtotal = 0;
   const orderItems = [];
 
   for (const item of items) {
+    const quantity = Number(item.quantity);
+    if (!Number.isInteger(quantity) || quantity < 1) {
+      throw new Error("Each item must have a valid quantity of at least 1.");
+    }
+
     const product = await Product.findById(item.productId);
 
     if (!product) {
@@ -62,18 +75,31 @@ const processOrderItems = async (items, storeId) => {
       throw new Error(`${product.name} does not belong to this store.`);
     }
 
-    if (product.stock < item.quantity) {
+    // Ignore any client-sent price / discountPrice — resolve from DB + selected model
+    const line = resolveOrderLinePricing(product, item.options || item.variantOptions);
+
+    if (line.availableStock < quantity) {
+      throw new Error(
+        `${product.name}${line.variantLabel ? ` (${line.variantLabel})` : ""} has only ${line.availableStock} item(s) left.`
+      );
+    }
+
+    // Also guard aggregate product stock
+    if ((Number(product.stock) || 0) < quantity) {
       throw new Error(
         `${product.name} has only ${product.stock} item(s) left.`
       );
     }
 
-    subtotal += product.price * item.quantity;
+    const lineTotal = line.unitPrice * quantity;
+    subtotal += lineTotal;
 
     orderItems.push({
       product,
-      quantity: item.quantity,
-      price: product.price,
+      quantity,
+      price: line.unitPrice,
+      variantOptions: Object.keys(line.options).length ? line.options : null,
+      variantLabel: line.variantLabel || null,
     });
   }
 
@@ -83,6 +109,34 @@ const processOrderItems = async (items, storeId) => {
   };
 };
 
+function decrementProductStock(product, quantity, variantOptions) {
+  if (variantOptions && Object.keys(variantOptions).length) {
+    const idx = findMatchingVariantIndex(product.variants || [], variantOptions);
+    if (idx >= 0) {
+      const current = Number(product.variants[idx].stock) || 0;
+      product.variants[idx].stock = Math.max(0, current - quantity);
+      product.markModified("variants");
+      product.stock = sumVariantStock(product);
+      return;
+    }
+  }
+  product.stock = Math.max(0, (Number(product.stock) || 0) - quantity);
+}
+
+function incrementProductStock(product, quantity, variantOptions) {
+  if (variantOptions && Object.keys(variantOptions).length) {
+    const idx = findMatchingVariantIndex(product.variants || [], variantOptions);
+    if (idx >= 0) {
+      const current = Number(product.variants[idx].stock) || 0;
+      product.variants[idx].stock = current + quantity;
+      product.markModified("variants");
+      product.stock = sumVariantStock(product);
+      return;
+    }
+  }
+  product.stock = (Number(product.stock) || 0) + quantity;
+}
+
 // Save Order Items & Reduce Stock
 const saveOrderItems = async (orderId, orderItems) => {
   for (const item of orderItems) {
@@ -91,9 +145,11 @@ const saveOrderItems = async (orderId, orderItems) => {
       productId: item.product._id,
       quantity: item.quantity,
       price: item.price,
+      variantOptions: item.variantOptions,
+      variantLabel: item.variantLabel,
     });
 
-    item.product.stock -= item.quantity;
+    decrementProductStock(item.product, item.quantity, item.variantOptions);
     await item.product.save();
   }
 };
@@ -106,7 +162,7 @@ const restoreStock = async (orderId) => {
     const product = await Product.findById(item.productId);
 
     if (product) {
-      product.stock += item.quantity;
+      incrementProductStock(product, item.quantity, item.variantOptions);
       await product.save();
     }
   }
@@ -118,13 +174,20 @@ const restoreStock = async (orderId) => {
 export const createOrder = async (req, res) => {
   try {
     const {
-      customerId,
       storeId,
       items,
-      shippingFee = 0,
-      tax = 0,
       paymentMethod = "COD",
+      addressId,
+      shippingAddress,
     } = req.body;
+
+    // Never trust client identity or fee fields for payable amount
+    const customerId =
+      req.user.role === "superAdmin" && req.body.customerId
+        ? req.body.customerId
+        : req.user.id;
+    const tax = 0;
+    const shippingFee = 0;
 
     const allowedMethods = ["COD", "UPI", "Card", "NetBanking", "Wallet"];
     if (!allowedMethods.includes(paymentMethod)) {
@@ -146,6 +209,19 @@ export const createOrder = async (req, res) => {
       return res.status(400).json({
         success: false,
         message: "Order must contain at least one product.",
+      });
+    }
+
+    let deliveryAddress;
+    try {
+      deliveryAddress = await resolveShippingAddressForOrder(customerId, {
+        addressId,
+        shippingAddress,
+      });
+    } catch (addressError) {
+      return res.status(400).json({
+        success: false,
+        message: addressError.message,
       });
     }
 
@@ -184,10 +260,7 @@ export const createOrder = async (req, res) => {
       });
     }
 
-    const totalAmount =
-      subtotal +
-      Number(tax) +
-      Number(shippingFee);
+    const totalAmount = Number((subtotal + tax + shippingFee).toFixed(2));
 
     // Secure Order Number
     const orderNumber = `ORD-${Date.now()}-${randomInt(1000, 10000)}`;
@@ -207,6 +280,7 @@ export const createOrder = async (req, res) => {
       orderNumber,
       customerId,
       storeId,
+      shippingAddress: deliveryAddress,
       subtotal,
       tax,
       shippingFee,
@@ -381,16 +455,44 @@ export const getOrdersByCustomer = async (req, res) => {
       });
     }
 
+    if (
+      req.user.role !== "superAdmin" &&
+      String(req.user.id) !== String(req.params.customerId)
+    ) {
+      return res.status(403).json({
+        success: false,
+        message: "Access denied.",
+      });
+    }
+
     const orders = await Order.find({
       customerId: req.params.customerId,
     })
-      .populate("storeId", "name")
+      .populate("storeId", "storeName email phone")
       .sort({ createdAt: -1 });
+
+    const orderIds = orders.map((o) => o._id);
+    const allItems = await OrderItem.find({
+      orderId: { $in: orderIds },
+    }).populate("productId", "name images slug price discountPrice status");
+
+    const itemsByOrder = new Map();
+    for (const item of allItems) {
+      const key = String(item.orderId);
+      if (!itemsByOrder.has(key)) itemsByOrder.set(key, []);
+      itemsByOrder.get(key).push(item);
+    }
+
+    const data = orders.map((order) => {
+      const plain = order.toObject();
+      plain.items = itemsByOrder.get(String(order._id)) || [];
+      return plain;
+    });
 
     return res.status(200).json({
       success: true,
-      totalOrders: orders.length,
-      data: orders,
+      totalOrders: data.length,
+      data,
     });
 
   } catch (error) {
@@ -868,6 +970,42 @@ export const verifyRazorpayPayment = async (req, res) => {
       });
     }
 
+    // Confirm paid amount matches order total (paise)
+    try {
+      const payment = await fetchRazorpayPayment(razorpay_payment_id);
+      const expectedPaise = Math.round(Number(order.totalAmount) * 100);
+      if (Number(payment.amount) !== expectedPaise) {
+        order.paymentStatus = "Failed";
+        order.paymentNote = `Razorpay amount mismatch (paid ${payment.amount}, expected ${expectedPaise})`;
+        await order.save();
+        return res.status(400).json({
+          success: false,
+          message: "Paid amount does not match order total.",
+        });
+      }
+      if (payment.order_id && payment.order_id !== razorpay_order_id) {
+        order.paymentStatus = "Failed";
+        order.paymentNote = "Razorpay payment/order mismatch";
+        await order.save();
+        return res.status(400).json({
+          success: false,
+          message: "Payment order mismatch.",
+        });
+      }
+      if (payment.status && !["authorized", "captured"].includes(payment.status)) {
+        return res.status(400).json({
+          success: false,
+          message: `Payment status is ${payment.status}.`,
+        });
+      }
+    } catch (amountErr) {
+      console.error("Razorpay payment fetch failed:", amountErr.message);
+      return res.status(502).json({
+        success: false,
+        message: "Could not confirm payment amount with Razorpay.",
+      });
+    }
+
     order.paymentStatus = "Paid";
     order.paymentId = razorpay_payment_id;
     order.razorpayOrderId = razorpay_order_id;
@@ -967,6 +1105,84 @@ export const updatePaymentStatus = async (req, res) => {
     return res.status(500).json({
       success: false,
       message: error.message || "Failed to update payment.",
+    });
+  }
+};
+
+// ===============================================
+// DOWNLOAD TAX INVOICE (PDF)
+// ===============================================
+
+export const downloadInvoice = async (req, res) => {
+  try {
+    const order = await Order.findById(req.params.id)
+      .populate("customerId", "firstName lastName email phoneNumber")
+      .populate("storeId", "storeName email phone address");
+
+    if (!order) {
+      return res.status(404).json({
+        success: false,
+        message: "Order not found.",
+      });
+    }
+
+    const role = req.user.role;
+    const isOwner =
+      String(order.customerId?._id || order.customerId) === String(req.user.id);
+
+    if (role === "customer" && !isOwner) {
+      return res.status(403).json({
+        success: false,
+        message: "Access denied.",
+      });
+    }
+
+    if (role === "vendor") {
+      const store = await Store.findOne({ vendorId: req.user.id }).select("_id");
+      if (!store || String(order.storeId?._id || order.storeId) !== String(store._id)) {
+        return res.status(403).json({
+          success: false,
+          message: "Access denied.",
+        });
+      }
+    }
+
+    if (
+      order.orderStatus !== "Delivered" ||
+      ["Cancelled", "Returned"].includes(order.orderStatus)
+    ) {
+      return res.status(400).json({
+        success: false,
+        message:
+          "Invoice is available only after the order is delivered. Cancelled or returned orders have no invoice.",
+      });
+    }
+
+    const items = await OrderItem.find({ orderId: order._id }).populate(
+      "productId",
+      "name images sku"
+    );
+
+    const pdfBuffer = await buildInvoicePdf({
+      order,
+      items,
+      store: order.storeId,
+      customer: order.customerId,
+    });
+
+    const safeName = String(order.orderNumber || order._id)
+      .replace(/[^a-zA-Z0-9-_]/g, "_");
+    const filename = `Invoice-${safeName}.pdf`;
+
+    res.setHeader("Content-Type", "application/pdf");
+    res.setHeader("Content-Disposition", `attachment; filename="${filename}"`);
+    res.setHeader("Content-Length", pdfBuffer.length);
+    return res.send(pdfBuffer);
+  } catch (error) {
+    console.error(error);
+    return res.status(500).json({
+      success: false,
+      message: error.message || "Failed to generate invoice.",
     });
   }
 };

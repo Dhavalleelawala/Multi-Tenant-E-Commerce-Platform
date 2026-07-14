@@ -1,128 +1,67 @@
-.vendor-portal {
-  min-height: 100vh;
-  display: grid;
-  place-items: center;
-  padding: 24px;
-  background:
-    radial-gradient(circle at 15% 20%, rgba(251, 146, 60, 0.22), transparent 35%),
-    radial-gradient(circle at 85% 80%, rgba(14, 165, 233, 0.16), transparent 40%),
-    linear-gradient(165deg, #0c1222 0%, #132033 50%, #0f172a 100%);
-  color: #e2e8f0;
-  font-family: "Segoe UI", system-ui, sans-serif;
-}
+@reference "../../index.css";
 
-.vendor-portal-card {
-  width: min(440px, 100%);
-  padding: 32px 28px;
-  border-radius: 16px;
-  border: 1px solid rgba(148, 163, 184, 0.22);
-  background: rgba(15, 23, 42, 0.94);
-  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
-}
+@layer components {
+  .vendor-portal {
+    @apply grid min-h-screen place-items-center p-6 font-[system-ui,"Segoe_UI",sans-serif] text-slate-200;
+    background:
+      radial-gradient(circle at 15% 20%, rgb(251 146 60 / 0.22), transparent 35%),
+      radial-gradient(circle at 85% 80%, rgb(14 165 233 / 0.16), transparent 40%),
+      linear-gradient(165deg, #0c1222 0%, #132033 50%, #0f172a 100%);
+  }
 
-.vendor-portal-card.wide {
-  width: min(560px, 100%);
-}
+  .vendor-portal-card {
+    @apply w-full max-w-[440px] rounded-2xl border border-slate-400/20 bg-slate-900/95 p-8 shadow-[0_24px_60px_rgb(0_0_0/0.35)];
+  }
 
-.vendor-portal-eyebrow {
-  margin: 0 0 8px;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  font-size: 0.75rem;
-  color: #fb923c;
-}
+  .vendor-portal-card.wide {
+    @apply max-w-[560px];
+  }
 
-.vendor-portal-card h1 {
-  margin: 0 0 8px;
-  font-size: 1.75rem;
-  color: #f8fafc;
-}
+  .vendor-portal-eyebrow {
+    @apply mb-2 mt-0 text-xs uppercase tracking-[0.08em] text-orange-400;
+  }
 
-.vendor-portal-lead {
-  margin: 0 0 22px;
-  color: #94a3b8;
-  line-height: 1.5;
-  font-size: 0.95rem;
-}
+  .vendor-portal-card h1 {
+    @apply mb-2 mt-0 text-[1.75rem] text-slate-50;
+  }
 
-.vendor-portal-form {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
+  .vendor-portal-lead {
+    @apply mb-[22px] mt-0 text-[0.95rem] leading-normal text-slate-400;
+  }
 
-.vendor-portal-form label {
-  margin-top: 6px;
-  font-size: 0.85rem;
-  color: #cbd5e1;
-}
+  .vendor-portal-form {
+    @apply flex flex-col gap-2;
+  }
 
-.vendor-portal-form input {
-  width: 100%;
-  box-sizing: border-box;
-  padding: 11px 12px;
-  border-radius: 8px;
-  border: 1px solid rgba(148, 163, 184, 0.35);
-  background: #0f172a;
-  color: #f1f5f9;
-}
+  .vendor-portal-form label {
+    @apply mt-1.5 text-[0.85rem] text-slate-300;
+  }
 
-.vendor-portal-form input:focus {
-  outline: 2px solid rgba(251, 146, 60, 0.45);
-  border-color: #fb923c;
-}
+  .vendor-portal-form input {
+    @apply box-border w-full rounded-lg border border-slate-400/35 bg-slate-900 px-3 py-[11px] text-slate-100 focus:border-orange-400 focus:outline-2 focus:outline-orange-400/45;
+  }
 
-.vendor-portal-form button {
-  margin-top: 16px;
-  padding: 12px 16px;
-  border: none;
-  border-radius: 8px;
-  background: linear-gradient(135deg, #f97316, #ea580c);
-  color: #fff;
-  font-weight: 600;
-  cursor: pointer;
-}
+  .vendor-portal-form button {
+    @apply mt-4 cursor-pointer rounded-lg border-0 bg-gradient-to-br from-orange-500 to-orange-600 px-4 py-3 font-semibold text-white disabled:cursor-not-allowed disabled:opacity-65;
+  }
 
-.vendor-portal-form button:disabled {
-  opacity: 0.65;
-  cursor: not-allowed;
-}
+  .vendor-portal-forgot {
+    @apply mb-0 mt-1 text-right text-[0.88rem];
+  }
 
-.vendor-portal-forgot {
-  margin: 4px 0 0;
-  text-align: right;
-  font-size: 0.88rem;
-}
+  .vendor-portal-forgot a {
+    @apply text-orange-300 no-underline hover:underline;
+  }
 
-.vendor-portal-forgot a {
-  color: #fdba74;
-  text-decoration: none;
-}
-
-.vendor-portal-forgot a:hover {
-  text-decoration: underline;
-}
-
-.vendor-portal-row {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px;
-}
-
-.vendor-portal-footer {
-  margin: 20px 0 0;
-  text-align: center;
-  color: #94a3b8;
-  font-size: 0.9rem;
-  line-height: 1.7;
-}
-
-.vendor-portal-footer a {
-  color: #fdba74;
-}
-
-@media (max-width: 520px) {
   .vendor-portal-row {
-    grid-template-columns: 1fr;
+    @apply grid grid-cols-2 gap-3 max-[520px]:grid-cols-1;
+  }
+
+  .vendor-portal-footer {
+    @apply mb-0 mt-5 text-center text-sm leading-relaxed text-slate-400;
+  }
+
+  .vendor-portal-footer a {
+    @apply text-orange-300;
   }
 }

@@ -19,8 +19,52 @@ export const productApi = {
     apiInstance.post("/product/create", formData, {
       headers: { "Content-Type": "multipart/form-data" },
     }),
-  update: (id, payload) => apiInstance.put(`/product/${id}`, payload),
+  update: (id, payload) => {
+    const isForm =
+      typeof FormData !== "undefined" && payload instanceof FormData;
+    return apiInstance.put(`/product/${id}`, payload, {
+      headers: isForm ? { "Content-Type": "multipart/form-data" } : undefined,
+    });
+  },
   remove: (id) => apiInstance.delete(`/product/${id}`),
+  downloadBulkTemplate: (format = "xlsx") =>
+    apiInstance.get("/product/bulk/template", {
+      params: { format },
+      responseType: "blob",
+    }),
+  bulkImport: (formData) =>
+    apiInstance.post("/product/bulk/import", formData, {
+      headers: { "Content-Type": "multipart/form-data" },
+    }),
+};
+
+export const reviewApi = {
+  byProduct: (productId) => apiInstance.get(`/review/product/${productId}`),
+  mine: () => apiInstance.get("/review/me"),
+  manage: (params) => apiInstance.get("/review/manage", { params }),
+  create: (formData) =>
+    apiInstance.post("/review", formData, {
+      headers: { "Content-Type": "multipart/form-data" },
+    }),
+  update: (id, formData) =>
+    apiInstance.put(`/review/${id}`, formData, {
+      headers: { "Content-Type": "multipart/form-data" },
+    }),
+  remove: (id) => apiInstance.delete(`/review/${id}`),
+};
+
+export const bannerApi = {
+  list: (params) => apiInstance.get("/banner", { params }),
+  manage: (params) => apiInstance.get("/banner/manage", { params }),
+  create: (formData) =>
+    apiInstance.post("/banner", formData, {
+      headers: { "Content-Type": "multipart/form-data" },
+    }),
+  update: (id, formData) =>
+    apiInstance.put(`/banner/${id}`, formData, {
+      headers: { "Content-Type": "multipart/form-data" },
+    }),
+  remove: (id) => apiInstance.delete(`/banner/${id}`),
 };
 
 export const orderApi = {
@@ -37,6 +81,18 @@ export const orderApi = {
   returnOrder: (id) => apiInstance.put(`/order/return/${id}`),
   listAll: () => apiInstance.get("/order"),
   remove: (id) => apiInstance.delete(`/order/${id}`),
+  downloadInvoice: (id) =>
+    apiInstance.get(`/order/${id}/invoice`, {
+      responseType: "blob",
+    }),
+};
+
+export const addressApi = {
+  list: () => apiInstance.get("/address"),
+  create: (payload) => apiInstance.post("/address", payload),
+  update: (id, payload) => apiInstance.put(`/address/${id}`, payload),
+  setDefault: (id) => apiInstance.patch(`/address/${id}/default`),
+  remove: (id) => apiInstance.delete(`/address/${id}`),
 };
 
 export const categoryApi = {
