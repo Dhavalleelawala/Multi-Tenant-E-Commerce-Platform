@@ -71,11 +71,19 @@ app.use("/api", ensureDb, router);
 app.get("/health", async (_req, res) => {
   let dbState = "unknown";
   try {
+    const { connectDB } = await import("./configs/database.js");
+    await connectDB();
     const { default: mongoose } = await import("mongoose");
     const states = ["disconnected", "connected", "connecting", "disconnecting"];
     dbState = states[mongoose.connection.readyState] || String(mongoose.connection.readyState);
-  } catch {
-    dbState = "error";
+  } catch (err) {
+    return res.status(503).json({
+      status: "degraded",
+      service: "MultiCommerce API",
+      db: "error",
+      message: err.message || "Database unavailable",
+      timestamp: new Date().toISOString(),
+    });
   }
 
   res.status(200).json({
