@@ -71,7 +71,8 @@ const vendorMenu = [
 const VendorLayout = () => {
   const { theme, setTheme, toggleTheme } = usePanelTheme(
     "vendor-panel-theme",
-    "light"
+    "light",
+    { applyToDocument: true }
   );
 
   return (
