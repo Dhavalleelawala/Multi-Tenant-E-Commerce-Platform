@@ -22,18 +22,40 @@
     @apply bg-blue-600/20 text-white;
   }
 
-  .side-nav-link i,
-  .side-nav-group-btn i:first-child {
-    @apply w-[1.1rem] shrink-0 text-center;
+  /* Fixed icon column — FA glyph centered with absolute translate */
+  .side-nav-ico {
+    position: relative;
+    width: 1.25rem;
+    height: 1.25rem;
+    flex-shrink: 0;
+    display: block;
+  }
+
+  .side-nav-ico > i {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    margin: 0;
+    padding: 0;
+    font-size: 0.875rem;
+    line-height: 1;
+    width: auto;
+    height: auto;
+  }
+
+  .side-nav-ico > i::before {
+    line-height: 1;
   }
 
   .side-nav-link span,
   .side-nav-group-btn span {
-    @apply flex-1;
+    @apply min-w-0 flex-1 leading-snug;
   }
 
   .side-nav-chevron {
-    @apply ml-auto text-[0.7rem] opacity-75;
+    @apply ml-auto shrink-0 text-[0.7rem] opacity-75;
+    line-height: 1;
   }
 
   .side-nav-children {
@@ -76,5 +98,22 @@
   .panel-shell--light .side-nav-children .side-nav-link:hover,
   .panel-shell--light .side-nav-children .side-nav-link.active {
     @apply bg-slate-100 text-slate-900;
+  }
+
+  .vendor-workspace .side-nav-link:hover,
+  .vendor-workspace .side-nav-group-btn:hover,
+  .vendor-workspace .side-nav-link.active,
+  .vendor-workspace .side-nav-group.has-active > .side-nav-group-btn {
+    background: rgb(13 148 136 / 0.16);
+  }
+
+  .vendor-workspace.panel-shell--light .side-nav-link:hover,
+  .vendor-workspace.panel-shell--light .side-nav-group-btn:hover,
+  .vendor-workspace.panel-shell--light .side-nav-link.active,
+  .vendor-workspace.panel-shell--light .side-nav-group.has-active > .side-nav-group-btn,
+  .vendor-workspace.panel-shell--light .side-nav-children .side-nav-link:hover,
+  .vendor-workspace.panel-shell--light .side-nav-children .side-nav-link.active {
+    background: rgb(13 148 136 / 0.11);
+    color: #0f766e;
   }
 }

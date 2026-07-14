@@ -107,8 +107,9 @@ const AdminOrders = () => {
               <th>Customer</th>
               <th>Store</th>
               <th>Total</th>
-              <th>Payment</th>
-              <th>Status</th>
+              <th>Method</th>
+              <th>Payment status</th>
+              <th>Order status</th>
               <th>Actions</th>
             </tr>
           </thead>
@@ -116,26 +117,50 @@ const AdminOrders = () => {
             {pageItems.map((order) => (
               <tr key={order._id}>
                 <td>
-                  <strong>{order.orderNumber || order._id.slice(-8)}</strong>
-                  <div className="muted">
-                    {order.createdAt ? new Date(order.createdAt).toLocaleString() : ""}
+                  <div className="table-stack">
+                    <strong>{order.orderNumber || order._id.slice(-8)}</strong>
+                    <span className="muted">
+                      {order.createdAt ? new Date(order.createdAt).toLocaleString() : ""}
+                    </span>
                   </div>
                 </td>
                 <td>
-                  {order.customerId
-                    ? `${order.customerId.firstName || ""} ${order.customerId.lastName || ""}`.trim() ||
-                      order.customerId.email
-                    : "—"}
-                  <div className="muted">{order.customerId?.email}</div>
+                  <div className="table-stack">
+                    <span>
+                      {order.customerId
+                        ? `${order.customerId.firstName || ""} ${order.customerId.lastName || ""}`.trim() ||
+                          order.customerId.email
+                        : "—"}
+                    </span>
+                    {order.customerId?.email ? (
+                      <span className="muted">{order.customerId.email}</span>
+                    ) : null}
+                  </div>
                 </td>
                 <td>{order.storeId?.storeName || "—"}</td>
                 <td>₹{order.totalAmount}</td>
+                <td>{order.paymentMethod || "—"}</td>
                 <td>
-                  <div>{order.paymentMethod || "—"}</div>
-                  <span className="status-chip">{order.paymentStatus}</span>
+                  <span
+                    className={`status-chip status-chip--pay-${String(
+                      order.paymentStatus || "pending"
+                    )
+                      .toLowerCase()
+                      .replace(/\s+/g, "-")}`}
+                  >
+                    {order.paymentStatus || "—"}
+                  </span>
                 </td>
                 <td>
-                  <span className="status-chip">{order.orderStatus}</span>
+                  <span
+                    className={`status-chip status-chip--order-${String(
+                      order.orderStatus || "pending"
+                    )
+                      .toLowerCase()
+                      .replace(/\s+/g, "-")}`}
+                  >
+                    {order.orderStatus}
+                  </span>
                 </td>
                 <td className="row-actions">
                   {canDownloadInvoice(order) ? (

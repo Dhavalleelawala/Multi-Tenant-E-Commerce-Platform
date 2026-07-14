@@ -2,7 +2,10 @@ import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { useSelector } from "react-redux";
 import { orderApi, productApi, storeApi } from "../../api/services";
-import { OrdersBarChart, SalesAreaChart } from "../../components/charts/AnalyticsCharts";
+import {
+  OrdersBarChart,
+  SalesAreaChart,
+} from "../../components/charts/AnalyticsCharts";
 
 const formatCurrency = (value) =>
   new Intl.NumberFormat("en-IN", {
@@ -11,8 +14,48 @@ const formatCurrency = (value) =>
     maximumFractionDigits: 0,
   }).format(value || 0);
 
+const QUICK_LINKS = [
+  {
+    to: "/vendor/products",
+    icon: "fa-solid fa-plus",
+    title: "Add product",
+    blurb: "Create or edit catalog items",
+  },
+  {
+    to: "/vendor/product-table",
+    icon: "fa-solid fa-table",
+    title: "All products",
+    blurb: "Bulk mark or delete in a table",
+  },
+  {
+    to: "/vendor/orders",
+    icon: "fa-solid fa-box",
+    title: "Orders",
+    blurb: "Fulfill and track customer orders",
+  },
+  {
+    to: "/vendor/inventory",
+    icon: "fa-solid fa-clipboard-list",
+    title: "Inventory",
+    blurb: "Keep stock levels accurate",
+  },
+  {
+    to: "/vendor/payments",
+    icon: "fa-solid fa-credit-card",
+    title: "Payments",
+    blurb: "Review settlements and payouts",
+  },
+  {
+    to: "/vendor/settings",
+    icon: "fa-solid fa-sliders",
+    title: "Settings",
+    blurb: "Theme and workspace preferences",
+  },
+];
+
 const VendorOverview = () => {
   const user = useSelector((state) => state.user.user);
+  const [loading, setLoading] = useState(true);
   const [stats, setStats] = useState({
     products: 0,
     orders: 0,
@@ -24,6 +67,7 @@ const VendorOverview = () => {
 
   useEffect(() => {
     async function load() {
+      setLoading(true);
       try {
         const [storeRes, productsRes] = await Promise.all([
           storeApi.getByVendor(user.id).catch(() => null),
@@ -51,6 +95,8 @@ const VendorOverview = () => {
         });
       } catch (err) {
         console.error(err);
+      } finally {
+        setLoading(false);
       }
     }
 
@@ -87,50 +133,106 @@ const VendorOverview = () => {
     return Object.entries(counts).map(([label, count]) => ({ label, count }));
   }, [stats.ordersList]);
 
+  const greeting = useMemo(() => {
+    const hour = new Date().getHours();
+    if (hour < 12) return "Good morning";
+    if (hour < 17) return "Good afternoon";
+    return "Good evening";
+  }, []);
+
   return (
     <div className="stack-gap">
-      <div>
-        <h2 className="page-title">Vendor Analytics</h2>
-        <p className="page-subtitle">
-          Manage your store, catalog, inventory and track revenue.
-        </p>
-      </div>
+      <section className="vendor-hero">
+        <div className="vendor-hero-row">
+          <div className="vendor-hero-copy">
+            <p className="muted" style={{ marginBottom: 4 }}>
+              {greeting}
+              {user?.firstName ? `, ${user.firstName}` : ""}
+            </p>
+            <h2 className="page-title">Vendor dashboard</h2>
+            <p className="page-subtitle">
+              {stats.store?.storeName
+                ? `Running ${stats.store.storeName} — track catalog, orders, and revenue in one place.`
+                : "Set up your store, then manage catalog, inventory, and sales from here."}
+            </p>
+          </div>
+          <div className="vendor-hero-actions">
+            <Link className="panel-btn" to="/vendor/products">
+              <i className="fa-solid fa-plus" aria-hidden="true" /> New product
+            </Link>
+            <Link className="panel-btn secondary" to="/vendor/orders">
+              View orders
+            </Link>
+          </div>
+        </div>
+      </section>
 
-      <div className="card-grid">
-        <div className="entity-card">
+      <div className="vendor-stat-grid">
+        <div className="vendor-stat">
+          <div className="vendor-stat-icon">
+            <i className="fa-solid fa-shop" aria-hidden="true" />
+          </div>
           <p className="muted">Store</p>
-          <h3>{stats.store?.storeName || "Not created"}</h3>
-          <Link className="panel-btn" to="/vendor/store">
-            Manage Store
+          <strong>{stats.store?.storeName || "Not created"}</strong>
+          <Link to="/vendor/store" className="vendor-stat-link">
+            Manage store →
           </Link>
         </div>
-        <div className="entity-card">
+        <div className="vendor-stat">
+          <div className="vendor-stat-icon">
+            <i className="fa-solid fa-boxes-stacked" aria-hidden="true" />
+          </div>
           <p className="muted">Products</p>
-          <h3>{stats.products}</h3>
+          <strong>{loading ? "…" : stats.products}</strong>
         </div>
-        <div className="entity-card">
+        <div className="vendor-stat">
+          <div className="vendor-stat-icon">
+            <i className="fa-solid fa-bag-shopping" aria-hidden="true" />
+          </div>
           <p className="muted">Orders</p>
-          <h3>{stats.orders}</h3>
+          <strong>{loading ? "…" : stats.orders}</strong>
         </div>
-        <div className="entity-card">
-          <p className="muted">Stock Units</p>
-          <h3>{stats.stock}</h3>
+        <div className="vendor-stat">
+          <div className="vendor-stat-icon">
+            <i className="fa-solid fa-warehouse" aria-hidden="true" />
+          </div>
+          <p className="muted">Stock units</p>
+          <strong>{loading ? "…" : stats.stock}</strong>
         </div>
-        <div className="entity-card">
-          <p className="muted">Paid Revenue</p>
-          <h3>{formatCurrency(stats.revenue)}</h3>
+        <div className="vendor-stat">
+          <div className="vendor-stat-icon">
+            <i className="fa-solid fa-indian-rupee-sign" aria-hidden="true" />
+          </div>
+          <p className="muted">Paid revenue</p>
+          <strong>{loading ? "…" : formatCurrency(stats.revenue)}</strong>
         </div>
       </div>
 
-      <section className="dashboard-panel">
-        <h3>Revenue & Orders (7 Days)</h3>
-        <SalesAreaChart data={daily} />
+      <section>
+        <h3 className="vendor-section-title">Quick actions</h3>
+        <div className="vendor-quick-grid">
+          {QUICK_LINKS.map((item) => (
+            <Link key={item.to} className="vendor-quick-link" to={item.to}>
+              <i className={item.icon} aria-hidden="true" />
+              <div>
+                <strong>{item.title}</strong>
+                <span>{item.blurb}</span>
+              </div>
+            </Link>
+          ))}
+        </div>
       </section>
 
-      <section className="dashboard-panel">
-        <h3>Orders by Status</h3>
-        <OrdersBarChart data={statusBars} />
-      </section>
+      <div className="vendor-charts">
+        <section className="dashboard-panel">
+          <h3>Revenue & orders (7 days)</h3>
+          <SalesAreaChart data={daily} />
+        </section>
+        <section className="dashboard-panel">
+          <h3>Orders by status</h3>
+          <OrdersBarChart data={statusBars} />
+        </section>
+      </div>
     </div>
   );
 };

@@ -38,6 +38,8 @@ import VendorStore from "./pages/vendor/VendorStore";
 import VendorProducts from "./pages/vendor/VendorProducts";
 import VendorOrders from "./pages/vendor/VendorOrders";
 import VendorInventory from "./pages/vendor/VendorInventory";
+import VendorProductTable from "./pages/vendor/VendorProductTable";
+import VendorSettings from "./pages/vendor/VendorSettings";
 import CustomerHome from "./pages/customer/CustomerHome";
 import CustomerStores from "./pages/customer/CustomerStores";
 import CustomerStoreDetail from "./pages/customer/CustomerStoreDetail";
@@ -180,6 +182,7 @@ const App = () => {
           <Route path="store" element={<VendorStore />} />
           <Route path="shipping" element={<VendorShipping />} />
           <Route path="products" element={<VendorProducts />} />
+          <Route path="product-table" element={<VendorProductTable />} />
           <Route path="orders" element={<VendorOrders />} />
           <Route path="payments" element={<VendorPayments />} />
           <Route path="inventory" element={<VendorInventory />} />
@@ -187,6 +190,7 @@ const App = () => {
           <Route path="coupons" element={<CouponsManager role="vendor" />} />
           <Route path="reviews" element={<ReviewsHub scope="vendor" />} />
           <Route path="marketing" element={<MarketingBanners scope="vendor" />} />
+          <Route path="settings" element={<VendorSettings />} />
           <Route path="profile" element={<ProfilePage roleLabel="Vendor" />} />
           <Route
             path="change-password"

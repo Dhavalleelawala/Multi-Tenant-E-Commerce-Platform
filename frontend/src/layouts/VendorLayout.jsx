@@ -1,4 +1,6 @@
 import PanelLayout from "./PanelLayout";
+import usePanelTheme from "../hooks/usePanelTheme";
+import "./VendorWorkspace.css";
 
 const vendorMenu = [
   { to: "/vendor", label: "Overview", icon: "fa-solid fa-house", end: true },
@@ -19,6 +21,11 @@ const vendorMenu = [
     icon: "fa-solid fa-boxes-stacked",
     children: [
       { to: "/vendor/products", label: "Products", icon: "fa-solid fa-cart-shopping" },
+      {
+        to: "/vendor/product-table",
+        label: "All Products",
+        icon: "fa-solid fa-table",
+      },
       { to: "/vendor/inventory", label: "Inventory", icon: "fa-solid fa-clipboard-list" },
       { to: "/vendor/alerts", label: "Low Stock Alerts", icon: "fa-solid fa-bell" },
     ],
@@ -50,6 +57,7 @@ const vendorMenu = [
     label: "Account",
     icon: "fa-solid fa-user",
     children: [
+      { to: "/vendor/settings", label: "Settings", icon: "fa-solid fa-sliders" },
       { to: "/vendor/profile", label: "Profile", icon: "fa-solid fa-id-card" },
       {
         to: "/vendor/change-password",
@@ -60,16 +68,28 @@ const vendorMenu = [
   },
 ];
 
-const VendorLayout = () => (
-  <PanelLayout
-    brandTitle="MultiCommerce"
-    brandSubtitle="Vendor workspace"
-    menuItems={vendorMenu}
-    homePath="/vendor"
-    logoutPath="/vendor/login"
-    logoutEndpoint="/vendor/auth/logout"
-    theme="light"
-  />
-);
+const VendorLayout = () => {
+  const { theme, setTheme, toggleTheme } = usePanelTheme(
+    "vendor-panel-theme",
+    "light"
+  );
+
+  return (
+    <PanelLayout
+      brandTitle="MultiCommerce"
+      brandSubtitle="Vendor workspace"
+      brandIcon="fa-solid fa-store"
+      menuItems={vendorMenu}
+      homePath="/vendor"
+      logoutPath="/vendor/login"
+      logoutEndpoint="/vendor/auth/logout"
+      theme={theme}
+      onThemeToggle={toggleTheme}
+      settingsPath="/vendor/settings"
+      shellClassName="vendor-workspace"
+      outletContext={{ theme, setTheme, toggleTheme }}
+    />
+  );
+};
 
 export default VendorLayout;

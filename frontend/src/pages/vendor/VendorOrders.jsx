@@ -15,6 +15,19 @@ const nextStatuses = {
   Delivered: ["Returned"],
 };
 
+function statusTone(status) {
+  const key = String(status || "").toLowerCase();
+  if (["delivered", "paid", "confirmed"].includes(key)) return "success";
+  if (["cancelled", "refunded"].includes(key)) return "danger";
+  if (["pending", "processing", "returned"].includes(key)) return "warning";
+  if (["shipped"].includes(key)) return "muted";
+  return "muted";
+}
+
+function money(n) {
+  return `₹${Number(n || 0).toLocaleString("en-IN")}`;
+}
+
 const VendorOrders = () => {
   const user = useSelector((state) => state.user.user);
   const [orders, setOrders] = useState([]);
@@ -71,7 +84,7 @@ const VendorOrders = () => {
       </div>
 
       <div className="table-card">
-        <table className="data-table">
+        <table className="data-table data-table--orders">
           <thead>
             <tr>
               <th>Order</th>
@@ -82,46 +95,85 @@ const VendorOrders = () => {
             </tr>
           </thead>
           <tbody>
-            {pageItems.map((order) => (
-              <tr key={order._id}>
-                <td>{order.orderNumber || order._id}</td>
-                <td>₹{order.totalAmount}</td>
-                <td>
-                  <div>{order.paymentMethod || "—"}</div>
-                  <span className="status-chip">{order.paymentStatus}</span>
-                </td>
-                <td>
-                  <span className="status-chip">{order.orderStatus}</span>
-                </td>
-                <td className="row-actions">
-                  {canDownloadInvoice(order) ? (
-                    <button
-                      type="button"
-                      className="panel-btn secondary"
-                      disabled={invoiceId === order._id}
-                      onClick={() =>
-                        downloadOrderInvoice(order, {
-                          onStart: () => setInvoiceId(order._id),
-                          onDone: () => setInvoiceId(null),
-                        })
-                      }
-                    >
-                      {invoiceId === order._id ? "Invoice…" : "Invoice PDF"}
-                    </button>
-                  ) : null}
-                  {(nextStatuses[order.orderStatus] || []).map((status) => (
-                    <button
-                      key={status}
-                      type="button"
-                      className="panel-btn secondary"
-                      onClick={() => changeStatus(order._id, status)}
-                    >
-                      {status}
-                    </button>
-                  ))}
+            {!pageItems.length ? (
+              <tr>
+                <td colSpan={5} className="muted">
+                  No orders yet.
                 </td>
               </tr>
-            ))}
+            ) : null}
+            {pageItems.map((order) => {
+              const actions = nextStatuses[order.orderStatus] || [];
+              const showInvoice = canDownloadInvoice(order);
+              return (
+                <tr key={order._id}>
+                  <td>
+                    <div className="table-stack">
+                      <strong className="table-order-id">
+                        {order.orderNumber || order._id}
+                      </strong>
+                      {order.createdAt ? (
+                        <span className="muted">
+                          {new Date(order.createdAt).toLocaleString("en-IN")}
+                        </span>
+                      ) : null}
+                    </div>
+                  </td>
+                  <td className="table-num">{money(order.totalAmount)}</td>
+                  <td>
+                    <div className="table-stack">
+                      <span>{order.paymentMethod || "—"}</span>
+                      <span
+                        className={`status-chip status-chip--${statusTone(
+                          order.paymentStatus
+                        )}`}
+                      >
+                        {order.paymentStatus || "—"}
+                      </span>
+                    </div>
+                  </td>
+                  <td>
+                    <span
+                      className={`status-chip status-chip--${statusTone(
+                        order.orderStatus
+                      )}`}
+                    >
+                      {order.orderStatus || "—"}
+                    </span>
+                  </td>
+                  <td className="row-actions">
+                    {showInvoice ? (
+                      <button
+                        type="button"
+                        className="panel-btn secondary"
+                        disabled={invoiceId === order._id}
+                        onClick={() =>
+                          downloadOrderInvoice(order, {
+                            onStart: () => setInvoiceId(order._id),
+                            onDone: () => setInvoiceId(null),
+                          })
+                        }
+                      >
+                        {invoiceId === order._id ? "Invoice…" : "Invoice PDF"}
+                      </button>
+                    ) : null}
+                    {actions.map((status) => (
+                      <button
+                        key={status}
+                        type="button"
+                        className="panel-btn secondary"
+                        onClick={() => changeStatus(order._id, status)}
+                      >
+                        {status}
+                      </button>
+                    ))}
+                    {!showInvoice && !actions.length ? (
+                      <span className="muted">No actions</span>
+                    ) : null}
+                  </td>
+                </tr>
+              );
+            })}
           </tbody>
         </table>
         <Pagination

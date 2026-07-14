@@ -1,7 +1,9 @@
 import express from "express";
 import { authenticate, authorize } from "../middlewares/authMiddleware.js";
 import {
+  bulkDeleteProducts,
   bulkImportProducts,
+  bulkMarkProducts,
   createProduct,
   deleteProduct,
   downloadBulkTemplate,
@@ -40,6 +42,20 @@ router.post(
   authorize("vendor", "superAdmin"),
   uploadSpreadsheet.single("file"),
   bulkImportProducts
+);
+
+router.post(
+  "/bulk/mark",
+  authenticate,
+  authorize("vendor", "superAdmin"),
+  bulkMarkProducts
+);
+
+router.post(
+  "/bulk/delete",
+  authenticate,
+  authorize("vendor", "superAdmin"),
+  bulkDeleteProducts
 );
 
 router.get("/", getAllProducts);

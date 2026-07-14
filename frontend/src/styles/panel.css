@@ -25,6 +25,34 @@
     @apply mb-7 mt-1.5 text-sm text-slate-400;
   }
 
+  .panel-topbar-left {
+    @apply flex items-center gap-3;
+  }
+
+  .panel-nav-toggle {
+    @apply hidden;
+  }
+
+  .panel-nav-backdrop {
+    @apply hidden;
+  }
+
+  .panel-theme-btn .panel-theme-label {
+    @apply max-[720px]:hidden;
+  }
+
+  .panel-icon-btn {
+    @apply inline-grid place-items-center no-underline;
+  }
+
+  .panel-brand-text {
+    @apply min-w-0;
+  }
+
+  .panel-topbar-identity {
+    @apply min-w-0;
+  }
+
   .panel-main,
   .admin-main {
     @apply flex min-w-0 flex-col;
@@ -118,8 +146,7 @@
     @apply mb-2.5 mt-0 text-slate-400;
   }
 
-  .entity-actions,
-  .row-actions {
+  .entity-actions {
     @apply mt-3 flex flex-wrap gap-2;
   }
 
@@ -128,14 +155,61 @@
     @apply grid gap-3;
   }
 
-  .panel-form input,
+  .panel-form input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
   .panel-form textarea,
   .panel-form select {
     @apply w-full rounded-[10px] border border-slate-400/25 bg-slate-900/65 px-3.5 py-3 text-slate-50;
   }
 
+  .panel-form input[type="file"] {
+    @apply w-full rounded-[10px] border border-slate-400/25 bg-slate-900/65 px-3 py-2.5 text-sm text-slate-200;
+  }
+
+  .panel-form input[type="checkbox"],
+  .panel-form input[type="radio"] {
+    @apply m-0 h-4 w-4 shrink-0 accent-teal-600;
+    width: 1rem;
+    height: 1rem;
+  }
+
   .panel-form textarea {
     @apply min-h-[90px] resize-y;
+  }
+
+  .panel-field {
+    @apply grid gap-1.5;
+  }
+
+  .panel-field > span,
+  .panel-field > label {
+    @apply text-sm font-medium text-slate-300;
+  }
+
+  .panel-check {
+    @apply inline-flex w-fit max-w-full cursor-pointer items-center gap-2.5 text-sm text-slate-300;
+  }
+
+  .panel-form-actions {
+    @apply mt-1 flex flex-wrap items-center gap-2.5;
+  }
+
+  .panel-form-actions .panel-btn {
+    @apply w-auto min-w-[10rem];
+  }
+
+  .panel-form--banner {
+    @apply max-w-3xl gap-4;
+  }
+
+  .panel-form-grid {
+    @apply grid gap-3;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  @media (max-width: 720px) {
+    .panel-form-grid {
+      grid-template-columns: 1fr;
+    }
   }
 
   .search-bar {
@@ -147,25 +221,272 @@
   }
 
   /* ── Tables ── */
-  .data-table {
+  .data-table,
+  .daily-table {
     @apply w-full border-collapse;
   }
 
   .data-table th,
-  .data-table td {
-    @apply border-b border-slate-400/15 px-2.5 py-3 text-left align-top;
+  .data-table td,
+  .daily-table th,
+  .daily-table td {
+    @apply border-b border-slate-400/15 px-3 py-[0.85rem] text-left align-middle;
   }
 
-  .data-table th {
-    @apply text-slate-400;
+  .data-table th,
+  .daily-table th {
+    @apply whitespace-nowrap text-[0.72rem] font-semibold uppercase tracking-[0.04em] text-slate-400;
   }
 
-  .table-wrap {
+  .data-table td,
+  .daily-table td {
+    @apply text-[0.9rem] leading-snug text-slate-200;
+  }
+
+  .data-table td .muted,
+  .daily-table td .muted {
+    @apply mb-0 mt-1 text-[0.78rem] leading-snug;
+  }
+
+  .table-wrap,
+  .table-card {
     @apply overflow-x-auto;
   }
 
+  .table-wrap > .data-table,
+  .table-card > .data-table,
+  .dashboard-panel > .data-table,
+  .dashboard-panel > .daily-table {
+    min-width: 640px;
+  }
+
+  .table-product {
+    @apply flex items-center gap-2.5 min-w-[180px];
+  }
+
+  .table-product__thumb {
+    @apply grid h-11 w-11 shrink-0 place-items-center overflow-hidden rounded-lg bg-slate-800/60 text-[0.7rem] text-slate-400;
+  }
+
+  .table-product__thumb img {
+    @apply h-full w-full object-cover;
+  }
+
+  .table-product__meta {
+    @apply min-w-0;
+  }
+
+  .table-product__meta strong {
+    @apply block truncate font-semibold;
+  }
+
+  .table-stack {
+    @apply flex flex-col items-start gap-1.5;
+  }
+
+  .row-actions {
+    @apply m-0 flex flex-wrap items-center gap-2;
+  }
+
+  .row-actions .panel-btn,
+  .row-actions .vp-btn {
+    @apply shrink-0;
+  }
+
+  .row-actions select {
+    @apply h-9 min-w-[8.5rem] rounded-lg border border-slate-400/25 bg-slate-900/65 px-2.5 text-sm text-slate-100;
+  }
+
+  .panel-shell--light .row-actions select {
+    background: #fff;
+    border-color: #cbd5e1;
+    color: #0f172a;
+  }
+
+  .data-table td.row-actions,
+  .daily-table td.row-actions {
+    @apply whitespace-nowrap;
+  }
+
+  .data-table--orders {
+    table-layout: fixed;
+  }
+
+  .data-table--orders th:nth-child(1),
+  .data-table--orders td:nth-child(1) {
+    width: 28%;
+  }
+
+  .data-table--orders th:nth-child(2),
+  .data-table--orders td:nth-child(2) {
+    width: 12%;
+  }
+
+  .data-table--orders th:nth-child(3),
+  .data-table--orders td:nth-child(3) {
+    width: 16%;
+  }
+
+  .data-table--orders th:nth-child(4),
+  .data-table--orders td:nth-child(4) {
+    width: 14%;
+  }
+
+  .data-table--orders th:nth-child(5),
+  .data-table--orders td:nth-child(5) {
+    width: 30%;
+  }
+
+  .table-order-id {
+    @apply break-all text-[0.9rem];
+  }
+
+  .table-num {
+    @apply whitespace-nowrap font-semibold tabular-nums;
+  }
+
   .status-chip {
-    @apply inline-block rounded-full bg-blue-600/20 px-2.5 py-1 text-[0.8rem] text-blue-200;
+    @apply inline-flex items-center justify-center rounded-md bg-blue-600/20 px-2.5 py-1 text-[0.78rem] leading-none text-blue-200 align-middle;
+  }
+
+  .status-chip--pay-paid {
+    @apply bg-emerald-500/20 text-emerald-300;
+  }
+
+  .status-chip--pay-pending {
+    @apply bg-amber-500/20 text-amber-200;
+  }
+
+  .status-chip--pay-failed {
+    @apply bg-red-500/20 text-red-300;
+  }
+
+  .status-chip--pay-refunded {
+    @apply bg-sky-500/20 text-sky-200;
+  }
+
+  .status-chip--order-delivered {
+    @apply bg-emerald-500/20 text-emerald-300;
+  }
+
+  .status-chip--order-cancelled,
+  .status-chip--order-processing {
+    @apply bg-sky-500/20 text-sky-200;
+  }
+
+  .status-chip--order-pending,
+  .status-chip--order-confirmed {
+    @apply bg-amber-500/20 text-amber-200;
+  }
+
+  .status-chip--order-cancelledled {
+    @apply bg-red-500/20 text-red-300;
+  }
+
+  .status-chip--order-returned {
+    @apply bg-violet-500/20 text-violet-200;
+  }
+
+  .panel-shell--light .status-chip--pay-paid,
+  .panel-shell--light .status-chip--order-delivered {
+    background: #d1fae5;
+    color: #047857;
+  }
+
+  .panel-shell--light .status-chip--pay-pending,
+  .panel-shell--light .status-chip--order-pending,
+  .panel-shell--light .status-chip--order-confirmed {
+    background: #fef3c7;
+    color: #b45309;
+  }
+
+  .panel-shell--light .status-chip--pay-failed,
+  .panel-shell--light .status-chip--order-cancelledled {
+    background: #fee2e2;
+    color: #b91c1c;
+  }
+
+  .panel-shell--light .status-chip--pay-refunded,
+  .panel-shell--light .status-chip--order-shipped,
+  .panel-shell--light .status-chip--order-processing {
+    background: #e0f2fe;
+    color: #0369a1;
+  }
+
+  .panel-shell--light .status-chip--order-returned {
+    background: #ede9fe;
+    color: #6d28d9;
+  }
+
+  /* Topbar / brand icon buttons */
+  .panel-icon-btn,
+  .panel-brand-mark {
+    position: relative;
+    display: inline-block;
+    vertical-align: middle;
+  }
+
+  .panel-icon-btn {
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    border-radius: 11px;
+    box-sizing: border-box;
+  }
+
+  .panel-icon-btn > i,
+  .panel-brand-mark > i {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    margin: 0;
+    font-size: 0.95rem;
+    line-height: 1;
+  }
+
+  .table-banner-thumb {
+    @apply block h-10 w-24 rounded-md object-cover;
+  }
+
+  .status-chip--success {
+    background: rgb(34 197 94 / 0.18);
+    color: #86efac;
+  }
+
+  .status-chip--danger {
+    background: rgb(239 68 68 / 0.18);
+    color: #fca5a5;
+  }
+
+  .status-chip--warning {
+    background: rgb(245 158 11 / 0.18);
+    color: #fcd34d;
+  }
+
+  .status-chip--muted {
+    background: rgb(148 163 184 / 0.18);
+    color: #cbd5e1;
+  }
+
+  .panel-shell--light .status-chip--success {
+    background: #dcfce7;
+    color: #166534;
+  }
+
+  .panel-shell--light .status-chip--danger {
+    background: #fee2e2;
+    color: #991b1b;
+  }
+
+  .panel-shell--light .status-chip--warning {
+    background: #fef3c7;
+    color: #92400e;
+  }
+
+  .panel-shell--light .status-chip--muted {
+    background: #e2e8f0;
+    color: #475569;
   }
 
   /* ── Pagination ── */
@@ -209,19 +530,6 @@
 
   .dashboard-panel h3 {
     @apply mb-[18px] mt-0;
-  }
-
-  .daily-table {
-    @apply w-full border-collapse;
-  }
-
-  .daily-table th,
-  .daily-table td {
-    @apply border-b border-slate-400/15 px-2.5 py-3 text-left;
-  }
-
-  .daily-table th {
-    @apply font-semibold text-slate-400;
   }
 
   .admin-placeholder {
@@ -340,13 +648,30 @@
     color: #334155;
   }
 
-  .panel-shell--light .panel-form input,
+  .panel-shell--light .table-product__thumb {
+    background: #f1f5f9;
+    color: #64748b;
+  }
+
+  .panel-shell--light .panel-form input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
   .panel-shell--light .panel-form textarea,
   .panel-shell--light .panel-form select,
   .panel-shell--light .search-bar input {
     background: #ffffff;
     border: 1px solid #cbd5e1;
     color: #0f172a;
+  }
+
+  .panel-shell--light .panel-form input[type="file"] {
+    background: #ffffff;
+    border: 1px solid #cbd5e1;
+    color: #334155;
+  }
+
+  .panel-shell--light .panel-field > span,
+  .panel-shell--light .panel-field > label,
+  .panel-shell--light .panel-check {
+    color: #334155;
   }
 
   .panel-shell--light .panel-form input::placeholder,

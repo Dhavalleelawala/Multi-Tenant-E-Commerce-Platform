@@ -36,7 +36,9 @@ const MarketingBanners = ({ scope = "admin" }) => {
         categoryApi.list(),
       ]);
       setBanners(bannerRes.data?.banners || []);
-      const cats = Array.isArray(catRes.data) ? catRes.data : catRes.data?.data || [];
+      const cats = Array.isArray(catRes.data)
+        ? catRes.data
+        : catRes.data?.data || [];
       setCategories(cats);
     } catch (err) {
       notify.fromError(err, "Failed to load banners.");
@@ -125,8 +127,8 @@ const MarketingBanners = ({ scope = "admin" }) => {
       <div>
         <h2 className="page-title">Home Marketing</h2>
         <p className="page-subtitle">
-          Manage Flipkart-style sliders, offer strips, and category highlights shown on the
-          customer home page.
+          Manage Flipkart-style sliders, offer strips, and category highlights
+          shown on the customer home page.
         </p>
       </div>
 
@@ -178,7 +180,10 @@ const MarketingBanners = ({ scope = "admin" }) => {
             value={form.sortOrder}
             onChange={updateField}
           />
-          <label className="muted" style={{ display: "flex", gap: 8, alignItems: "center" }}>
+          <label
+            className="muted"
+            style={{ display: "flex", gap: 8, alignItems: "center" }}
+          >
             <input
               type="checkbox"
               name="isActive"
@@ -194,7 +199,8 @@ const MarketingBanners = ({ scope = "admin" }) => {
             onChange={(e) => setImage(e.target.files?.[0] || null)}
           />
           <p className="muted" style={{ margin: 0 }}>
-            Recommended: slider 1600×420, offers/category ~800×400. Images are auto-resized.
+            Recommended: slider 1600×420, offers/category ~800×400. Images are
+            auto-resized.
           </p>
           <button className="panel-btn" type="submit">
             Publish banner
@@ -223,7 +229,12 @@ const MarketingBanners = ({ scope = "admin" }) => {
                     <img
                       src={banner.image.url}
                       alt=""
-                      style={{ width: 96, height: 40, objectFit: "cover", borderRadius: 4 }}
+                      style={{
+                        width: 96,
+                        height: 40,
+                        objectFit: "cover",
+                        borderRadius: 4,
+                      }}
                     />
                   ) : (
                     "—"
@@ -261,7 +272,9 @@ const MarketingBanners = ({ scope = "admin" }) => {
             ))}
             {!loading && !banners.length ? (
               <tr>
-                <td colSpan={5}>No banners yet. Create a hero slider to animate the home page.</td>
+                <td colSpan={5}>
+                  No banners yet. Create a hero slider to animate the home page.
+                </td>
               </tr>
             ) : null}
           </tbody>

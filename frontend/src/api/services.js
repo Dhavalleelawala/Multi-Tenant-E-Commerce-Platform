@@ -36,6 +36,8 @@ export const productApi = {
     apiInstance.post("/product/bulk/import", formData, {
       headers: { "Content-Type": "multipart/form-data" },
     }),
+  bulkMark: (payload) => apiInstance.post("/product/bulk/mark", payload),
+  bulkDelete: (payload) => apiInstance.post("/product/bulk/delete", payload),
 };
 
 export const reviewApi = {

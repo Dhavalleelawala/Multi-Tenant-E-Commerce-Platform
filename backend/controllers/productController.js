@@ -295,10 +295,20 @@ export const deleteProduct = async (req, res) => {
       });
     }
 
+    if (
+      req.user.role === "vendor" &&
+      String(product.vendor) !== String(req.user.id)
+    ) {
+      return res.status(403).json({
+        success: false,
+        message: "Access denied",
+      });
+    }
+
     // Delete images from Cloudinary
     if (product.images && product.images.length > 0) {
       for (const image of product.images) {
-        if (image.public_id) {
+        if (image.public_id && !String(image.public_id).startsWith("bulk_import_")) {
           await cloudinary.uploader.destroy(image.public_id);
         }
       }
@@ -313,6 +323,97 @@ export const deleteProduct = async (req, res) => {
     });
   } catch (error) {
     res.status(500).json({
+      success: false,
+      message: error.message,
+    });
+  }
+};
+
+function vendorProductFilter(req) {
+  if (req.user.role === "superAdmin") return {};
+  return { vendor: req.user.id };
+}
+
+/** Bulk mark products active / inactive */
+export const bulkMarkProducts = async (req, res) => {
+  try {
+    const ids = Array.isArray(req.body.ids) ? req.body.ids.filter(Boolean) : [];
+    const status =
+      String(req.body.status || "").toLowerCase() === "inactive"
+        ? "inactive"
+        : "active";
+
+    if (!ids.length) {
+      return res.status(400).json({
+        success: false,
+        message: "Select at least one product.",
+      });
+    }
+
+    const result = await Product.updateMany(
+      { _id: { $in: ids }, ...vendorProductFilter(req) },
+      { $set: { status } }
+    );
+
+    return res.status(200).json({
+      success: true,
+      message: `Marked ${result.modifiedCount} product(s) as ${status}.`,
+      matchedCount: result.matchedCount,
+      modifiedCount: result.modifiedCount,
+      status,
+    });
+  } catch (error) {
+    return res.status(500).json({
+      success: false,
+      message: error.message,
+    });
+  }
+};
+
+/** Bulk delete products owned by vendor */
+export const bulkDeleteProducts = async (req, res) => {
+  try {
+    const ids = Array.isArray(req.body.ids) ? req.body.ids.filter(Boolean) : [];
+    if (!ids.length) {
+      return res.status(400).json({
+        success: false,
+        message: "Select at least one product.",
+      });
+    }
+
+    const products = await Product.find({
+      _id: { $in: ids },
+      ...vendorProductFilter(req),
+    });
+
+    for (const product of products) {
+      if (product.images?.length) {
+        for (const image of product.images) {
+          if (
+            image.public_id &&
+            !String(image.public_id).startsWith("bulk_import_")
+          ) {
+            try {
+              await cloudinary.uploader.destroy(image.public_id);
+            } catch {
+              /* continue */
+            }
+          }
+        }
+      }
+    }
+
+    const result = await Product.deleteMany({
+      _id: { $in: products.map((p) => p._id) },
+    });
+
+    return res.status(200).json({
+      success: true,
+      message: `Deleted ${result.deletedCount} product(s).`,
+      deletedCount: result.deletedCount,
+    });
+  } catch (error) {
+    return res.status(500).json({
       success: false,
       message: error.message,
     });

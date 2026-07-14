@@ -11,10 +11,10 @@ const AdminProducts = () => {
   const [keyword, setKeyword] = useState("");
   const [category, setCategory] = useState("all");
   const [status, setStatus] = useState("all");
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(true);
 
   async function load() {
-    setLoading(true);
+    setLoading(true);
     try {
       const params = {};
       if (status !== "all") params.status = status;
@@ -118,7 +118,7 @@ const AdminProducts = () => {
         <button type="button" className="panel-btn secondary" onClick={load}>
           Refresh
         </button>
-      </div>
+      </div>
       {loading ? <p className="muted">Loading products...</p> : null}
 
       <div className="table-card">
@@ -138,15 +138,15 @@ const AdminProducts = () => {
             {pageItems.map((product) => (
               <tr key={product._id}>
                 <td>
-                  <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
-                    {product.images?.[0]?.url ? (
-                      <img
-                        src={product.images[0].url}
-                        alt=""
-                        style={{ width: 44, height: 44, objectFit: "contain", borderRadius: 8 }}
-                      />
-                    ) : null}
-                    <div>
+                  <div className="table-product">
+                    <div className="table-product__thumb">
+                      {product.images?.[0]?.url ? (
+                        <img src={product.images[0].url} alt="" />
+                      ) : (
+                        "—"
+                      )}
+                    </div>
+                    <div className="table-product__meta">
                       <strong>{product.name}</strong>
                       <div className="muted">{product.brand || "—"}</div>
                     </div>
