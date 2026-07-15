@@ -1,3 +1,6 @@
+/**
+ * Product review — unique per (product, customer).
+ */
 import mongoose from "mongoose";
 
 const reviewSchema = new mongoose.Schema(

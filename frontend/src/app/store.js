@@ -1,3 +1,6 @@
+/**
+ * Redux store — user (auth), cart, wishlist, notification slices.
+ */
 import { configureStore } from "@reduxjs/toolkit";
 import userReducer from "../features/user/userSlice.js";
 import cartReducer from "../features/cart/cartSlice.js";

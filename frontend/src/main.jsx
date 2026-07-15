@@ -1,3 +1,6 @@
+/**
+ * React entry — Redux Provider, global CSS, Font Awesome, mounts <App />.
+ */
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { Provider } from "react-redux";

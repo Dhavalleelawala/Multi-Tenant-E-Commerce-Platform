@@ -1,6 +1,11 @@
+/**
+ * Auth middleware — JWT Bearer → req.user { id, role }; authorize(...roles) for RBAC.
+ * See docs/01-SYSTEM-DESIGN.md (security) and docs/04-API-MODULES.md.
+ */
 import jwt from "jsonwebtoken";
 import envConfig from "../configs/envConfig.js";
 
+/** Verify access token and attach user to request. */
 //Authenticate
 export const authenticate = (req, res, next) => {
     try {

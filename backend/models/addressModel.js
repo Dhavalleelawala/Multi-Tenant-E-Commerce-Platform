@@ -1,3 +1,6 @@
+/**
+ * Customer shipping addresses (supports isDefault for checkout).
+ */
 import mongoose from "mongoose";
 
 const addressSchema = new mongoose.Schema(

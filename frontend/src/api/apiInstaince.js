@@ -1,3 +1,7 @@
+/**
+ * Shared Axios client for MultiCommerce API.
+ * Attaches Bearer token; on 401 refreshes via cookie and retries the request.
+ */
 import axios from "axios";
 import store from "../app/store";
 import { loginSuccess, logout, setToken } from "../features/user/userSlice";

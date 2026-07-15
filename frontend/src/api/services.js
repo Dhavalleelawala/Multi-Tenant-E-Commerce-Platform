@@ -1,3 +1,7 @@
+/**
+ * API helpers used by pages (store, product, order, address, …).
+ * Thin wrappers over apiInstance — prefer these over raw URLs in UI code.
+ */
 import apiInstance from "./apiInstaince";
 
 export const storeApi = {

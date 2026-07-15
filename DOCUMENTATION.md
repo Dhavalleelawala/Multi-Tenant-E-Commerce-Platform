@@ -6,6 +6,17 @@ Multi-Tenant E-Commerce Platform (SaaS) for independent vendors to register, cre
 
 **For developers joining the repo:** start with **[DEVELOPER_GUIDE.md](./DEVELOPER_GUIDE.md)** (portals, request flow, where to edit). This file focuses on features, APIs, and setup. Deploy notes: **[DEPLOYMENT.md](./DEPLOYMENT.md)**.
 
+### System design docs (`docs/`)
+
+| Doc | Content |
+|-----|---------|
+| [docs/README.md](./docs/README.md) | Index |
+| [01 — System Design](./docs/01-SYSTEM-DESIGN.md) | Architecture, roles, tenancy, security |
+| [02 — Project Flow](./docs/02-PROJECT-FLOW.md) | Auth, cart, checkout, payments, invoice |
+| [03 — Database Modules](./docs/03-DATABASE-MODULES.md) | Collections, fields, ER relationships |
+| [04 — API Modules](./docs/04-API-MODULES.md) | Backend folders, routes, middleware |
+| [05 — Frontend Architecture](./docs/05-FRONTEND-ARCHITECTURE.md) | React structure, Redux, layouts |
+
 ---
 
 ## 1. Project Summary

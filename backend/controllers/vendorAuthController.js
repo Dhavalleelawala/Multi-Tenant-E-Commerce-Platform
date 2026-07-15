@@ -1,3 +1,6 @@
+/**
+ * Vendor auth — register/login/logout for the vendor portal (/api/vendor/auth).
+ */
 import crypto from "node:crypto";
 import bcrypt from "bcryptjs";
 import User from "../models/userModel.js";

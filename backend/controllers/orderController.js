@@ -1,3 +1,7 @@
+/**
+ * Order controller — create (server pricing), Razorpay verify, status, invoice PDF.
+ * Ownership: customer / store vendor / superAdmin. See docs/02-PROJECT-FLOW.md.
+ */
 import { randomInt } from "node:crypto";
 import { Order, OrderItem } from "../models/orderModel.js";
 import Product from "../models/productModel.js";

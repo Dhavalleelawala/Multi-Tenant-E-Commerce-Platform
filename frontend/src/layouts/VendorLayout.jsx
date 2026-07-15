@@ -1,3 +1,7 @@
+/**
+ * Vendor workspace shell — menu + light/dark theme synced to document body.
+ * Details: docs/05-FRONTEND-ARCHITECTURE.md
+ */
 import PanelLayout from "./PanelLayout";
 import usePanelTheme from "../hooks/usePanelTheme";
 import "./VendorWorkspace.css";

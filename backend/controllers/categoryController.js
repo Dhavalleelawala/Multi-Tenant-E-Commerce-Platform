@@ -1,3 +1,6 @@
+/**
+ * Category controller — list/create/update product categories (admin).
+ */
 import Category from "../models/categoryModel.js";
 
 export const getAllCategories = async (req, res) => {

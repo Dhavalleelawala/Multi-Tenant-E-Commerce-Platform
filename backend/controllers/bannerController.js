@@ -1,3 +1,6 @@
+/**
+ * Banner CMS — public shop banners + vendor/admin manage CRUD.
+ */
 import Banner from "../models/bannerModel.js";
 import uploadToCloudinary from "../utils/uploadToCloudinary.js";
 import cloudinary from "../configs/cloudinary.js";

@@ -1,3 +1,8 @@
+/**
+ * Order + OrderItem — checkout snapshot per store.
+ * Server sets money fields; paymentStatus + orderStatus drive fulfillment/invoice.
+ * Invoice PDF allowed only when orderStatus === Delivered (see docs/02-PROJECT-FLOW.md).
+ */
 import mongoose from "mongoose";
 
 // ==============================

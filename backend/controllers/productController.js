@@ -1,3 +1,7 @@
+/**
+ * Product controller — CRUD, vendor list, search/filter, bulk mark/delete/import.
+ * Always scoped to vendor ownership unless superAdmin. docs/02-PROJECT-FLOW.md (D).
+ */
 import Product from "../models/productModel.js";
 import Category from "../models/categoryModel.js";
 import Store from "../models/storeModel.js";

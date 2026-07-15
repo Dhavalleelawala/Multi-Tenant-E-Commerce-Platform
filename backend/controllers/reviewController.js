@@ -1,3 +1,6 @@
+/**
+ * Review controller — customer reviews + vendor/admin moderation list.
+ */
 import mongoose from "mongoose";
 import Review from "../models/reviewModel.js";
 import Product from "../models/productModel.js";

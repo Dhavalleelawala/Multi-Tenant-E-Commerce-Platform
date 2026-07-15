@@ -1,3 +1,8 @@
+/**
+ * App routes — customer shop, vendor workspace, admin panel.
+ * ProtectedRoute enforces roles; bootstrapSession restores JWT on load.
+ * Architecture: docs/05-FRONTEND-ARCHITECTURE.md
+ */
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { useEffect, useState } from "react";
 import ToastContainer from "./components/notifications/ToastContainer";

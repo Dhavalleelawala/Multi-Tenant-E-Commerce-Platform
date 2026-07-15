@@ -18,10 +18,24 @@
 - Vendor portal: [/vendor/login](https://multicommerce-web.vercel.app/vendor/login)
 - Admin portal: [/admin/login](https://multicommerce-web.vercel.app/admin/login)
 
-Docs: [DOCUMENTATION.md](./DOCUMENTATION.md) · [DEVELOPER_GUIDE.md](./DEVELOPER_GUIDE.md) · [DEPLOYMENT.md](./DEPLOYMENT.md) · [CI/CD](./.github/CI_CD.md)
-
 ---
 
+## Documentation
+
+| Document | Description |
+|----------|-------------|
+| **[docs/README.md](./docs/README.md)** | Documentation index (start here) |
+| [01 — System Design](./docs/01-SYSTEM-DESIGN.md) | Architecture, roles, tenancy, security |
+| [02 — Project Flow](./docs/02-PROJECT-FLOW.md) | Auth, cart, checkout, payments, invoice |
+| [03 — Database Modules](./docs/03-DATABASE-MODULES.md) | MongoDB collections, fields, ER diagram |
+| [04 — API Modules](./docs/04-API-MODULES.md) | Backend folders, routes, middleware |
+| [05 — Frontend Architecture](./docs/05-FRONTEND-ARCHITECTURE.md) | React structure, Redux, layouts |
+| [DOCUMENTATION.md](./DOCUMENTATION.md) | Full project feature & API reference |
+| [DEVELOPER_GUIDE.md](./DEVELOPER_GUIDE.md) | Local setup & where to edit |
+| [DEPLOYMENT.md](./DEPLOYMENT.md) | Vercel / production deploy |
+| [CI/CD](./.github/CI_CD.md) | GitHub Actions pipeline |
+
+---
 ## Description
 
 MultiCommerce solves local / multi-vendor retail online presence without each seller building a separate site:

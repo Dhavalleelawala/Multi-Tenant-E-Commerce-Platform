@@ -1,8 +1,11 @@
 
-
+/**
+ * User model — accounts for superAdmin | vendor | customer.
+ * Credentials, OTP, refresh token; tenantId reserved for future use.
+ * Live tenancy uses Store.vendorId + Product.vendor (docs/03-DATABASE-MODULES.md).
+ */
 import mongoose from 'mongoose';
 import bcrypt from 'bcryptjs';
-
 const userSchema = new mongoose.Schema({
   email: {
     type: String,

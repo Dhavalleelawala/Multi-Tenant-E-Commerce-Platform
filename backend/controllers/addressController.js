@@ -1,3 +1,6 @@
+/**
+ * Address controller — customer address book + resolveShippingAddressForOrder helper.
+ */
 import Address from "../models/addressModel.js";
 
 function normalizeAddressPayload(body = {}) {

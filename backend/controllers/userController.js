@@ -1,3 +1,6 @@
+/**
+ * User admin ops — list/update/toggle/delete users (Super Admin).
+ */
 import User from "../models/userModel.js";
 
 // get all users

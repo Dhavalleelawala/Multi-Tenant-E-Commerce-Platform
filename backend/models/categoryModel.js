@@ -1,3 +1,6 @@
+/**
+ * Category taxonomy for products and marketing banners.
+ */
 import mongoose from "mongoose";
 
 const categorySchema = new mongoose.Schema(

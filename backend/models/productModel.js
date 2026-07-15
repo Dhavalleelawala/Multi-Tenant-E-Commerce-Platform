@@ -1,3 +1,8 @@
+/**
+ * Product catalog item owned by a vendor/store.
+ * Supports productType templates, optionGroups, variants, images, active|inactive.
+ * See docs/03-DATABASE-MODULES.md and docs/02-PROJECT-FLOW.md (product lifecycle).
+ */
 import mongoose from "mongoose";
 import { PRODUCT_TYPE_IDS } from "../utils/productTypeTemplates.js";
 

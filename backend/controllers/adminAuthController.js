@@ -1,3 +1,6 @@
+/**
+ * Admin auth — login, bootstrap first Super Admin (ADMIN_SETUP_SECRET), list admins.
+ */
 import bcrypt from "bcryptjs";
 import User from "../models/userModel.js";
 import envConfig from "../configs/envConfig.js";

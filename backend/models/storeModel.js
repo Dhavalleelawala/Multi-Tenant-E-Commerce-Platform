@@ -1,3 +1,7 @@
+/**
+ * Store model — one shopfront per vendor (vendorId is unique).
+ * Holds contact info and default shipping/return policy for orders.
+ */
 import mongoose from "mongoose";
 
 const storeSchema = new mongoose.Schema(

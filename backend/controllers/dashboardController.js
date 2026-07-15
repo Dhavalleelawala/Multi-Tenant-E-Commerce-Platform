@@ -1,3 +1,6 @@
+/**
+ * Platform dashboard stats for Super Admin (users, orders, sales, 7-day series).
+ */
 import User from "../models/userModel.js";
 import Product from "../models/productModel.js";
 import Store from "../models/storeModel.js";

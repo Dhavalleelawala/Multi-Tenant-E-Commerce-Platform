@@ -1,3 +1,7 @@
+/**
+ * Home marketing banner (slider | offer | category tile).
+ * Managed by vendor/admin; served publicly on shop home.
+ */
 import mongoose from "mongoose";
 
 const bannerSchema = new mongoose.Schema(

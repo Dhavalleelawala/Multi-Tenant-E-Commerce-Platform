@@ -1,3 +1,6 @@
+/**
+ * Route guard — requires login + allowed roles; redirects to role login/home.
+ */
 import { Navigate, Outlet, useLocation } from "react-router-dom";
 import { useSelector } from "react-redux";
 

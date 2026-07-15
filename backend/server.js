@@ -1,3 +1,9 @@
+/**
+ * MultiCommerce API entry (Express).
+ * - CORS, Helmet, cookies, JSON parsing
+ * - ensureDb() before /api (needed on Vercel cold starts)
+ * - All REST routes under /api — see docs/04-API-MODULES.md
+ */
 import express from "express";
 import helmet from "helmet";
 import router from "./routers/index.js";

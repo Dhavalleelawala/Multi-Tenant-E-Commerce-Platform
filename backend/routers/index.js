@@ -1,3 +1,7 @@
+/**
+ * Root API router — mounts domain routers under /api.
+ * Full path map: docs/04-API-MODULES.md
+ */
 import { Router } from "express";
 import userRouter from "./userRouter.js";
 import storeRouter from "./storeRouter.js";

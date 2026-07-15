@@ -1,3 +1,7 @@
+/**
+ * Auth controller — customer register/login, OTP verify, refresh, password reset.
+ * Flows: docs/02-PROJECT-FLOW.md (section A).
+ */
 import User from "../models/userModel.js";
 import crypto from "node:crypto";
 import bcrypt from "bcryptjs";

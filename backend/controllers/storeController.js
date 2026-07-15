@@ -1,3 +1,6 @@
+/**
+ * Store controller — vendor creates/updates the single store linked to their user.
+ */
 import {
   createStore as createStoreService,
   getAllStores as getAllStoresService,
