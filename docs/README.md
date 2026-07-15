@@ -14,6 +14,7 @@ Welcome. These docs explain how the **Multi-Tenant E-Commerce Platform (MultiCom
 | [08 — Team 5-week plan](./08-TEAM-5WEEK-PLAN.md) | 5-person × 5-week roles, week map, completion checklist |
 | [09 — Seeding (dev only)](./09-SEEDING-DEV-ONLY.md) | Catalog/demo seed scripts — not for CD |
 | [10 — Scale (~5000 users)](./10-SCALE-5000-USERS.md) | Redis, Docker Compose, pagination path |
+| [11 — Live API, timing & capacity](./11-LIVE-API-RESPONSE-AND-CAPACITY.md) | Simple + detailed flow, response times, concurrent users |
 | [Customer guide](./user-guides/CUSTOMER.md) | Shop, cart, checkout, orders |
 | [Vendor guide](./user-guides/VENDOR.md) | Store, catalog, fulfillment |
 | [Admin guide](./user-guides/ADMIN.md) | Platform operations |
