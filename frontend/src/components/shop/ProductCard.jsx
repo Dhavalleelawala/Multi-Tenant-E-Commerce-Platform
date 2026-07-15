@@ -82,6 +82,12 @@ const ProductCard = ({ product, storeId, highlightDeal = false }) => {
           alt={product.name}
           loading="lazy"
           className="w-full h-[180px] object-contain bg-[#fafafa] rounded-sm mb-3"
+          onError={(e) => {
+            e.currentTarget.onerror = null;
+            e.currentTarget.src =
+              "https://images.unsplash.com/photo-1472851294608-062f824d29cc?auto=format&fit=crop&w=600&q=80";
+            e.currentTarget.classList.add("opacity-80");
+          }}
         />
       ) : (
         <div className="shop-product-placeholder">No image</div>

@@ -6,6 +6,7 @@ Seed scripts live under `backend/scripts/` and are **developer tools**, not part
 |--------|---------|---------|
 | Demo accounts | `npm run seed:demo` | Admin / vendor / customer + sample store |
 | Rich catalog | `npm run seed:catalog` | ~100 products, categories, photo reviews |
+| Fix broken images | `npm run seed:fix-images` | Repair known-bad Unsplash URLs on catalog SKUs |
 
 ## Safety
 

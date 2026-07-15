@@ -304,6 +304,11 @@ const CustomerProductDetail = () => {
                 <img
                   src={image}
                   alt={product.name}
+                  onError={(e) => {
+                    e.currentTarget.onerror = null;
+                    e.currentTarget.src =
+                      "https://images.unsplash.com/photo-1472851294608-062f824d29cc?auto=format&fit=crop&w=800&q=80";
+                  }}
                   style={
                     lens.show
                       ? {
