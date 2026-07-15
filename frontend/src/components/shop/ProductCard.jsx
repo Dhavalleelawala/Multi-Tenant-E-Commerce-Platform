@@ -4,6 +4,7 @@ import { addToCart } from "../../features/cart/cartSlice";
 import { toggleWishlist } from "../../features/wishlist/wishlistSlice";
 import { useRequireCustomerAuth } from "../../hooks/useRequireCustomerAuth";
 import { getProductPricing, getProductRating } from "../../utils/productDisplay";
+import StableProductImage from "./StableProductImage";
 
 const ProductCard = ({ product, storeId, highlightDeal = false }) => {
   const dispatch = useDispatch();
@@ -56,45 +57,30 @@ const ProductCard = ({ product, storeId, highlightDeal = false }) => {
 
   return (
     <Link
-      className="relative bg-white border border-transparent rounded-sm p-3.5 no-underline text-inherit transition-[box-shadow,border-color,transform] duration-200 flex flex-col min-h-[320px] hover:shadow-fk-lg hover:border-[#f0f0f0] hover:-translate-y-0.5"
+      className="shop-product-card"
       to={`/customer/products/${product._id}`}
     >
-      {highlightDeal && offer ? (
-        <span className="shop-product-card-badge shop-product-card-badge--hot">HOT DEAL</span>
-      ) : offer ? (
-        <span className="shop-product-card-badge">{offer}% OFF</span>
+      {offer ? (
+        <span
+          className={`shop-product-card-badge${highlightDeal && offer >= 25 ? " shop-product-card-badge--deal" : ""}`}
+        >
+          {offer}% OFF
+        </span>
       ) : null}
       {isCustomer ? (
         <button
           type="button"
-          className={`absolute top-2.5 right-2.5 z-[2] w-8 h-8 border-0 rounded-full bg-white/95 cursor-pointer shadow-fk ${
-            wished ? "text-[#ff4343]" : "text-[#c2c2c2] hover:text-[#ff4343]"
-          }`}
+          className={`shop-product-wish ${wished ? "is-on" : ""}`}
           onClick={handleWish}
           aria-label={wished ? "Remove from wishlist" : "Add to wishlist"}
         >
           <i className={`${wished ? "fa-solid" : "fa-regular"} fa-heart`} aria-hidden="true" />
         </button>
       ) : null}
-      {image ? (
-        <img
-          src={image}
-          alt={product.name}
-          loading="lazy"
-          className="w-full h-[180px] object-contain bg-[#fafafa] rounded-sm mb-3"
-          onError={(e) => {
-            e.currentTarget.onerror = null;
-            e.currentTarget.src =
-              "https://images.unsplash.com/photo-1472851294608-062f824d29cc?auto=format&fit=crop&w=600&q=80";
-            e.currentTarget.classList.add("opacity-80");
-          }}
-        />
-      ) : (
-        <div className="shop-product-placeholder">No image</div>
-      )}
-      <h3 className="m-0 mb-2 text-[0.92rem] font-medium leading-snug line-clamp-2 min-h-[2.5em]">
-        {product.name}
-      </h3>
+
+      <StableProductImage src={image} alt={product.name} className="shop-product-card-media" />
+
+      <h3 className="shop-product-card-title">{product.name}</h3>
       <span className="shop-rating">
         <i className="fa-solid fa-star" aria-hidden="true" />{" "}
         {average ? average.toFixed(1) : "New"}
@@ -103,8 +89,7 @@ const ProductCard = ({ product, storeId, highlightDeal = false }) => {
       <p className="shop-price">
         {mrp > price ? <span className="shop-mrp">₹{mrp}</span> : null}₹{price}
       </p>
-      {offer ? <p className="shop-offer">{offer}% off</p> : null}
-      <div className="mt-auto flex gap-2 pt-2.5">
+      <div className="shop-product-card-actions">
         {isCustomer ? (
           <button
             type="button"

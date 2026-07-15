@@ -284,7 +284,7 @@ const CustomerHome = () => {
         ) : deals.length ? (
           <div className="shop-product-rail">
             {deals.map((product) => (
-              <ProductCard key={product._id} product={product} highlightDeal />
+              <ProductCard key={product._id} product={product} />
             ))}
           </div>
         ) : (

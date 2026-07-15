@@ -12,6 +12,7 @@ import { findMatchingVariant } from "../../utils/productTypeTemplates";
 import { sanitizeProductHtml } from "../../utils/sanitizeHtml";
 import { notify } from "../../utils/notify";
 import { pushRecentlyViewed } from "../../utils/recentlyViewed";
+import StableProductImage, { uniqueImageList } from "../../components/shop/StableProductImage";
 
 const TABS = [
   { id: "about", label: "Highlights" },
@@ -116,7 +117,7 @@ const CustomerProductDetail = () => {
   }, [id]);
 
   const images = useMemo(
-    () => (product?.images?.length ? product.images : []),
+    () => uniqueImageList(product?.images || []),
     [product]
   );
 
@@ -301,19 +302,16 @@ const CustomerProductDetail = () => {
               onMouseLeave={() => setLens((prev) => ({ ...prev, show: false }))}
             >
               {image ? (
-                <img
+                <StableProductImage
                   src={image}
                   alt={product.name}
-                  onError={(e) => {
-                    e.currentTarget.onerror = null;
-                    e.currentTarget.src =
-                      "https://images.unsplash.com/photo-1472851294608-062f824d29cc?auto=format&fit=crop&w=800&q=80";
-                  }}
+                  className="pdp-stable-media"
+                  imgClassName={lens.show ? "is-zooming" : ""}
                   style={
                     lens.show
                       ? {
                           transformOrigin: `${lens.x}% ${lens.y}%`,
-                          transform: "scale(1.8)",
+                          transform: "scale(1.35)",
                         }
                       : undefined
                   }

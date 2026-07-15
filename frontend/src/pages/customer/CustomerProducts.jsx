@@ -159,11 +159,7 @@ const CustomerProducts = () => {
         <section className="shop-section">
           <div className="shop-product-grid">
             {pageItems.map((product) => (
-              <ProductCard
-                key={product._id}
-                product={product}
-                highlightDeal={(getProductPricing(product).offer || 0) >= 20}
-              />
+              <ProductCard key={product._id} product={product} />
             ))}
           </div>
           <Pagination

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { formatCountdown, msUntilEndOfDay } from "../../utils/visitTracker";
+import StableProductImage from "./StableProductImage";
 
 const PERKS = [
   {
@@ -109,7 +110,11 @@ export function RecentlyViewedRail({ items = [] }) {
             className="cx-recent-card"
           >
             {item.image ? (
-              <img src={item.image} alt="" loading="lazy" />
+              <StableProductImage
+                src={item.image}
+                alt=""
+                className="cx-recent-media"
+              />
             ) : (
               <span className="cx-recent-ph">No image</span>
             )}
