@@ -25,6 +25,10 @@
 | Document | Description |
 |----------|-------------|
 | **[docs/README.md](./docs/README.md)** | Documentation index (start here) |
+| **[06 — User Guidelines](./docs/06-USER-GUIDELINES.md)** | How-to guides for all roles |
+| [Customer guide](./docs/user-guides/CUSTOMER.md) | Shop, cart, checkout, orders |
+| [Vendor guide](./docs/user-guides/VENDOR.md) | Store, catalog, fulfillment |
+| [Admin guide](./docs/user-guides/ADMIN.md) | Platform operations |
 | [01 — System Design](./docs/01-SYSTEM-DESIGN.md) | Architecture, roles, tenancy, security |
 | [02 — Project Flow](./docs/02-PROJECT-FLOW.md) | Auth, cart, checkout, payments, invoice |
 | [03 — Database Modules](./docs/03-DATABASE-MODULES.md) | MongoDB collections, fields, ER diagram |
