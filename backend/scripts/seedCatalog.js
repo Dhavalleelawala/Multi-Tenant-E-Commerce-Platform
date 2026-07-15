@@ -274,7 +274,6 @@ async function upsertCatalog(categoryMap, store, vendorId) {
 
     for (const item of items) {
       const imgUrl = u(item.img);
-      const imgUrl2 = u(item.img, 1200);
       const payload = {
         vendor: vendorId,
         store: store._id,
@@ -300,10 +299,8 @@ async function upsertCatalog(categoryMap, store, vendorId) {
         discountPrice: item.discountPrice,
         stock: 40 + Math.floor(Math.random() * 60),
         brand: item.brand,
-        images: [
-          { public_id: `seed/${item.sku}-1`, url: imgUrl },
-          { public_id: `seed/${item.sku}-2`, url: imgUrl2 },
-        ],
+        // One clear hero image — avoid duplicate same-photo gallery spam
+        images: [{ public_id: `seed/${item.sku}-1`, url: imgUrl }],
         tags: [slug, item.brand.toLowerCase(), "catalog"],
         isFeatured: item.sku.endsWith("01") || item.sku.endsWith("02"),
         status: "active",

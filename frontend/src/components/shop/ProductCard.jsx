@@ -57,20 +57,23 @@ const ProductCard = ({ product, storeId, highlightDeal = false }) => {
 
   return (
     <Link
-      className="shop-product-card"
+      className="relative bg-white border border-transparent rounded-sm p-3.5 no-underline text-inherit transition-[box-shadow,border-color,transform] duration-200 flex flex-col min-h-[320px] hover:shadow-fk-lg hover:border-[#f0f0f0] hover:-translate-y-0.5"
       to={`/customer/products/${product._id}`}
     >
-      {offer ? (
-        <span
-          className={`shop-product-card-badge${highlightDeal && offer >= 25 ? " shop-product-card-badge--deal" : ""}`}
-        >
-          {offer}% OFF
+      {highlightDeal && offer ? (
+        <span className="shop-product-card-badge shop-product-card-badge--deal">
+          HOT DEAL
         </span>
+      ) : offer ? (
+        <span className="shop-product-card-badge">{offer}% OFF</span>
       ) : null}
+
       {isCustomer ? (
         <button
           type="button"
-          className={`shop-product-wish ${wished ? "is-on" : ""}`}
+          className={`absolute top-2.5 right-2.5 z-[2] w-8 h-8 border-0 rounded-full bg-white/95 cursor-pointer shadow-fk ${
+            wished ? "text-[#ff4343]" : "text-[#c2c2c2] hover:text-[#ff4343]"
+          }`}
           onClick={handleWish}
           aria-label={wished ? "Remove from wishlist" : "Add to wishlist"}
         >
@@ -78,9 +81,15 @@ const ProductCard = ({ product, storeId, highlightDeal = false }) => {
         </button>
       ) : null}
 
-      <StableProductImage src={image} alt={product.name} className="shop-product-card-media" />
+      <StableProductImage
+        src={image}
+        alt={product.name}
+        className="shop-product-card-media mb-3"
+      />
 
-      <h3 className="shop-product-card-title">{product.name}</h3>
+      <h3 className="m-0 mb-2 text-[0.92rem] font-medium leading-snug line-clamp-2 min-h-[2.5em]">
+        {product.name}
+      </h3>
       <span className="shop-rating">
         <i className="fa-solid fa-star" aria-hidden="true" />{" "}
         {average ? average.toFixed(1) : "New"}
@@ -89,7 +98,8 @@ const ProductCard = ({ product, storeId, highlightDeal = false }) => {
       <p className="shop-price">
         {mrp > price ? <span className="shop-mrp">₹{mrp}</span> : null}₹{price}
       </p>
-      <div className="shop-product-card-actions">
+      {offer ? <p className="shop-offer">{offer}% off</p> : null}
+      <div className="mt-auto flex gap-2 pt-2.5">
         {isCustomer ? (
           <button
             type="button"

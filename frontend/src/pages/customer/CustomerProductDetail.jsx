@@ -268,7 +268,7 @@ const CustomerProductDetail = () => {
 
       <div className="pdp-hero">
         <div className="pdp-gallery">
-          {images.length ? (
+          {images.length > 1 ? (
             <div className="pdp-thumbs" role="tablist" aria-label="Product images">
               {images.map((img, i) => (
                 <button
@@ -286,7 +286,7 @@ const CustomerProductDetail = () => {
             </div>
           ) : null}
 
-          <div className="pdp-stage">
+          <div className={`pdp-stage ${images.length <= 1 ? "pdp-stage--solo" : ""}`}>
             <button
               type="button"
               className={`pdp-wish ${wished ? "is-on" : ""}`}

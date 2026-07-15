@@ -297,6 +297,14 @@
     @apply relative min-h-[320px] border border-fk-border rounded-sm bg-[#fff] overflow-hidden;
   }
 
+  .pdp-stage--solo {
+    @apply w-full;
+  }
+
+  .pdp-gallery:has(.pdp-stage--solo) {
+    @apply grid-cols-1;
+  }
+
   .pdp-stage-media {
     @apply h-[420px] grid place-items-center cursor-zoom-in overflow-hidden;
   }
