@@ -25,11 +25,20 @@ const HomeHeroSlider = ({ slides = [] }) => {
     return (
       <section className="shop-hero-slider shop-hero-slider--fallback">
         <div className="shop-hero-slide-content">
-          <h1>Big Billion Style Deals</h1>
-          <p>Top brands. Huge discounts. Shop by category across the marketplace.</p>
-          <Link className="shop-btn shop-btn-primary" to="/customer/products">
-            Shop Now
-          </Link>
+          <span className="shop-hero-brand">MultiCommerce</span>
+          <h1>Shop local stores. Discover daily deals.</h1>
+          <p>
+            Fresh picks from trusted vendors — secure pay, trackable orders, and
+            help whenever you need it.
+          </p>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 10 }}>
+            <Link className="shop-btn shop-btn-primary" to="/customer/products">
+              Shop deals
+            </Link>
+            <Link className="shop-btn shop-btn-outline" to="/customer/info/help-center" style={{ background: "rgba(255,255,255,0.95)" }}>
+              Why shop here
+            </Link>
+          </div>
         </div>
       </section>
     );

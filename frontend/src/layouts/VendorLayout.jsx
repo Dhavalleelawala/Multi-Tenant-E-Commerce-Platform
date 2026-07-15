@@ -51,6 +51,7 @@ const vendorMenu = [
     label: "Engagement",
     icon: "fa-solid fa-comments",
     children: [
+      { to: "/vendor/support", label: "Customer Support", icon: "fa-solid fa-headset" },
       { to: "/vendor/reviews", label: "Reviews", icon: "fa-solid fa-star" },
       { to: "/vendor/marketing", label: "Home Marketing", icon: "fa-solid fa-images" },
     ],

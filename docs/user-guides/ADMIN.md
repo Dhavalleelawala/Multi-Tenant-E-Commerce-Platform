@@ -61,7 +61,7 @@ Prefer fixing data quality issues with vendors when possible; use delete for cle
 | Orders | Search, change status, delete if necessary, download invoice when Delivered |
 | Payments | Oversight of payment statuses |
 | Sales | Revenue breakdowns |
-| Coupons | Platform / coupon tools if enabled |
+| Coupons | Platform-wide or store-scoped coupon tools |
 | Reports | Export-style reporting views |
 
 Status rules match vendor fulfillment:

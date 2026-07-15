@@ -1,9 +1,16 @@
 import { useEffect, useMemo, useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { categoryApi, productApi } from "../../api/services";
 import ProductCard from "../../components/shop/ProductCard";
+import { RecentlyViewedRail } from "../../components/shop/EngagementBlocks";
 import usePagination from "../../hooks/usePagination";
 import Pagination from "../../components/Pagination";
+import { getRecentlyViewed } from "../../utils/recentlyViewed";
+import { getProductPricing } from "../../utils/productDisplay";
+
+function sellPrice(p) {
+  return getProductPricing(p).price;
+}
 
 const CustomerProducts = () => {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -14,6 +21,11 @@ const CustomerProducts = () => {
   const [categoryName, setCategoryName] = useState("");
   const [sort, setSort] = useState("relevance");
   const [loading, setLoading] = useState(true);
+  const [recent, setRecent] = useState([]);
+
+  useEffect(() => {
+    setRecent(getRecentlyViewed());
+  }, [searchParams]);
 
   useEffect(() => {
     let active = true;
@@ -65,11 +77,25 @@ const CustomerProducts = () => {
     };
   }, [searchParams]);
 
-  const sorted = [...products].sort((a, b) => {
-    if (sort === "price-asc") return a.price - b.price;
-    if (sort === "price-desc") return b.price - a.price;
-    return 0;
-  });
+  const sorted = useMemo(() => {
+    const list = [...products];
+    if (sort === "price-asc") list.sort((a, b) => sellPrice(a) - sellPrice(b));
+    else if (sort === "price-desc") list.sort((a, b) => sellPrice(b) - sellPrice(a));
+    else if (sort === "discount") {
+      list.sort((a, b) => {
+        const oa = getProductPricing(a).offer || 0;
+        const ob = getProductPricing(b).offer || 0;
+        return ob - oa;
+      });
+    } else if (sort === "rating") {
+      list.sort(
+        (a, b) =>
+          (b.averageRating || 0) - (a.averageRating || 0) ||
+          (b.totalReviews || 0) - (a.totalReviews || 0)
+      );
+    }
+    return list;
+  }, [products, sort]);
 
   const { pageItems, page, setPage, totalPages, totalItems, from, to } = usePagination(sorted, {
     pageSize: 12,
@@ -84,7 +110,19 @@ const CustomerProducts = () => {
 
   return (
     <>
-      <h1 className="shop-page-title">{title}</h1>
+      <div className="cx-welcome" style={{ marginBottom: "1rem" }}>
+        <div>
+          <strong>{title}</strong>
+          <p>
+            {loading
+              ? "Finding great picks…"
+              : `${totalItems} product${totalItems === 1 ? "" : "s"} · sort by deals, price, or rating`}
+          </p>
+        </div>
+        <Link className="shop-btn shop-btn-outline" to="/customer">
+          Back to home
+        </Link>
+      </div>
 
       <form
         className="shop-toolbar"
@@ -103,6 +141,8 @@ const CustomerProducts = () => {
         />
         <select value={sort} onChange={(e) => setSort(e.target.value)}>
           <option value="relevance">Relevance</option>
+          <option value="discount">Biggest discount</option>
+          <option value="rating">Top rated</option>
           <option value="price-asc">Price — Low to High</option>
           <option value="price-desc">Price — High to Low</option>
         </select>
@@ -111,13 +151,19 @@ const CustomerProducts = () => {
         </button>
       </form>
 
+      {!keyword && !categorySlug ? <RecentlyViewedRail items={recent} /> : null}
+
       {loading ? (
         <p className="shop-muted">Loading products...</p>
       ) : sorted.length ? (
         <section className="shop-section">
           <div className="shop-product-grid">
             {pageItems.map((product) => (
-              <ProductCard key={product._id} product={product} />
+              <ProductCard
+                key={product._id}
+                product={product}
+                highlightDeal={(getProductPricing(product).offer || 0) >= 20}
+              />
             ))}
           </div>
           <Pagination
@@ -133,17 +179,23 @@ const CustomerProducts = () => {
       ) : (
         <div className="shop-empty">
           <h2>No products found</h2>
-          <p>Try another keyword or browse all products.</p>
-          <button
-            type="button"
-            className="shop-btn shop-btn-primary"
-            onClick={() => {
-              setKeyword("");
-              setSearchParams({});
-            }}
-          >
-            Clear filters
-          </button>
+          <p>Try another keyword, or jump back to deals you already liked.</p>
+          <div style={{ display: "flex", gap: 10, flexWrap: "wrap", justifyContent: "center" }}>
+            <button
+              type="button"
+              className="shop-btn shop-btn-primary"
+              onClick={() => {
+                setKeyword("");
+                setSearchParams({});
+              }}
+            >
+              Clear filters
+            </button>
+            <Link className="shop-btn shop-btn-outline" to="/customer">
+              Home deals
+            </Link>
+          </div>
+          <RecentlyViewedRail items={recent} />
         </div>
       )}
     </>

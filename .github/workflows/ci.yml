@@ -39,11 +39,21 @@ jobs:
         run: npm run build
 
   backend:
-    name: Backend — install & syntax check
+    name: Backend — install, syntax & smoke tests
     runs-on: ubuntu-latest
     defaults:
       run:
         working-directory: backend
+    services:
+      mongodb:
+        image: mongo:7
+        ports:
+          - 27017:27017
+        options: >-
+          --health-cmd "mongosh --eval 'db.runCommand({ ping: 1 })'"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
     steps:
       - uses: actions/checkout@v4
 
@@ -69,5 +79,14 @@ jobs:
           MONGODB_URL: mongodb://127.0.0.1:27017/ci-smoke
           JWT_TOKEN_SECRET: ci_jwt_access_secret_min_32_chars
           JWT_REFRESH_SECRET: ci_jwt_refresh_secret_min_32
+          CLIENT_URL: http://localhost:5173
+          VERCEL: "1"
+
+      - name: Run unit + API smoke tests
+        run: npm test
+        env:
+          MONGODB_URL: mongodb://127.0.0.1:27017/ci-smoke
+          JWT_TOKEN_SECRET: ci_jwt_access_secret_min_32_chars_xx
+          JWT_REFRESH_SECRET: ci_jwt_refresh_secret_min_32_chars
           CLIENT_URL: http://localhost:5173
           VERCEL: "1"

@@ -5,7 +5,7 @@ import { toggleWishlist } from "../../features/wishlist/wishlistSlice";
 import { useRequireCustomerAuth } from "../../hooks/useRequireCustomerAuth";
 import { getProductPricing, getProductRating } from "../../utils/productDisplay";
 
-const ProductCard = ({ product, storeId }) => {
+const ProductCard = ({ product, storeId, highlightDeal = false }) => {
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const location = useLocation();
@@ -59,6 +59,11 @@ const ProductCard = ({ product, storeId }) => {
       className="relative bg-white border border-transparent rounded-sm p-3.5 no-underline text-inherit transition-[box-shadow,border-color,transform] duration-200 flex flex-col min-h-[320px] hover:shadow-fk-lg hover:border-[#f0f0f0] hover:-translate-y-0.5"
       to={`/customer/products/${product._id}`}
     >
+      {highlightDeal && offer ? (
+        <span className="shop-product-card-badge shop-product-card-badge--hot">HOT DEAL</span>
+      ) : offer ? (
+        <span className="shop-product-card-badge">{offer}% OFF</span>
+      ) : null}
       {isCustomer ? (
         <button
           type="button"

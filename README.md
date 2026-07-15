@@ -27,6 +27,7 @@
 | **[docs/README.md](./docs/README.md)** | Documentation index (start here) |
 | **[06 — User Guidelines](./docs/06-USER-GUIDELINES.md)** | How-to guides for all roles |
 | [07 — Faster on free Vercel](./docs/07-PERFORMANCE-VERCEL.md) | Speed up loading & API cold starts |
+| [08 — Team 5-week plan](./docs/08-TEAM-5WEEK-PLAN.md) | 5-person × 5-week map & completion checklist |
 | [Customer guide](./docs/user-guides/CUSTOMER.md) | Shop, cart, checkout, orders |
 | [Vendor guide](./docs/user-guides/VENDOR.md) | Store, catalog, fulfillment |
 | [Admin guide](./docs/user-guides/ADMIN.md) | Platform operations |
@@ -89,12 +90,13 @@ See [DEVELOPER_GUIDE.md](./DEVELOPER_GUIDE.md) for portal URLs and auth flow dia
 
 ### Customer (`/customer`)
 - Public product browsing; cart/checkout after login
+- Coupons at checkout; shipping fees from store settings
 - Razorpay online pay or COD
-- Orders, payments history, account hub
+- Orders, payments history, account hub (reviews, order updates, device wishlist)
 
 ### Vendor (`/vendor`)
 - Store setup, products + variants, inventory
-- Orders / payments management
+- Coupons, orders / payments management
 - Analytics charts (revenue & status)
 
 ### Admin (`/admin`)
@@ -111,6 +113,10 @@ cd backend
 cp .env.example .env   # MongoDB, JWT, Email, Cloudinary, Razorpay
 npm install
 npm run dev            # :3000
+# Dev-only seeding (blocked on Vercel/production unless ALLOW_SEED=1):
+# npm run seed:demo
+# npm run seed:catalog
+# npm test             # unit + API smoke (needs MongoDB)
 
 # Frontend
 cd frontend

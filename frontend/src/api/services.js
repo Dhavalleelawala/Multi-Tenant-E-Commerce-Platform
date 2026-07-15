@@ -93,6 +93,26 @@ export const orderApi = {
     }),
 };
 
+export const couponApi = {
+  active: (params) => apiInstance.get("/coupon/active", { params }),
+  manage: (params) => apiInstance.get("/coupon/manage", { params }),
+  create: (payload) => apiInstance.post("/coupon", payload),
+  update: (id, payload) => apiInstance.put(`/coupon/${id}`, payload),
+  remove: (id) => apiInstance.delete(`/coupon/${id}`),
+  validate: (payload) => apiInstance.post("/coupon/validate", payload),
+};
+
+export const chatApi = {
+  session: () => apiInstance.get("/chat/session"),
+  mySessions: () => apiInstance.get("/chat/sessions/me"),
+  get: (id) => apiInstance.get(`/chat/${id}`),
+  send: (id, payload) => apiInstance.post(`/chat/${id}/message`, payload),
+  resolve: (id) => apiInstance.put(`/chat/${id}/resolve`),
+  vendorSessions: (params) => apiInstance.get("/chat/vendor/sessions", { params }),
+  vendorProductRequests: () => apiInstance.get("/chat/vendor/product-requests"),
+  vendorReply: (id, payload) => apiInstance.post(`/chat/${id}/vendor-reply`, payload),
+};
+
 export const addressApi = {
   list: () => apiInstance.get("/address"),
   create: (payload) => apiInstance.post("/address", payload),

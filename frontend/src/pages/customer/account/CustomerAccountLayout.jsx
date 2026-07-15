@@ -10,16 +10,6 @@ const menuGroups = [
     items: [
       { to: "/customer/account/profile", label: "Profile Information" },
       { to: "/customer/account/addresses", label: "Manage Addresses" },
-      { to: "/customer/account/pan", label: "PAN Card Information" },
-    ],
-  },
-  {
-    title: "PAYMENTS",
-    icon: "fa-solid fa-wallet",
-    items: [
-      { to: "/customer/account/gift-cards", label: "Gift Cards" },
-      { to: "/customer/account/saved-upi", label: "Saved UPI" },
-      { to: "/customer/account/saved-cards", label: "Saved Cards" },
     ],
   },
   {
@@ -28,7 +18,7 @@ const menuGroups = [
     items: [
       { to: "/customer/account/coupons", label: "My Coupons" },
       { to: "/customer/account/reviews", label: "My Reviews & Ratings" },
-      { to: "/customer/account/notifications", label: "All Notifications" },
+      { to: "/customer/account/notifications", label: "Order Updates" },
       { to: "/customer/account/wishlist", label: "My Wishlist" },
     ],
   },

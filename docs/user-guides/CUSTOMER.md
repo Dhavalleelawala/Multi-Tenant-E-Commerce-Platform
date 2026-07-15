@@ -21,10 +21,14 @@ You cannot place orders until email is verified and you are logged in.
 
 1. Open **Shop / Products**.  
 2. Search or filter by category / price if available.  
-3. Open a product for images, variants (color, size, etc.), price, and reviews.  
-4. Optional: add to **Wishlist** (heart).  
+3. Open a product for images, variants (color, size, etc.), price, and reviews (many include customer photos).  
+4. Optional: add to **Wishlist** (heart). Wishlist is **saved on this device only** (localStorage), not synced to your account.  
+
+The catalog spans **10 categories** (Electronics, Mobiles, Fashion, Home, Appliances, Beauty, Sports, Books, Bags, Toys) with **100+** active products and photo reviews.
 
 Guests can browse; **login is required** to buy.
+
+When you return, the home page shows **welcome back**, **recently viewed** products, and a **deal countdown** so you can pick up shopping quickly.
 
 ---
 
@@ -41,13 +45,14 @@ Guests can browse; **login is required** to buy.
 
 1. In **Cart**, review items and quantities.  
 2. Select shipping address.  
-3. Choose payment:
+3. Optional: enter a **coupon code** and Apply (server recalculates the discount).  
+4. Choose payment:
    - **Online (Razorpay)** — UPI / cards / netbanking  
    - **Cash on Delivery (COD)**  
-4. Confirm order.  
-5. For online pay, complete the Razorpay window until success.  
+5. Confirm order.  
+6. For online pay, complete the Razorpay window until success.  
 
-Items from different stores may create **separate orders** (one per store).
+Items from different stores may create **separate orders** (one per store). Delivery fees come from the store’s shipping settings (or free above a threshold).
 
 ---
 
@@ -67,7 +72,11 @@ Items from different stores may create **separate orders** (one per store).
 |------|-----------------|
 | Profile | Update name / contact |
 | Addresses | Add, edit, set default, delete |
-| Wishlist | Saved products |
+| Coupons | Active platform offers; apply store codes at checkout |
+| Reviews | Your product ratings |
+| Order updates | Status changes from recent orders |
+| Wishlist | Saved on this device only |
+| MultiAssist (Help) | Floating chat on shop pages — track/cancel/return help & product questions for sellers |
 | Payments | Payment history (if listed) |
 | Change password | Via account / security page |
 | Logout | End session |

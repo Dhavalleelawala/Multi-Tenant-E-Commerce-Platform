@@ -11,6 +11,8 @@ Welcome. These docs explain how the **Multi-Tenant E-Commerce Platform (MultiCom
 | [05 — Frontend Architecture](./05-FRONTEND-ARCHITECTURE.md) | React structure, Redux, layouts, pages by role |
 | [06 — User Guidelines](./06-USER-GUIDELINES.md) | How-to for Customer, Vendor, Super Admin |
 | [07 — Performance (Vercel free)](./07-PERFORMANCE-VERCEL.md) | Faster load + cold-start tips |
+| [08 — Team 5-week plan](./08-TEAM-5WEEK-PLAN.md) | 5-person × 5-week roles, week map, completion checklist |
+| [09 — Seeding (dev only)](./09-SEEDING-DEV-ONLY.md) | Catalog/demo seed scripts — not for CD |
 | [Customer guide](./user-guides/CUSTOMER.md) | Shop, cart, checkout, orders |
 | [Vendor guide](./user-guides/VENDOR.md) | Store, catalog, fulfillment |
 | [Admin guide](./user-guides/ADMIN.md) | Platform operations |

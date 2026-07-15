@@ -28,6 +28,7 @@ User(customer) ──* Address
 Product ──* Review ── User(customer)
 Product ── Category
 Banner ── Category / Store / User(createdBy)
+Coupon ── Store? / User(createdBy)
 ```
 
 ---
@@ -129,7 +130,8 @@ Catalog unit sold by a vendor store.
 | customerId | ObjectId → User | Buyer |
 | storeId | ObjectId → Store | Seller scope |
 | shippingAddress | Object | Snapshot at checkout |
-| subtotal, tax, shippingFee, totalAmount | Number | Server-priced |
+| subtotal, tax, shippingFee, discountAmount, totalAmount | Number | Server-priced (shipping from store; discount from coupon) |
+| couponCode | String | Applied code snapshot |
 | paymentStatus | String | Paid / Pending / … |
 | paymentMethod | String | COD / UPI / … |
 | paymentId, razorpayOrderId | String | Gateway ids |
@@ -145,6 +147,24 @@ Catalog unit sold by a vendor store.
 | quantity | Number | Qty |
 | price | Number | Unit at purchase |
 | variantOptions / variantLabel | Object/String | Chosen options |
+
+---
+
+## 6b. Module: Coupon (`couponModel.js`)
+
+**Collection:** `coupons`
+
+| Field | Type | Notes |
+|---|---|---|
+| code | String | Uppercase; unique per store (or platform when store is null) |
+| type | Enum | `percent` \| `fixed` |
+| value | Number | % or ₹ |
+| minOrder | Number | Minimum merchandise subtotal |
+| maxUses / usedCount | Number | Optional cap |
+| store | ObjectId → Store | null = platform-wide |
+| createdBy | ObjectId → User | Vendor or admin |
+| startsAt / expiresAt | Date | Optional window |
+| isActive | Boolean | Pause without delete |
 
 ---
 
@@ -207,6 +227,7 @@ Home CMS (slider / offer / category tile).
 | Store | `storeModel.js` | storeController | `/store` |
 | Product | `productModel.js` | productController | `/product` |
 | Order | `orderModel.js` | orderController | `/order` |
+| Coupon | `couponModel.js` | couponController | `/coupon` |
 | Category | `categoryModel.js` | categoryController | `/category` |
 | Address | `addressModel.js` | addressController | `/address` |
 | Review | `reviewModel.js` | reviewController | `/review` |
@@ -217,8 +238,9 @@ Home CMS (slider / offer / category tile).
 
 ## 11. Data rules (important)
 
-1. **Never trust client prices** — recalculate on order create.  
+1. **Never trust client prices** — recalculate on order create (coupon + shipping included).  
 2. **Products must belong to the order’s store.**  
 3. **Invoice only after Delivered.**  
 4. **Vendor queries always filter by `vendor` / store ownership.**  
 5. Soft concepts: product `status=inactive` hides from shop; user `isActive=false` blocks login.  
+6. **Returns** mark order `Returned` with an offline-refund note — they do not auto-set payment to `Refunded`.  

@@ -30,6 +30,9 @@ const AccountWishlist = () => {
     <div className="fk-panel">
       <div className="fk-panel-head">
         <h1>My Wishlist ({items.length})</h1>
+        <p className="muted" style={{ margin: 0 }}>
+          Saved on this device only — not synced to your account.
+        </p>
       </div>
       <div className="fk-wishlist-grid">
         {pageItems.map((item) => (

@@ -5,21 +5,20 @@ import { logout } from "../features/user/userSlice";
 import apiInstance from "../api/apiInstaince";
 import { categoryApi } from "../api/services";
 import { getCategoryIcon } from "../utils/categoryIcons";
+import CustomerSupportChat from "../components/chat/CustomerSupportChat";
 
 const accountMenu = [
   { to: "/customer/account/profile", label: "My Profile", icon: "fa-solid fa-user" },
-  { to: "/customer/account/plus", label: "MultiCommerce Plus Zone", icon: "fa-solid fa-plus" },
   { to: "/customer/orders", label: "Orders", icon: "fa-solid fa-box" },
   { to: "/customer/payments", label: "Payments", icon: "fa-solid fa-credit-card" },
   { to: "/customer/account/wishlist", label: "Wishlist", icon: "fa-solid fa-heart" },
-  { to: "/customer/account/rewards", label: "Rewards", icon: "fa-solid fa-gift" },
-  { to: "/customer/account/gift-cards", label: "Gift Cards", icon: "fa-solid fa-credit-card" },
+  { to: "/customer/account/coupons", label: "Coupons", icon: "fa-solid fa-ticket" },
 ];
 
 const moreMenu = [
   { to: "/customer/info/contact", label: "24x7 Customer Care", icon: "fa-solid fa-headset" },
+  { to: "/customer/info/help-center", label: "Help Center", icon: "fa-solid fa-circle-question" },
   { to: "/customer/info/advertise", label: "Advertise", icon: "fa-solid fa-bullhorn" },
-  { to: "/customer/info/download-app", label: "Download App", icon: "fa-solid fa-download" },
   { to: "/vendor/register", label: "Become a Seller", icon: "fa-solid fa-store" },
 ];
 
@@ -391,6 +390,8 @@ const CustomerLayout = () => {
           <span className="ml-auto opacity-75">© {new Date().getFullYear()} MultiCommerce.com</span>
         </div>
       </footer>
+
+      <CustomerSupportChat />
     </div>
   );
 };

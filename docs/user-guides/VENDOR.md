@@ -83,8 +83,9 @@ Delivered → Returned (when allowed)
 | Section | Use it for |
 |---------|------------|
 | Reviews | See customer ratings; moderate if actions are available |
+| Customer Support | MultiAssist inbox — order chats + product request history; reply to customers |
 | Home Marketing | Add hero slider / offer / category banners for the shop home |
-| Coupons | Create discount codes (if enabled) |
+| Coupons | Create discount codes customers apply at checkout |
 
 ---
 

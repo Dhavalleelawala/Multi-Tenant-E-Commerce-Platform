@@ -15,6 +15,8 @@ import categoryRouter from "./categoryRouter.js";
 import reviewRouter from "./reviewRouter.js";
 import bannerRouter from "./bannerRouter.js";
 import addressRouter from "./addressRouter.js";
+import couponRouter from "./couponRouter.js";
+import chatRouter from "./chatRouter.js";
 const router = Router();
 
 router.use("/user", userRouter);
@@ -29,6 +31,8 @@ router.use("/category", categoryRouter);
 router.use("/review", reviewRouter);
 router.use("/banner", bannerRouter);
 router.use("/address", addressRouter);
+router.use("/coupon", couponRouter);
+router.use("/chat", chatRouter);
 
 
 export default router;

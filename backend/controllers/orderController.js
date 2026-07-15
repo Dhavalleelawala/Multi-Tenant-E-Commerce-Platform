@@ -22,6 +22,11 @@ import {
   resolveOrderLinePricing,
   sumVariantStock,
 } from "../utils/productPricing.js";
+import { findApplicableCoupon } from "./couponController.js";
+import {
+  computeCouponDiscount,
+  computeShippingFee,
+} from "../utils/couponPricing.js";
 
 
 // ===============================================
@@ -183,6 +188,7 @@ export const createOrder = async (req, res) => {
       paymentMethod = "COD",
       addressId,
       shippingAddress,
+      couponCode,
     } = req.body;
 
     // Never trust client identity or fee fields for payable amount
@@ -191,7 +197,6 @@ export const createOrder = async (req, res) => {
         ? req.body.customerId
         : req.user.id;
     const tax = 0;
-    const shippingFee = 0;
 
     const allowedMethods = ["COD", "UPI", "Card", "NetBanking", "Wallet"];
     if (!allowedMethods.includes(paymentMethod)) {
@@ -229,9 +234,10 @@ export const createOrder = async (req, res) => {
       });
     }
 
+    let store;
     try {
       await validateCustomer(customerId);
-      await validateStore(storeId);
+      store = await validateStore(storeId);
     } catch (validationError) {
       const statusCode =
         validationError.message === "Customer not found." ||
@@ -264,7 +270,33 @@ export const createOrder = async (req, res) => {
       });
     }
 
-    const totalAmount = Number((subtotal + tax + shippingFee).toFixed(2));
+    let discountAmount = 0;
+    let appliedCoupon = null;
+    let appliedCouponCode = null;
+
+    if (couponCode && String(couponCode).trim()) {
+      appliedCoupon = await findApplicableCoupon(couponCode, storeId);
+      if (!appliedCoupon) {
+        return res.status(400).json({
+          success: false,
+          message: "Invalid or expired coupon.",
+        });
+      }
+      try {
+        discountAmount = computeCouponDiscount(appliedCoupon, subtotal);
+        appliedCouponCode = appliedCoupon.code;
+      } catch (couponErr) {
+        return res.status(400).json({
+          success: false,
+          message: couponErr.message,
+        });
+      }
+    }
+
+    const shippingFee = computeShippingFee(store, subtotal);
+    const totalAmount = Number(
+      Math.max(0, subtotal - discountAmount + tax + shippingFee).toFixed(2)
+    );
 
     // Secure Order Number
     const orderNumber = `ORD-${Date.now()}-${randomInt(1000, 10000)}`;
@@ -288,6 +320,8 @@ export const createOrder = async (req, res) => {
       subtotal,
       tax,
       shippingFee,
+      discountAmount,
+      couponCode: appliedCouponCode,
       totalAmount,
       paymentMethod,
       paymentStatus: "Pending",
@@ -317,6 +351,11 @@ export const createOrder = async (req, res) => {
           message: rzpErr.message || "Failed to create Razorpay order.",
         });
       }
+    }
+
+    if (appliedCoupon) {
+      appliedCoupon.usedCount = (appliedCoupon.usedCount || 0) + 1;
+      await appliedCoupon.save();
     }
 
     await saveOrderItems(order._id, orderItems);
@@ -733,13 +772,15 @@ export const returnOrder = async (req, res) => {
     }
 
     order.orderStatus = "Returned";
-    order.paymentStatus = "Refunded";
+    // Do not mark gateway "Refunded" without a real Razorpay refund
+    order.paymentNote =
+      "Return requested — refund is handled by the store offline (no automatic gateway refund).";
 
     await order.save();
 
     return res.status(200).json({
       success: true,
-      message: "Order returned successfully.",
+      message: "Return requested. The store will process any refund offline.",
       data: order,
     });
 

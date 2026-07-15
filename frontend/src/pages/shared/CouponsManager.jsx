@@ -2,92 +2,114 @@ import { useEffect, useMemo, useState } from "react";
 import { useSelector } from "react-redux";
 import Pagination from "../../components/Pagination";
 import usePagination from "../../hooks/usePagination";
+import { couponApi, storeApi } from "../../api/services";
 import "../../layouts/PanelLayout.css";
 import { notify } from "../../utils/notify";
 
-function storageKey(ownerId, role) {
-  return `multicommerce_coupons_${role}_${ownerId || "guest"}`;
-}
-
 const emptyForm = {
   code: "",
-  discountPercent: 10,
+  type: "percent",
+  value: 10,
   minOrder: 0,
+  maxUses: "",
   expiresAt: "",
 };
 
 const CouponsManager = ({ role = "vendor" }) => {
   const user = useSelector((state) => state.user.user);
-  const ownerId = user?.id || user?._id;
   const [coupons, setCoupons] = useState([]);
   const [form, setForm] = useState(emptyForm);
+  const [loading, setLoading] = useState(true);
+  const [storeId, setStoreId] = useState(null);
 
-  useEffect(() => {
+  async function load() {
+    setLoading(true);
     try {
-      const raw = localStorage.getItem(storageKey(ownerId, role));
-      setCoupons(raw ? JSON.parse(raw) : []);
-    } catch {
+      if (role === "vendor") {
+        const vid = user?.id || user?._id;
+        if (vid) {
+          const storeRes = await storeApi.getByVendor(vid);
+          const store = storeRes.data?.data || storeRes.data;
+          setStoreId(store?._id || null);
+        }
+      }
+      const res = await couponApi.manage();
+      setCoupons(res.data?.data || []);
+    } catch (err) {
+      notify.fromError(err, "Could not load coupons.");
       setCoupons([]);
+    } finally {
+      setLoading(false);
     }
-  }, [ownerId, role]);
-
-  function persist(next) {
-    setCoupons(next);
-    localStorage.setItem(storageKey(ownerId, role), JSON.stringify(next));
   }
 
-  function handleCreate(e) {
+  useEffect(() => {
+    load();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- reload when identity/role changes
+  }, [user?.id, user?._id, role]);
+
+  async function handleCreate(e) {
     e.preventDefault();
     const code = form.code.trim().toUpperCase();
     if (!code) return;
-    if (coupons.some((c) => c.code === code)) {
-      notify.warning("Coupon code already exists.");
-      return;
-    }
-    const next = [
-      {
-        id: `${Date.now()}`,
+    try {
+      await couponApi.create({
         code,
-        discountPercent: Number(form.discountPercent) || 0,
+        type: form.type,
+        value: Number(form.value) || 0,
         minOrder: Number(form.minOrder) || 0,
+        maxUses: form.maxUses === "" ? null : Number(form.maxUses),
         expiresAt: form.expiresAt || null,
-        active: true,
-        createdAt: new Date().toISOString(),
-      },
-      ...coupons,
-    ];
-    persist(next);
-    setForm(emptyForm);
-    notify.success("Coupon saved for your store campaigns.");
+        storeId: role === "admin" ? storeId : undefined,
+      });
+      setForm(emptyForm);
+      notify.success("Coupon created.");
+      await load();
+    } catch (err) {
+      notify.fromError(err, "Could not create coupon.");
+    }
   }
 
-  function toggle(coupon) {
-    persist(
-      coupons.map((c) =>
-        c.id === coupon.id ? { ...c, active: !c.active } : c
-      )
-    );
+  async function toggle(coupon) {
+    try {
+      await couponApi.update(coupon._id, { isActive: !coupon.isActive });
+      await load();
+    } catch (err) {
+      notify.fromError(err, "Could not update coupon.");
+    }
   }
 
-  function remove(coupon) {
+  async function remove(coupon) {
     if (!window.confirm(`Delete coupon ${coupon.code}?`)) return;
-    persist(coupons.filter((c) => c.id !== coupon.id));
+    try {
+      await couponApi.remove(coupon._id);
+      notify.success("Coupon deleted.");
+      await load();
+    } catch (err) {
+      notify.fromError(err, "Could not delete coupon.");
+    }
   }
 
   const { pageItems, page, setPage, totalPages, totalItems, from, to } =
     usePagination(coupons, { pageSize: 8 });
 
   const activeCount = useMemo(
-    () => coupons.filter((c) => c.active).length,
+    () => coupons.filter((c) => c.isActive).length,
     [coupons]
   );
+
+  function formatDiscount(coupon) {
+    if (coupon.type === "fixed") return `₹${coupon.value}`;
+    return `${coupon.value}%`;
+  }
 
   return (
     <div className="stack-gap">
       <div>
         <h2 className="page-title">Coupons & Offers</h2>
         <p className="page-subtitle">
-          Create discount codes to boost conversions during campaigns and festivals.
+          Create discount codes customers can apply at checkout. Totals are
+          recalculated on the server.
         </p>
       </div>
 
@@ -118,15 +140,20 @@ const CouponsManager = ({ role = "vendor" }) => {
               onChange={(e) => setForm((p) => ({ ...p, code: e.target.value }))}
               required
             />
+            <select
+              value={form.type}
+              onChange={(e) => setForm((p) => ({ ...p, type: e.target.value }))}
+            >
+              <option value="percent">Percent %</option>
+              <option value="fixed">Fixed ₹</option>
+            </select>
             <input
               type="number"
-              min="1"
-              max="90"
-              placeholder="Discount %"
-              value={form.discountPercent}
-              onChange={(e) =>
-                setForm((p) => ({ ...p, discountPercent: e.target.value }))
-              }
+              min="0"
+              max={form.type === "percent" ? 100 : undefined}
+              placeholder={form.type === "percent" ? "Discount %" : "Amount ₹"}
+              value={form.value}
+              onChange={(e) => setForm((p) => ({ ...p, value: e.target.value }))}
               required
             />
             <input
@@ -135,6 +162,13 @@ const CouponsManager = ({ role = "vendor" }) => {
               placeholder="Min order (₹)"
               value={form.minOrder}
               onChange={(e) => setForm((p) => ({ ...p, minOrder: e.target.value }))}
+            />
+            <input
+              type="number"
+              min="1"
+              placeholder="Max uses (optional)"
+              value={form.maxUses}
+              onChange={(e) => setForm((p) => ({ ...p, maxUses: e.target.value }))}
             />
             <input
               type="date"
@@ -157,42 +191,57 @@ const CouponsManager = ({ role = "vendor" }) => {
               <th>Code</th>
               <th>Discount</th>
               <th>Min order</th>
+              <th>Uses</th>
               <th>Expires</th>
               <th>Status</th>
               <th>Actions</th>
             </tr>
           </thead>
           <tbody>
-            {pageItems.map((coupon) => (
-              <tr key={coupon.id}>
-                <td>
-                  <strong>{coupon.code}</strong>
-                </td>
-                <td>{coupon.discountPercent}%</td>
-                <td>₹{coupon.minOrder}</td>
-                <td>{coupon.expiresAt || "—"}</td>
-                <td>{coupon.active ? "Active" : "Paused"}</td>
-                <td style={{ display: "flex", gap: 8 }}>
-                  <button
-                    type="button"
-                    className="panel-btn secondary"
-                    onClick={() => toggle(coupon)}
-                  >
-                    {coupon.active ? "Pause" : "Activate"}
-                  </button>
-                  <button
-                    type="button"
-                    className="panel-btn danger"
-                    onClick={() => remove(coupon)}
-                  >
-                    Delete
-                  </button>
-                </td>
-              </tr>
-            ))}
-            {coupons.length === 0 ? (
+            {loading ? (
               <tr>
-                <td colSpan={6}>No coupons yet. Create your first offer above.</td>
+                <td colSpan={7}>Loading…</td>
+              </tr>
+            ) : null}
+            {!loading &&
+              pageItems.map((coupon) => (
+                <tr key={coupon._id}>
+                  <td>
+                    <strong>{coupon.code}</strong>
+                  </td>
+                  <td>{formatDiscount(coupon)}</td>
+                  <td>₹{coupon.minOrder || 0}</td>
+                  <td>
+                    {coupon.usedCount || 0}
+                    {coupon.maxUses != null ? ` / ${coupon.maxUses}` : ""}
+                  </td>
+                  <td>
+                    {coupon.expiresAt
+                      ? new Date(coupon.expiresAt).toLocaleDateString("en-IN")
+                      : "—"}
+                  </td>
+                  <td>{coupon.isActive ? "Active" : "Paused"}</td>
+                  <td style={{ display: "flex", gap: 8 }}>
+                    <button
+                      type="button"
+                      className="panel-btn secondary"
+                      onClick={() => toggle(coupon)}
+                    >
+                      {coupon.isActive ? "Pause" : "Activate"}
+                    </button>
+                    <button
+                      type="button"
+                      className="panel-btn danger"
+                      onClick={() => remove(coupon)}
+                    >
+                      Delete
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            {!loading && coupons.length === 0 ? (
+              <tr>
+                <td colSpan={7}>No coupons yet. Create your first offer above.</td>
               </tr>
             ) : null}
           </tbody>

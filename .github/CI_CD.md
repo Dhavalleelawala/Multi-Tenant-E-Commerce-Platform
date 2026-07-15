@@ -4,7 +4,7 @@
 
 | Workflow | File | When | What |
 |----------|------|------|------|
-| **CI** | `.github/workflows/ci.yml` | Push / PR to `main` | Frontend build + backend syntax checks |
+| **CI** | `.github/workflows/ci.yml` | Push / PR to `main` | Frontend build + backend syntax + smoke tests |
 | **CD** | `.github/workflows/cd.yml` | Push to `main` (or manual) | Deploy API + Web to Vercel, then smoke test |
 
 Live:

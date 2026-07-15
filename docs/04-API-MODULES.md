@@ -77,6 +77,9 @@ Client
 | `/category` | list/create/update |
 | `/review` | product reviews + manage |
 | `/banner` | public + manage CMS |
+| `/coupon` | active list, validate, vendor/admin CRUD |
+| `/chat` | MultiAssist support: customer bot, vendor inbox/replies |
+| `/address` | customer shipping addresses |
 | `/user` | admin user admin ops |
 | `/dashboard` | `GET /stats` platform analytics |
 

@@ -1,13 +1,24 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
+import { useSelector } from "react-redux";
 import { bannerApi, categoryApi, productApi, storeApi } from "../../api/services";
 import HomeHeroSlider from "../../components/shop/HomeHeroSlider";
 import ProductCard from "../../components/shop/ProductCard";
+import {
+  DealCountdown,
+  RecentlyViewedRail,
+  TrustPerkStrip,
+  WelcomeBackBanner,
+} from "../../components/shop/EngagementBlocks";
 import { useRequireCustomerAuth } from "../../hooks/useRequireCustomerAuth";
 import { getCategoryIcon } from "../../utils/categoryIcons";
+import { getRecentlyViewed } from "../../utils/recentlyViewed";
+import { recordVisit } from "../../utils/visitTracker";
 
 const CustomerHome = () => {
   const { isCustomer } = useRequireCustomerAuth();
+  const user = useSelector((state) => state.user.user);
+  const wishlistCount = useSelector((state) => state.wishlist.items.length);
   const [stores, setStores] = useState([]);
   const [products, setProducts] = useState([]);
   const [categories, setCategories] = useState([]);
@@ -15,6 +26,13 @@ const CustomerHome = () => {
   const [offers, setOffers] = useState([]);
   const [categoryBanners, setCategoryBanners] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [visit, setVisit] = useState(null);
+  const [recent, setRecent] = useState([]);
+
+  useEffect(() => {
+    setVisit(recordVisit());
+    setRecent(getRecentlyViewed());
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -72,6 +90,17 @@ const CustomerHome = () => {
     return pool.slice(0, 8);
   }, [products]);
 
+  const topRated = useMemo(() => {
+    return [...products]
+      .filter((p) => (p.averageRating || 0) > 0 || (p.totalReviews || 0) > 0)
+      .sort(
+        (a, b) =>
+          (b.averageRating || 0) - (a.averageRating || 0) ||
+          (b.totalReviews || 0) - (a.totalReviews || 0)
+      )
+      .slice(0, 8);
+  }, [products]);
+
   const byCategory = useMemo(() => {
     const map = new Map();
     for (const product of products) {
@@ -87,13 +116,50 @@ const CustomerHome = () => {
     return [...map.values()];
   }, [products]);
 
+  const firstName = user?.firstName;
+
   return (
     <>
       <HomeHeroSlider slides={sliders} />
 
+      {visit?.isReturning ? <WelcomeBackBanner visit={visit} /> : null}
+
+      <div className="cx-promo-rail">
+        <Link className="cx-promo-card cx-promo-a" to="/customer/products">
+          <span>Marketplace</span>
+          <strong>{firstName ? `Hi ${firstName}, shop fresh picks` : "Discover new arrivals"}</strong>
+          <p>{products.length ? `${products.length}+ live products` : "Browse the catalog"}</p>
+        </Link>
+        <Link
+          className="cx-promo-card cx-promo-b"
+          to={isCustomer ? "/customer/account/coupons" : "/login"}
+        >
+          <span>Save more</span>
+          <strong>Coupons at checkout</strong>
+          <p>Apply store codes and watch totals drop</p>
+        </Link>
+        <Link
+          className="cx-promo-card cx-promo-c"
+          to={isCustomer ? "/customer/account/wishlist" : "/customer/products"}
+        >
+          <span>Come back ready</span>
+          <strong>
+            {wishlistCount ? `${wishlistCount} saved item${wishlistCount === 1 ? "" : "s"}` : "Build your wishlist"}
+          </strong>
+          <p>Heart products now — shop them next visit</p>
+        </Link>
+      </div>
+
+      <TrustPerkStrip />
+
+      <RecentlyViewedRail items={recent} />
+
       <section className="shop-section shop-category-grid-section">
         <div className="shop-section-head">
-          <h2>Shop by Category</h2>
+          <div>
+            <h2>Shop by Category</h2>
+            <p className="cx-section-sub">Jump straight to what you love</p>
+          </div>
           <Link to="/customer/products">VIEW ALL</Link>
         </div>
         <div className="shop-category-grid">
@@ -140,7 +206,10 @@ const CustomerHome = () => {
       {offers.length ? (
         <section className="shop-section">
           <div className="shop-section-head">
-            <h2>Offers for You</h2>
+            <div>
+              <h2>Offers for You</h2>
+              <p className="cx-section-sub">Hand-picked campaigns from sellers</p>
+            </div>
           </div>
           <div className="shop-offer-rail">
             {offers.map((offer) => (
@@ -171,7 +240,10 @@ const CustomerHome = () => {
       {isCustomer ? (
         <section className="shop-section">
           <div className="shop-section-head">
-            <h2>Top Stores</h2>
+            <div>
+              <h2>Top Stores</h2>
+              <p className="cx-section-sub">Favorite vendors worth revisiting</p>
+            </div>
             <Link to="/customer/stores">VIEW ALL</Link>
           </div>
           <div className="shop-store-strip">
@@ -196,8 +268,14 @@ const CustomerHome = () => {
 
       <section className="shop-section">
         <div className="shop-section-head">
-          <h2>Deals of the Day</h2>
-          <Link to="/customer/products">VIEW ALL</Link>
+          <div>
+            <h2>Deals of the Day</h2>
+            <p className="cx-section-sub">Limited window — grab them before midnight</p>
+          </div>
+          <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
+            <DealCountdown />
+            <Link to="/customer/products">VIEW ALL</Link>
+          </div>
         </div>
         {loading ? (
           <p className="shop-muted" style={{ padding: 16 }}>
@@ -206,7 +284,7 @@ const CustomerHome = () => {
         ) : deals.length ? (
           <div className="shop-product-rail">
             {deals.map((product) => (
-              <ProductCard key={product._id} product={product} />
+              <ProductCard key={product._id} product={product} highlightDeal />
             ))}
           </div>
         ) : (
@@ -216,6 +294,23 @@ const CustomerHome = () => {
           </div>
         )}
       </section>
+
+      {topRated.length ? (
+        <section className="shop-section">
+          <div className="shop-section-head">
+            <div>
+              <h2>Loved by shoppers</h2>
+              <p className="cx-section-sub">Top-rated picks people come back for</p>
+            </div>
+            <Link to="/customer/products">VIEW ALL</Link>
+          </div>
+          <div className="shop-product-rail">
+            {topRated.map((product) => (
+              <ProductCard key={product._id} product={product} />
+            ))}
+          </div>
+        </section>
+      ) : null}
 
       {byCategory.map(({ category, items }) => (
         <section className="shop-section" key={category._id}>

@@ -11,6 +11,7 @@ import { getProductRating, getVariantPricing } from "../../utils/productDisplay"
 import { findMatchingVariant } from "../../utils/productTypeTemplates";
 import { sanitizeProductHtml } from "../../utils/sanitizeHtml";
 import { notify } from "../../utils/notify";
+import { pushRecentlyViewed } from "../../utils/recentlyViewed";
 
 const TABS = [
   { id: "about", label: "Highlights" },
@@ -53,6 +54,7 @@ const CustomerProductDetail = () => {
         if (!active) return;
         const data = res.data?.data || res.data?.product || res.data;
         setProduct(data);
+        pushRecentlyViewed(data);
         setActiveImage(0);
 
         const initial = {};

@@ -48,6 +48,7 @@ const VendorOverview = lazy(() => import("./pages/vendor/VendorOverview"));
 const VendorStore = lazy(() => import("./pages/vendor/VendorStore"));
 const VendorProducts = lazy(() => import("./pages/vendor/VendorProducts"));
 const VendorOrders = lazy(() => import("./pages/vendor/VendorOrders"));
+const VendorSupport = lazy(() => import("./pages/vendor/VendorSupport"));
 const VendorInventory = lazy(() => import("./pages/vendor/VendorInventory"));
 const VendorProductTable = lazy(() => import("./pages/vendor/VendorProductTable"));
 const VendorSettings = lazy(() => import("./pages/vendor/VendorSettings"));
@@ -85,9 +86,7 @@ const AccountNotifications = lazy(() =>
   import("./pages/customer/account/AccountNotifications")
 );
 const AccountCoupons = lazy(() => import("./pages/customer/account/AccountCoupons"));
-const AccountPlaceholder = lazy(() =>
-  import("./pages/customer/account/AccountPlaceholder")
-);
+const AccountReviews = lazy(() => import("./pages/customer/account/AccountReviews"));
 
 /** Named footer pages — lazy whole module, pick export. */
 function lazyFooter(exportName) {
@@ -247,6 +246,7 @@ const App = () => {
             <Route path="products" element={<VendorProducts />} />
             <Route path="product-table" element={<VendorProductTable />} />
             <Route path="orders" element={<VendorOrders />} />
+            <Route path="support" element={<VendorSupport />} />
             <Route path="payments" element={<VendorPayments />} />
             <Route path="inventory" element={<VendorInventory />} />
             <Route path="alerts" element={<StockAlerts scope="vendor" />} />
@@ -305,79 +305,10 @@ const App = () => {
                 <Route index element={<Navigate to="profile" replace />} />
                 <Route path="profile" element={<AccountProfile />} />
                 <Route path="addresses" element={<AccountAddresses />} />
-                <Route
-                  path="pan"
-                  element={
-                    <AccountPlaceholder
-                      title="PAN Card Information"
-                      description="Add your PAN details for invoice and tax purposes."
-                      icon="fa-solid fa-id-card"
-                    />
-                  }
-                />
-                <Route
-                  path="gift-cards"
-                  element={
-                    <AccountPlaceholder
-                      title="Gift Cards"
-                      description="Buy or redeem MultiCommerce gift cards here."
-                      icon="fa-solid fa-gift"
-                    />
-                  }
-                />
-                <Route
-                  path="saved-upi"
-                  element={
-                    <AccountPlaceholder
-                      title="Saved UPI"
-                      description="Your saved UPI IDs will appear here for faster checkout."
-                      icon="fa-solid fa-building-columns"
-                    />
-                  }
-                />
-                <Route
-                  path="saved-cards"
-                  element={
-                    <AccountPlaceholder
-                      title="Saved Cards"
-                      description="Manage debit and credit cards saved for payment."
-                      icon="fa-solid fa-credit-card"
-                    />
-                  }
-                />
                 <Route path="coupons" element={<AccountCoupons />} />
-                <Route
-                  path="reviews"
-                  element={
-                    <AccountPlaceholder
-                      title="My Reviews & Ratings"
-                      description="Products you review will be listed here."
-                      icon="fa-solid fa-star"
-                    />
-                  }
-                />
+                <Route path="reviews" element={<AccountReviews />} />
                 <Route path="notifications" element={<AccountNotifications />} />
                 <Route path="wishlist" element={<AccountWishlist />} />
-                <Route
-                  path="plus"
-                  element={
-                    <AccountPlaceholder
-                      title="MultiCommerce Plus Zone"
-                      description="Exclusive deals and early access for Plus members."
-                      icon="fa-solid fa-crown"
-                    />
-                  }
-                />
-                <Route
-                  path="rewards"
-                  element={
-                    <AccountPlaceholder
-                      title="Rewards"
-                      description="Earn coins on orders and redeem them on checkout."
-                      icon="fa-solid fa-coins"
-                    />
-                  }
-                />
               </Route>
             </Route>
           </Route>

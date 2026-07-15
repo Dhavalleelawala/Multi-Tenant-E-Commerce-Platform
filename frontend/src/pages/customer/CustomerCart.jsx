@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
 import { clearCart, removeFromCart, updateQuantity } from "../../features/cart/cartSlice";
-import { addressApi, orderApi } from "../../api/services";
+import { addressApi, couponApi, orderApi, storeApi } from "../../api/services";
 import { completeRazorpayPayment } from "../../utils/completeRazorpayPayment";
 import { notify } from "../../utils/notify";
 
@@ -64,6 +64,10 @@ const CustomerCart = () => {
   const [showAddressForm, setShowAddressForm] = useState(false);
   const [addressForm, setAddressForm] = useState(emptyAddressForm);
   const [savingAddress, setSavingAddress] = useState(false);
+  const [couponInput, setCouponInput] = useState("");
+  const [appliedCoupon, setAppliedCoupon] = useState(null);
+  const [applyingCoupon, setApplyingCoupon] = useState(false);
+  const [storeShipping, setStoreShipping] = useState(null);
 
   async function loadAddresses() {
     if (!user?.id) return;
@@ -94,7 +98,7 @@ const CustomerCart = () => {
     [items]
   );
 
-  const total = useMemo(
+  const subtotal = useMemo(
     () => items.reduce((sum, item) => sum + item.price * item.quantity, 0),
     [items]
   );
@@ -103,6 +107,43 @@ const CustomerCart = () => {
     () => [...new Set(items.map((item) => String(item.storeId)).filter(Boolean))],
     [items]
   );
+
+  const storeKey = storeIds.join(",");
+
+  useEffect(() => {
+    setAppliedCoupon(null);
+    setCouponInput("");
+  }, [storeKey]);
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      if (storeIds.length !== 1) {
+        setStoreShipping(null);
+        return;
+      }
+      try {
+        const res = await storeApi.getById(storeIds[0]);
+        if (!cancelled) setStoreShipping(res.data?.data || res.data || null);
+      } catch {
+        if (!cancelled) setStoreShipping(null);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [storeKey]);
+
+  const shippingFeePreview = useMemo(() => {
+    if (!storeShipping) return 0;
+    const fee = Number(storeShipping.shippingFee) || 0;
+    const threshold = storeShipping.freeShippingAbove;
+    if (threshold != null && subtotal >= Number(threshold)) return 0;
+    return fee;
+  }, [storeShipping, subtotal]);
+
+  const discountPreview = appliedCoupon?.discount || 0;
+  const total = Math.max(0, subtotal - discountPreview + shippingFeePreview);
 
   const multiStore = storeIds.length > 1;
   const selectedAddress = addresses.find((a) => a._id === selectedAddressId);
@@ -151,6 +192,38 @@ const CustomerCart = () => {
     }
   }
 
+  async function applyCoupon() {
+    if (!storeIds[0]) {
+      notify.warning("Add items from one store before applying a coupon.");
+      return;
+    }
+    const code = couponInput.trim().toUpperCase();
+    if (!code) {
+      notify.warning("Enter a coupon code.");
+      return;
+    }
+    setApplyingCoupon(true);
+    try {
+      const res = await couponApi.validate({
+        code,
+        storeId: storeIds[0],
+        subtotal,
+      });
+      setAppliedCoupon(res.data?.data || null);
+      notify.success("Coupon applied.");
+    } catch (err) {
+      setAppliedCoupon(null);
+      notify.fromError(err, "Coupon not valid.");
+    } finally {
+      setApplyingCoupon(false);
+    }
+  }
+
+  function clearCoupon() {
+    setAppliedCoupon(null);
+    setCouponInput("");
+  }
+
   async function checkout() {
     if (!items.length) {
       notify.warning("Your cart is empty.");
@@ -179,6 +252,7 @@ const CustomerCart = () => {
           options: item.options || undefined,
         })),
         paymentMethod,
+        couponCode: appliedCoupon?.code || undefined,
       });
 
       const order = response.data?.data;
@@ -571,11 +645,55 @@ const CustomerCart = () => {
             <span>
               Price ({itemCount} item{itemCount === 1 ? "" : "s"})
             </span>
-            <span>₹{total.toLocaleString("en-IN")}</span>
+            <span>₹{subtotal.toLocaleString("en-IN")}</span>
           </div>
+          <div className="cart-summary-row" style={{ flexDirection: "column", alignItems: "stretch", gap: 8 }}>
+            <span>Coupon</span>
+            <div style={{ display: "flex", gap: 8 }}>
+              <input
+                type="text"
+                placeholder="Enter code"
+                value={couponInput}
+                onChange={(e) => setCouponInput(e.target.value.toUpperCase())}
+                disabled={!!appliedCoupon || multiStore}
+                style={{ flex: 1, minWidth: 0 }}
+              />
+              {appliedCoupon ? (
+                <button type="button" className="shop-btn shop-btn-outline" onClick={clearCoupon}>
+                  Remove
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  className="shop-btn shop-btn-outline"
+                  onClick={applyCoupon}
+                  disabled={applyingCoupon || multiStore || !couponInput.trim()}
+                >
+                  {applyingCoupon ? "…" : "Apply"}
+                </button>
+              )}
+            </div>
+            {appliedCoupon ? (
+              <small className="cart-summary-free">
+                {appliedCoupon.code} −₹{Number(appliedCoupon.discount).toLocaleString("en-IN")}
+              </small>
+            ) : null}
+          </div>
+          {discountPreview > 0 ? (
+            <div className="cart-summary-row">
+              <span>Discount</span>
+              <span className="cart-summary-free">
+                −₹{discountPreview.toLocaleString("en-IN")}
+              </span>
+            </div>
+          ) : null}
           <div className="cart-summary-row">
             <span>Delivery</span>
-            <span className="cart-summary-free">FREE</span>
+            <span className={shippingFeePreview === 0 ? "cart-summary-free" : undefined}>
+              {shippingFeePreview === 0
+                ? "FREE"
+                : `₹${shippingFeePreview.toLocaleString("en-IN")}`}
+            </span>
           </div>
           <div className="cart-summary-row">
             <span>Payment</span>
@@ -612,7 +730,10 @@ const CustomerCart = () => {
               <i className="fa-solid fa-shield-halved" aria-hidden="true" /> Secure payment
             </li>
             <li>
-              <i className="fa-solid fa-truck" aria-hidden="true" /> Free delivery on this order
+              <i className="fa-solid fa-truck" aria-hidden="true" />{" "}
+              {shippingFeePreview === 0
+                ? "Free delivery on this order"
+                : `Delivery ₹${shippingFeePreview.toLocaleString("en-IN")} (from store settings)`}
             </li>
           </ul>
         </aside>

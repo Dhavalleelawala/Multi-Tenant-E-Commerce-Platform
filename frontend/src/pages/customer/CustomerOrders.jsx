@@ -148,10 +148,16 @@ const CustomerOrders = () => {
   }
 
   async function returnOrder(orderId) {
-    if (!window.confirm("Request a return for this order?")) return;
+    if (
+      !window.confirm(
+        "Request a return? Any refund is handled by the store offline (not automatic)."
+      )
+    ) {
+      return;
+    }
     try {
       await orderApi.returnOrder(orderId);
-      notify.success("Return requested.");
+      notify.success("Return requested — store will handle refund offline.");
       await load();
     } catch (err) {
       notify.fromError(err, "Return failed");
@@ -191,12 +197,21 @@ const CustomerOrders = () => {
       <header className="co-header">
         <div>
           <h1>Your Orders</h1>
-          <p>Track packages, find products by name or order ID, and manage returns.</p>
+          <p>Track packages, manage returns, or tap Help for MultiAssist order support.</p>
         </div>
         <div className="co-header-actions">
           <Link className="shop-btn shop-btn-outline" to="/customer/account/addresses">
             Addresses
           </Link>
+          <button
+            type="button"
+            className="shop-btn shop-btn-outline"
+            onClick={() => {
+              document.querySelector(".mc-chat-fab")?.click();
+            }}
+          >
+            <i className="fa-solid fa-comments" aria-hidden="true" /> Ask MultiAssist
+          </button>
           <Link className="shop-btn shop-btn-primary" to="/customer/products">
             Continue shopping
           </Link>
