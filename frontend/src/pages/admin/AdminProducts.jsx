@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { productApi, categoryApi } from "../../api/services";
+import { productApi, categoryApi, unwrapList } from "../../api/services";
 import Pagination from "../../components/Pagination";
 import usePagination from "../../hooks/usePagination";
 import "../../layouts/PanelLayout.css";
@@ -16,14 +16,14 @@ const AdminProducts = () => {
   async function load() {
     setLoading(true);
     try {
-      const params = {};
+      const params = { page: 1, limit: 48 };
       if (status !== "all") params.status = status;
       if (category !== "all") params.category = category;
       const [productsRes, categoriesRes] = await Promise.all([
         productApi.list(params),
         categoryApi.list(),
       ]);
-      setProducts(productsRes.data || []);
+      setProducts(unwrapList(productsRes.data).data);
       setCategories(categoriesRes.data?.data || []);
     } catch (err) {
       notify.fromError(err, "Failed to load products.");

@@ -153,6 +153,13 @@ const productSchema = new mongoose.Schema(
 productSchema.index({ store: 1, status: 1 });
 productSchema.index({ vendor: 1 });
 productSchema.index({ category: 1 });
-productSchema.index({ name: "text", description: "text", brand: "text" });
+productSchema.index({ status: 1, category: 1, createdAt: -1 });
+productSchema.index({ status: 1, isFeatured: 1, createdAt: -1 });
+productSchema.index({
+  name: "text",
+  brand: "text",
+  shortDescription: "text",
+  tags: "text",
+});
 
 export default mongoose.model("Product", productSchema);

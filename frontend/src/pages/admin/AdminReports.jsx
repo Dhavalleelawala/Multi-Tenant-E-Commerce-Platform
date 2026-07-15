@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import apiInstance from "../../api/apiInstaince";
-import { orderApi, productApi, storeApi, userApi } from "../../api/services";
+import { orderApi, productApi, storeApi, userApi, unwrapList } from "../../api/services";
 import "../../layouts/PanelLayout.css";
 import { notify } from "../../utils/notify";
 
@@ -15,7 +15,7 @@ const AdminReports = () => {
   const [stats, setStats] = useState(null);
   const [dailyReport, setDailyReport] = useState([]);
   const [summary, setSummary] = useState({ vendors: 0, customers: 0, lowStock: 0 });
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     let active = true;
@@ -25,14 +25,14 @@ const AdminReports = () => {
         const [dashRes, usersRes, productsRes, storesRes, ordersRes] = await Promise.all([
           apiInstance.get("/dashboard/stats"),
           userApi.list({}),
-          productApi.list({}),
+          productApi.list({ page: 1, limit: 48 }),
           storeApi.list(),
           orderApi.listAll(),
         ]);
         if (!active) return;
 
         const users = usersRes.data?.data || [];
-        const products = productsRes.data || [];
+        const products = unwrapList(productsRes.data).data;
         setStats(dashRes.data.stats);
         setDailyReport(dashRes.data.dailyReport || []);
         setSummary({
@@ -56,7 +56,7 @@ const AdminReports = () => {
     };
   }, []);
 
-  if (loading) return <p className="muted">Loading reports...</p>;
+  if (loading) return <p className="muted">Loading reports...</p>;
 
   return (
     <div className="stack-gap">

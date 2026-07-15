@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
-import { productApi, storeApi } from "../../api/services";
+import { productApi, storeApi, unwrapList } from "../../api/services";
 import ProductCard from "../../components/shop/ProductCard";
 import usePagination from "../../hooks/usePagination";
 import Pagination from "../../components/Pagination";
@@ -18,11 +18,11 @@ const CustomerStoreDetail = () => {
       try {
         const [storeRes, productsRes] = await Promise.all([
           storeApi.getById(id),
-          productApi.list({ store: id, status: "active" }),
+          productApi.list({ store: id, status: "active", page: 1, limit: 48 }),
         ]);
         if (!active) return;
         setStore(storeRes.data.data || storeRes.data);
-        setProducts(productsRes.data || []);
+        setProducts(unwrapList(productsRes.data).data);
       } catch (err) {
         console.error(err);
       } finally {

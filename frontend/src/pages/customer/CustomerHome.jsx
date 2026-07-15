@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { useSelector } from "react-redux";
-import { bannerApi, categoryApi, productApi, storeApi } from "../../api/services";
+import { bannerApi, categoryApi, productApi, storeApi, unwrapList } from "../../api/services";
 import HomeHeroSlider from "../../components/shop/HomeHeroSlider";
 import ProductCard from "../../components/shop/ProductCard";
 import {
@@ -40,13 +40,13 @@ const CustomerHome = () => {
     async function load() {
       try {
         const [productsRes, categoriesRes, bannersRes] = await Promise.all([
-          productApi.list({ status: "active" }),
+          productApi.list({ status: "active", page: 1, limit: 24, sort: "newest" }),
           categoryApi.list(),
           bannerApi.list(),
         ]);
         if (!active) return;
 
-        setProducts(productsRes.data || []);
+        setProducts(unwrapList(productsRes.data).data);
         const cats = Array.isArray(categoriesRes.data)
           ? categoriesRes.data
           : categoriesRes.data?.data || [];

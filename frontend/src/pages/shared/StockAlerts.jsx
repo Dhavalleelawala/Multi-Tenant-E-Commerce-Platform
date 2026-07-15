@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { productApi } from "../../api/services";
+import { productApi, unwrapList } from "../../api/services";
 import Pagination from "../../components/Pagination";
 import usePagination from "../../hooks/usePagination";
 import "../../layouts/PanelLayout.css";
@@ -20,9 +20,7 @@ const StockAlerts = ({ scope = "admin" }) => {
             ? await productApi.vendorList()
             : await productApi.list({});
         if (!active) return;
-        const list = Array.isArray(response.data)
-          ? response.data
-          : response.data?.data || [];
+        const list = unwrapList(response.data).data;
         setProducts(list);
       } catch (err) {
         if (!active) return;

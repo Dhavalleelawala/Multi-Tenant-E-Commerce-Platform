@@ -27,11 +27,13 @@ export async function connectDB() {
   if (!cache.promise) {
     mongoose.set("bufferCommands", false);
 
+    const maxPoolSize = Number(envConfig.MONGO_MAX_POOL) || (process.env.VERCEL ? 5 : 20);
+
     cache.promise = mongoose
       .connect(uri, {
-        // Faster fail on cold serverless; keep pool small on Vercel free
+        // Faster fail on cold serverless; larger pool under Docker
         serverSelectionTimeoutMS: 8000,
-        maxPoolSize: process.env.VERCEL ? 5 : 10,
+        maxPoolSize,
         minPoolSize: 0,
       })
       .then((m) => {

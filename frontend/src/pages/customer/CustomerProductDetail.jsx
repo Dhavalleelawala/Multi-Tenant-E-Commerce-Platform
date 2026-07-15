@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
-import { productApi } from "../../api/services";
+import { productApi, unwrapList } from "../../api/services";
 import ProductCard from "../../components/shop/ProductCard";
 import ProductReviews from "../../components/shop/ProductReviews";
 import { addToCart } from "../../features/cart/cartSlice";
@@ -76,9 +76,14 @@ const CustomerProductDetail = () => {
 
         const categoryId = data?.category?._id || data?.category;
         const storeIdVal = data?.store?._id || data?.store;
-        const listRes = await productApi.list({ status: "active" });
+        const listRes = await productApi.list({
+          status: "active",
+          category: data?.category?.slug || categoryId || undefined,
+          page: 1,
+          limit: 12,
+        });
         if (!active) return;
-        const all = Array.isArray(listRes.data) ? listRes.data : listRes.data?.data || [];
+        const all = unwrapList(listRes.data).data;
 
         const others = all.filter((p) => String(p._id) !== String(data._id));
         const sameCategory = others.filter((p) => {

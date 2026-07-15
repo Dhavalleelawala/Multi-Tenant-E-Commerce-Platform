@@ -12,6 +12,10 @@ const envConfig = {
     JWT_REFRESH_EXPIRES: process.env.JWT_REFRESH_EXPIRES || "30d",
     CLIENT_URL :process.env.CLIENT_URL,
     ADMIN_SETUP_SECRET: process.env.ADMIN_SETUP_SECRET,
+    /** Optional Redis (Docker / Upstash). Empty = cache skipped. */
+    REDIS_URL: process.env.REDIS_URL || "",
+    /** Mongo pool — higher under Docker; low on Vercel serverless. */
+    MONGO_MAX_POOL: Number(process.env.MONGO_MAX_POOL) || (process.env.VERCEL ? 5 : 20),
 }
 
 export default envConfig;

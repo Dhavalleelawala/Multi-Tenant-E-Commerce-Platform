@@ -24,8 +24,24 @@ import {
   templateBuffer,
   validateProductType,
 } from "../utils/bulkProductImport.js";
+import {
+  cacheGet,
+  cacheSet,
+  invalidateCatalogCache,
+} from "../configs/redis.js";
+import {
+  LIST_SELECT,
+  listCacheKey,
+  parsePageLimit,
+  productCacheKey,
+  searchCacheKey,
+  toListProduct,
+} from "../utils/catalogQuery.js";
 
 const BULK_MAX_ROWS = 200;
+const LIST_TTL = 60;
+const SEARCH_TTL = 45;
+const PRODUCT_TTL = 30;
 
 async function resolveCategory(categorySlug) {
   const value = String(categorySlug || "").trim();
@@ -158,6 +174,8 @@ export const createProduct = async (req, res) => {
       slug,
     });
 
+    await invalidateCatalogCache(product._id);
+
     res.status(201).json({
       success: true,
       product,
@@ -185,11 +203,27 @@ export const getVendorProducts = async (req, res) => {
 };
 
 export const getProduct = async (req, res) => {
-  const product = await Product.findById(req.params.id)
-    .populate("category")
-    .populate("store");
+  try {
+    const id = req.params.id;
+    const key = productCacheKey(id);
+    const cached = await cacheGet(key);
+    if (cached) {
+      return res.status(200).json(cached);
+    }
 
-  res.status(200).json(product);
+    const product = await Product.findById(id)
+      .populate("category")
+      .populate("store");
+
+    if (!product) {
+      return res.status(404).json({ message: "Product not found" });
+    }
+
+    await cacheSet(key, product, PRODUCT_TTL);
+    res.status(200).json(product);
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
 };
 
 export const updateProduct = async (req, res) => {
@@ -281,6 +315,7 @@ export const updateProduct = async (req, res) => {
     await product.save();
     await product.populate("category");
     await product.populate("store");
+    await invalidateCatalogCache(product._id);
 
     res.status(200).json({ success: true, product });
   } catch (error) {
@@ -320,6 +355,7 @@ export const deleteProduct = async (req, res) => {
 
     // Delete product from database
     await Product.findByIdAndDelete(req.params.id);
+    await invalidateCatalogCache(req.params.id);
 
     res.status(200).json({
       success: true,
@@ -358,6 +394,8 @@ export const bulkMarkProducts = async (req, res) => {
       { _id: { $in: ids }, ...vendorProductFilter(req) },
       { $set: { status } }
     );
+
+    await invalidateCatalogCache();
 
     return res.status(200).json({
       success: true,
@@ -411,6 +449,8 @@ export const bulkDeleteProducts = async (req, res) => {
       _id: { $in: products.map((p) => p._id) },
     });
 
+    await invalidateCatalogCache();
+
     return res.status(200).json({
       success: true,
       message: `Deleted ${result.deletedCount} product(s).`,
@@ -426,6 +466,7 @@ export const bulkDeleteProducts = async (req, res) => {
 
 export const getAllProducts = async (req, res) => {
   try {
+    const { page, limit, skip } = parsePageLimit(req.query);
     const query = {};
 
     if (req.query.store) {
@@ -436,6 +477,7 @@ export const getAllProducts = async (req, res) => {
       query.status = req.query.status;
     }
 
+    let categoryKey = req.query.category || "";
     if (req.query.category) {
       const categoryParam = req.query.category;
       if (/^[0-9a-fA-F]{24}$/.test(categoryParam)) {
@@ -444,18 +486,66 @@ export const getAllProducts = async (req, res) => {
         const categoryDoc = await Category.findOne({ slug: categoryParam });
         if (categoryDoc) {
           query.category = categoryDoc._id;
+          categoryKey = categoryDoc.slug || categoryParam;
         } else {
-          return res.status(200).json([]);
+          return res.status(200).json({
+            data: [],
+            page,
+            limit,
+            total: 0,
+            totalPages: 0,
+          });
         }
       }
     }
 
-    const products = await Product.find(query)
-      .populate("category")
-      .populate("store")
-      .sort({ createdAt: -1 });
+    const sortKey = String(req.query.sort || "newest");
+    const cacheKey = listCacheKey({
+      status: query.status || "",
+      category: categoryKey,
+      store: query.store || "",
+      page,
+      limit,
+      sort: sortKey,
+    });
 
-    res.status(200).json(products);
+    const cached = await cacheGet(cacheKey);
+    if (cached) {
+      res.setHeader("X-Cache", "HIT");
+      return res.status(200).json(cached);
+    }
+
+    let sort = { createdAt: -1 };
+    if (sortKey === "price-asc") sort = { discountPrice: 1, price: 1 };
+    else if (sortKey === "price-desc") sort = { discountPrice: -1, price: -1 };
+    else if (sortKey === "rating") sort = { averageRating: -1, totalReviews: -1 };
+
+    const [total, products] = await Promise.all([
+      Product.countDocuments(query),
+      Product.find(query)
+        .select(LIST_SELECT)
+        .populate("category", "name slug")
+        .populate(
+          "store",
+          "storeName shippingFee freeShippingAbove estimatedDeliveryDays"
+        )
+        .sort(sort)
+        .skip(skip)
+        .limit(limit)
+        .lean(),
+    ]);
+
+    const payload = {
+      data: products.map(toListProduct),
+      page,
+      limit,
+      total,
+      totalPages: total ? Math.ceil(total / limit) : 0,
+    };
+
+    await cacheSet(cacheKey, payload, LIST_TTL);
+    res.setHeader("X-Cache", "MISS");
+    res.status(200).json(payload);
   } catch (error) {
     res.status(500).json({
       message: error.message,
@@ -464,18 +554,111 @@ export const getAllProducts = async (req, res) => {
 };
 
 export const searchProducts = async (req, res) => {
-  const keyword = req.query.keyword;
+  try {
+    const keyword = String(req.query.keyword || "").trim();
+    const { page, limit, skip } = parsePageLimit(req.query);
 
-  const products = await Product.find({
-    name: {
-      $regex: keyword,
-      $options: "i",
-    },
-  })
-    .populate("category")
-    .populate("store");
+    if (!keyword) {
+      return res.status(200).json({
+        data: [],
+        page,
+        limit,
+        total: 0,
+        totalPages: 0,
+      });
+    }
 
-  res.status(200).json(products);
+    let categoryKey = "";
+    const filter = { status: "active" };
+    if (req.query.category) {
+      const categoryParam = req.query.category;
+      categoryKey = categoryParam;
+      if (/^[0-9a-fA-F]{24}$/.test(categoryParam)) {
+        filter.category = categoryParam;
+      } else {
+        const categoryDoc = await Category.findOne({ slug: categoryParam });
+        if (categoryDoc) {
+          filter.category = categoryDoc._id;
+          categoryKey = categoryDoc.slug || categoryParam;
+        } else {
+          return res.status(200).json({
+            data: [],
+            page,
+            limit,
+            total: 0,
+            totalPages: 0,
+          });
+        }
+      }
+    }
+
+    const cacheKey = searchCacheKey({
+      keyword,
+      category: categoryKey,
+      page,
+      limit,
+    });
+    const cached = await cacheGet(cacheKey);
+    if (cached) {
+      res.setHeader("X-Cache", "HIT");
+      return res.status(200).json(cached);
+    }
+
+    const textQuery = { ...filter, $text: { $search: keyword } };
+    const regex = {
+      ...filter,
+      $or: [
+        { name: { $regex: keyword, $options: "i" } },
+        { brand: { $regex: keyword, $options: "i" } },
+        { shortDescription: { $regex: keyword, $options: "i" } },
+        { tags: { $regex: keyword, $options: "i" } },
+      ],
+    };
+
+    let total = 0;
+    let products = [];
+    try {
+      total = await Product.countDocuments(textQuery);
+      products = await Product.find(textQuery, { score: { $meta: "textScore" } })
+        .select(LIST_SELECT)
+        .populate("category", "name slug")
+        .populate(
+          "store",
+          "storeName shippingFee freeShippingAbove estimatedDeliveryDays"
+        )
+        .sort({ score: { $meta: "textScore" } })
+        .skip(skip)
+        .limit(limit)
+        .lean();
+    } catch {
+      total = await Product.countDocuments(regex);
+      products = await Product.find(regex)
+        .select(LIST_SELECT)
+        .populate("category", "name slug")
+        .populate(
+          "store",
+          "storeName shippingFee freeShippingAbove estimatedDeliveryDays"
+        )
+        .sort({ createdAt: -1 })
+        .skip(skip)
+        .limit(limit)
+        .lean();
+    }
+
+    const payload = {
+      data: products.map(toListProduct),
+      page,
+      limit,
+      total,
+      totalPages: total ? Math.ceil(total / limit) : 0,
+    };
+
+    await cacheSet(cacheKey, payload, SEARCH_TTL);
+    res.setHeader("X-Cache", "MISS");
+    res.status(200).json(payload);
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
 };
 
 export const filterProducts = async (req, res) => {
@@ -651,6 +834,10 @@ export const bulkImportProducts = async (req, res) => {
           message: err.message || "Failed to import row",
         });
       }
+    }
+
+    if (created.length) {
+      await invalidateCatalogCache();
     }
 
     res.status(created.length ? 201 : 400).json({

@@ -16,6 +16,7 @@ import {
 } from "../controllers/productController.js";
 import upload from "../middlewares/uploadMiddleware.js";
 import uploadSpreadsheet from "../middlewares/uploadSpreadsheet.js";
+import { catalogBrowseLimiter } from "../middlewares/catalogRateLimit.js";
 
 const router = express.Router();
 
@@ -58,10 +59,10 @@ router.post(
   bulkDeleteProducts
 );
 
-router.get("/", getAllProducts);
-router.get("/search", searchProducts);
-router.get("/filter", filterProducts);
-router.get("/:id", getProduct);
+router.get("/", catalogBrowseLimiter, getAllProducts);
+router.get("/search", catalogBrowseLimiter, searchProducts);
+router.get("/filter", catalogBrowseLimiter, filterProducts);
+router.get("/:id", catalogBrowseLimiter, getProduct);
 
 router.put(
   "/:id",

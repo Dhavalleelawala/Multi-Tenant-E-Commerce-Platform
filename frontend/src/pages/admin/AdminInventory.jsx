@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { productApi } from "../../api/services";
+import { productApi, unwrapList } from "../../api/services";
 import Pagination from "../../components/Pagination";
 import usePagination from "../../hooks/usePagination";
 import "../../layouts/PanelLayout.css";
@@ -8,13 +8,13 @@ import { notify } from "../../utils/notify";
 const AdminInventory = () => {
   const [products, setProducts] = useState([]);
   const [filter, setFilter] = useState("all");
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(true);
 
   async function load() {
     setLoading(true);
     try {
-      const response = await productApi.list({});
-      setProducts(response.data || []);
+      const response = await productApi.list({ page: 1, limit: 48 });
+      setProducts(unwrapList(response.data).data);
     } catch (err) {
       notify.fromError(err, "Failed to load inventory.");
     } finally {
@@ -74,7 +74,7 @@ const AdminInventory = () => {
         <button type="button" className="panel-btn secondary" onClick={load}>
           Refresh
         </button>
-      </div>
+      </div>
       {loading ? <p className="muted">Loading inventory...</p> : null}
 
       <div className="table-card">

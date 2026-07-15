@@ -1,27 +1,27 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { categoryApi, productApi } from "../../api/services";
+import { categoryApi, productApi, unwrapList } from "../../api/services";
 import ProductCard from "../../components/shop/ProductCard";
 import { RecentlyViewedRail } from "../../components/shop/EngagementBlocks";
-import usePagination from "../../hooks/usePagination";
 import Pagination from "../../components/Pagination";
 import { getRecentlyViewed } from "../../utils/recentlyViewed";
-import { getProductPricing } from "../../utils/productDisplay";
 
-function sellPrice(p) {
-  return getProductPricing(p).price;
-}
+const PAGE_SIZE = 12;
 
 const CustomerProducts = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const initialQ = searchParams.get("q") || "";
   const categorySlug = searchParams.get("category") || "";
+  const pageParam = Math.max(1, parseInt(searchParams.get("page") || "1", 10) || 1);
   const [keyword, setKeyword] = useState(initialQ);
   const [products, setProducts] = useState([]);
   const [categoryName, setCategoryName] = useState("");
-  const [sort, setSort] = useState("relevance");
+  const [sort, setSort] = useState(searchParams.get("sort") || "relevance");
   const [loading, setLoading] = useState(true);
   const [recent, setRecent] = useState([]);
+  const [totalItems, setTotalItems] = useState(0);
+  const [totalPages, setTotalPages] = useState(1);
+  const [page, setPage] = useState(pageParam);
 
   useEffect(() => {
     setRecent(getRecentlyViewed());
@@ -34,7 +34,11 @@ const CustomerProducts = () => {
       setLoading(true);
       const q = searchParams.get("q") || "";
       const category = searchParams.get("category") || "";
+      const nextPage = Math.max(1, parseInt(searchParams.get("page") || "1", 10) || 1);
+      const nextSort = searchParams.get("sort") || "relevance";
       setKeyword(q);
+      setPage(nextPage);
+      setSort(nextSort);
 
       try {
         if (category) {
@@ -44,28 +48,38 @@ const CustomerProducts = () => {
           setCategoryName("");
         }
 
-        let list = [];
+        let meta;
         if (q.trim()) {
-          const response = await productApi.search(q.trim());
-          list = response.data || [];
-          if (category) {
-            list = list.filter(
-              (p) =>
-                p.category?.slug === category ||
-                String(p.category?._id || p.category) === category
-            );
-          }
+          const response = await productApi.search(q.trim(), {
+            page: nextPage,
+            limit: PAGE_SIZE,
+            category: category || undefined,
+          });
+          meta = unwrapList(response.data);
         } else {
-          const params = { status: "active" };
+          const params = {
+            status: "active",
+            page: nextPage,
+            limit: PAGE_SIZE,
+            sort: nextSort === "relevance" ? "newest" : nextSort,
+          };
           if (category) params.category = category;
           const response = await productApi.list(params);
-          list = response.data || [];
+          meta = unwrapList(response.data);
         }
 
-        if (active) setProducts(list);
+        if (active) {
+          setProducts(meta.data);
+          setTotalItems(meta.total);
+          setTotalPages(Math.max(1, meta.totalPages || 1));
+        }
       } catch (err) {
         console.error(err);
-        if (active) setProducts([]);
+        if (active) {
+          setProducts([]);
+          setTotalItems(0);
+          setTotalPages(1);
+        }
       } finally {
         if (active) setLoading(false);
       }
@@ -77,36 +91,28 @@ const CustomerProducts = () => {
     };
   }, [searchParams]);
 
-  const sorted = useMemo(() => {
-    const list = [...products];
-    if (sort === "price-asc") list.sort((a, b) => sellPrice(a) - sellPrice(b));
-    else if (sort === "price-desc") list.sort((a, b) => sellPrice(b) - sellPrice(a));
-    else if (sort === "discount") {
-      list.sort((a, b) => {
-        const oa = getProductPricing(a).offer || 0;
-        const ob = getProductPricing(b).offer || 0;
-        return ob - oa;
-      });
-    } else if (sort === "rating") {
-      list.sort(
-        (a, b) =>
-          (b.averageRating || 0) - (a.averageRating || 0) ||
-          (b.totalReviews || 0) - (a.totalReviews || 0)
-      );
-    }
-    return list;
-  }, [products, sort]);
-
-  const { pageItems, page, setPage, totalPages, totalItems, from, to } = usePagination(sorted, {
-    pageSize: 12,
-    resetKey: `${searchParams.toString()}-${sort}`,
-  });
+  function updateParams(patch) {
+    const next = {
+      ...(searchParams.get("q") ? { q: searchParams.get("q") } : {}),
+      ...(searchParams.get("category")
+        ? { category: searchParams.get("category") }
+        : {}),
+      ...(searchParams.get("sort") ? { sort: searchParams.get("sort") } : {}),
+      ...patch,
+    };
+    if (!next.page || String(next.page) === "1") delete next.page;
+    if (!next.sort || next.sort === "relevance") delete next.sort;
+    setSearchParams(next);
+  }
 
   const title = keyword
     ? `Results for “${keyword}”`
     : categoryName
       ? categoryName
       : "All Products";
+
+  const from = totalItems === 0 ? 0 : (page - 1) * PAGE_SIZE + 1;
+  const to = Math.min(page * PAGE_SIZE, totalItems);
 
   return (
     <>
@@ -128,10 +134,12 @@ const CustomerProducts = () => {
         className="shop-toolbar"
         onSubmit={(event) => {
           event.preventDefault();
-          const next = {};
-          if (keyword.trim()) next.q = keyword.trim();
-          if (categorySlug) next.category = categorySlug;
-          setSearchParams(next);
+          updateParams({
+            q: keyword.trim() || undefined,
+            category: categorySlug || undefined,
+            sort: sort !== "relevance" ? sort : undefined,
+            page: undefined,
+          });
         }}
       >
         <input
@@ -139,7 +147,17 @@ const CustomerProducts = () => {
           onChange={(event) => setKeyword(event.target.value)}
           placeholder="Search products, brands and more"
         />
-        <select value={sort} onChange={(e) => setSort(e.target.value)}>
+        <select
+          value={sort}
+          onChange={(e) => {
+            const value = e.target.value;
+            setSort(value);
+            updateParams({
+              sort: value !== "relevance" ? value : undefined,
+              page: undefined,
+            });
+          }}
+        >
           <option value="relevance">Relevance</option>
           <option value="discount">Biggest discount</option>
           <option value="rating">Top rated</option>
@@ -155,10 +173,10 @@ const CustomerProducts = () => {
 
       {loading ? (
         <p className="shop-muted">Loading products...</p>
-      ) : sorted.length ? (
+      ) : products.length ? (
         <section className="shop-section">
           <div className="shop-product-grid">
-            {pageItems.map((product) => (
+            {products.map((product) => (
               <ProductCard key={product._id} product={product} />
             ))}
           </div>
@@ -169,7 +187,7 @@ const CustomerProducts = () => {
             totalItems={totalItems}
             from={from}
             to={to}
-            onPageChange={setPage}
+            onPageChange={(next) => updateParams({ page: next > 1 ? String(next) : undefined })}
           />
         </section>
       ) : (

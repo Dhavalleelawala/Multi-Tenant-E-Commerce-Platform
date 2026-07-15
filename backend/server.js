@@ -1,19 +1,26 @@
 /**
  * MultiCommerce API entry (Express).
- * - CORS, Helmet, cookies, JSON parsing
+ * - CORS, Helmet, cookies, JSON parsing, compression
  * - ensureDb() before /api (needed on Vercel cold starts)
  * - All REST routes under /api — see docs/04-API-MODULES.md
  */
 import express from "express";
 import helmet from "helmet";
+import compression from "compression";
 import router from "./routers/index.js";
 import { ensureDb } from "./configs/database.js";
 import envConfig from "./configs/envConfig.js";
+import { redisStatus } from "./configs/redis.js";
 import cors from "cors";
 import cookieParser from "cookie-parser";
 
 const PORT = envConfig.PORT || 8080;
 const app = express();
+
+// Needed for correct client IP behind Docker / reverse proxies (rate limit).
+if (process.env.TRUST_PROXY === "1" || process.env.VERCEL === "1") {
+  app.set("trust proxy", 1);
+}
 
 /** Allow CLIENT_URL list + local Vite ports during development. */
 function resolveCorsOrigin() {
@@ -56,6 +63,7 @@ app.use(
     crossOriginResourcePolicy: { policy: "cross-origin" },
   })
 );
+app.use(compression());
 app.use(express.json({ limit: "2mb" }));
 app.use(express.urlencoded({ extended: true }));
 app.use(
@@ -64,7 +72,7 @@ app.use(
     credentials: true,
     methods: ["GET", "POST", "PUT", "PATCH", "DELETE"],
     allowedHeaders: ["Content-Type", "Authorization"],
-    exposedHeaders: ["Content-Type", "Authorization"],
+    exposedHeaders: ["Content-Type", "Authorization", "X-Cache"],
     optionsSuccessStatus: 200,
     maxAge: 86400,
   })
@@ -87,6 +95,7 @@ app.get("/health", async (_req, res) => {
       status: "degraded",
       service: "MultiCommerce API",
       db: "error",
+      redis: redisStatus(),
       message: err.message || "Database unavailable",
       timestamp: new Date().toISOString(),
     });
@@ -96,6 +105,7 @@ app.get("/health", async (_req, res) => {
     status: "ok",
     service: "MultiCommerce API",
     db: dbState,
+    redis: redisStatus(),
     timestamp: new Date().toISOString(),
   });
 });

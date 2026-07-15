@@ -4,6 +4,27 @@
  */
 import apiInstance from "./apiInstaince";
 
+/** Normalize list payloads: array or { data, page, total, … }. */
+export function unwrapList(payload) {
+  if (Array.isArray(payload)) {
+    return {
+      data: payload,
+      page: 1,
+      limit: payload.length,
+      total: payload.length,
+      totalPages: 1,
+    };
+  }
+  const data = Array.isArray(payload?.data) ? payload.data : [];
+  return {
+    data,
+    page: Number(payload?.page) || 1,
+    limit: Number(payload?.limit) || data.length || 24,
+    total: Number(payload?.total ?? data.length) || 0,
+    totalPages: Number(payload?.totalPages) || (data.length ? 1 : 0),
+  };
+}
+
 export const storeApi = {
   list: () => apiInstance.get("/store"),
   getById: (id) => apiInstance.get(`/store/${id}`),
@@ -15,7 +36,13 @@ export const storeApi = {
 
 export const productApi = {
   list: (params) => apiInstance.get("/product", { params }),
-  search: (keyword) => apiInstance.get("/product/search", { params: { keyword } }),
+  search: (keyword, params = {}) =>
+    apiInstance.get("/product/search", {
+      params:
+        typeof keyword === "string"
+          ? { keyword, ...params }
+          : { ...keyword },
+    }),
   filter: (params) => apiInstance.get("/product/filter", { params }),
   getById: (id) => apiInstance.get(`/product/${id}`),
   vendorList: () => apiInstance.get("/product/vendor"),

@@ -2,15 +2,32 @@
  * Category controller — list/create/update product categories (admin).
  */
 import Category from "../models/categoryModel.js";
+import { cacheGet, cacheSet, invalidateCatalogCache } from "../configs/redis.js";
 
 export const getAllCategories = async (req, res) => {
   try {
     const query = req.query.all === "true" ? {} : { status: true };
+    const cacheKey =
+      req.query.all === "true" ? "categories:all" : "categories:active";
+
+    if (req.query.all !== "true") {
+      const cached = await cacheGet(cacheKey);
+      if (cached) {
+        res.setHeader("X-Cache", "HIT");
+        return res.status(200).json(cached);
+      }
+    }
+
     const categories = await Category.find(query).sort({ name: 1 });
-    return res.status(200).json({
+    const payload = {
       success: true,
       data: categories,
-    });
+    };
+    if (req.query.all !== "true") {
+      await cacheSet(cacheKey, payload, 300);
+      res.setHeader("X-Cache", "MISS");
+    }
+    return res.status(200).json(payload);
   } catch (err) {
     return res.status(500).json({
       message: err.message || "Failed to load categories",
@@ -57,6 +74,8 @@ export const createCategory = async (req, res) => {
       status: req.body.status !== false,
     });
 
+    await invalidateCatalogCache();
+
     return res.status(201).json({
       success: true,
       message: "Category created",
@@ -94,6 +113,7 @@ export const updateCategory = async (req, res) => {
     if (!category) {
       return res.status(404).json({ message: "Category not found" });
     }
+    await invalidateCatalogCache();
     return res.status(200).json({
       success: true,
       message: "Category updated",
