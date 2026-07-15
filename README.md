@@ -26,6 +26,7 @@
 |----------|-------------|
 | **[docs/README.md](./docs/README.md)** | Documentation index (start here) |
 | **[06 — User Guidelines](./docs/06-USER-GUIDELINES.md)** | How-to guides for all roles |
+| [07 — Faster on free Vercel](./docs/07-PERFORMANCE-VERCEL.md) | Speed up loading & API cold starts |
 | [Customer guide](./docs/user-guides/CUSTOMER.md) | Shop, cart, checkout, orders |
 | [Vendor guide](./docs/user-guides/VENDOR.md) | Store, catalog, fulfillment |
 | [Admin guide](./docs/user-guides/ADMIN.md) | Platform operations |

@@ -29,8 +29,10 @@ export async function connectDB() {
 
     cache.promise = mongoose
       .connect(uri, {
-        serverSelectionTimeoutMS: 10000,
-        maxPoolSize: 10,
+        // Faster fail on cold serverless; keep pool small on Vercel free
+        serverSelectionTimeoutMS: 8000,
+        maxPoolSize: process.env.VERCEL ? 5 : 10,
+        minPoolSize: 0,
       })
       .then((m) => {
         console.log("Connected to MongoDB");

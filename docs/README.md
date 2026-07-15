@@ -10,6 +10,7 @@ Welcome. These docs explain how the **Multi-Tenant E-Commerce Platform (MultiCom
 | [04 — API Modules](./04-API-MODULES.md) | Backend folders, route map, middleware |
 | [05 — Frontend Architecture](./05-FRONTEND-ARCHITECTURE.md) | React structure, Redux, layouts, pages by role |
 | [06 — User Guidelines](./06-USER-GUIDELINES.md) | How-to for Customer, Vendor, Super Admin |
+| [07 — Performance (Vercel free)](./07-PERFORMANCE-VERCEL.md) | Faster load + cold-start tips |
 | [Customer guide](./user-guides/CUSTOMER.md) | Shop, cart, checkout, orders |
 | [Vendor guide](./user-guides/VENDOR.md) | Store, catalog, fulfillment |
 | [Admin guide](./user-guides/ADMIN.md) | Platform operations |
