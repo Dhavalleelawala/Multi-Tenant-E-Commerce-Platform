@@ -5,6 +5,8 @@
 Load tests against serverless API showed **~25–50 comfortable**, **~100 max with lag**.  
 **~5000 concurrent** needs warm containers, Redis cache hits, paginated catalog APIs, and a stronger Mongo tier.
 
+**Single-user lag (~600ms+)** on Vercel usually means Redis was `skipped` and every request hit Atlas. The API now keeps an **in-memory TTL cache** on warm instances and sets **CDN Cache-Control** (`s-maxage`) so repeat product list/search can land under **~300ms** without Redis. For stable multi-user &lt;300ms, still run Docker + Redis.
+
 ```text
 Users → Frontend CDN (Vercel ok)
      → API replicas (Docker / Railway / VPS)

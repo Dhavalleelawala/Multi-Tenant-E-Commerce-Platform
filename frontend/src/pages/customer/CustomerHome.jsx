@@ -40,7 +40,7 @@ const CustomerHome = () => {
     async function load() {
       try {
         const [productsRes, categoriesRes, bannersRes] = await Promise.all([
-          productApi.list({ status: "active", page: 1, limit: 24, sort: "newest" }),
+          productApi.list({ status: "active", page: 1, limit: 12, sort: "newest" }),
           categoryApi.list(),
           bannerApi.list(),
         ]);

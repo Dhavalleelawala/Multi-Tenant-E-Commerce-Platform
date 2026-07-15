@@ -1,16 +1,63 @@
 /**
- * Optional Redis cache — skips gracefully when REDIS_URL is unset.
- * Use Upstash / Docker Redis for hot catalog responses under crowd load.
+ * Catalog cache: Redis when REDIS_URL is set, else in-process memory TTL.
+ * Memory cache keeps warm Vercel/Docker instances under ~300ms for hot keys.
  */
 import Redis from "ioredis";
 
 let client = null;
-let status = "skipped";
+let status = "memory";
+
+const memory = new Map();
+const MEMORY_MAX_KEYS = 500;
+
+function memGet(key) {
+  const row = memory.get(key);
+  if (!row) return null;
+  if (row.expiresAt && Date.now() > row.expiresAt) {
+    memory.delete(key);
+    return null;
+  }
+  return row.value;
+}
+
+function memSet(key, value, ttlSeconds = 60) {
+  if (memory.size >= MEMORY_MAX_KEYS) {
+    const first = memory.keys().next().value;
+    if (first != null) memory.delete(first);
+  }
+  memory.set(key, {
+    value,
+    expiresAt: ttlSeconds > 0 ? Date.now() + ttlSeconds * 1000 : 0,
+  });
+}
+
+function memDel(...keys) {
+  let n = 0;
+  for (const key of keys) {
+    if (memory.delete(key)) n += 1;
+  }
+  return n;
+}
+
+function memDelPattern(pattern) {
+  const escaped = pattern
+    .replace(/[.+^${}()|[\]\\]/g, "\\$&")
+    .replace(/\*/g, ".*");
+  const re = new RegExp(`^${escaped}$`);
+  let n = 0;
+  for (const key of [...memory.keys()]) {
+    if (re.test(key)) {
+      memory.delete(key);
+      n += 1;
+    }
+  }
+  return n;
+}
 
 function getClient() {
   const url = String(process.env.REDIS_URL || "").trim();
   if (!url) {
-    status = "skipped";
+    status = "memory";
     return null;
   }
   if (client) return client;
@@ -50,12 +97,18 @@ export function redisStatus() {
 }
 
 export async function cacheGet(key) {
+  const hit = memGet(key);
+  if (hit != null) return hit;
+
   const redis = getClient();
   if (!redis) return null;
   try {
     const raw = await redis.get(key);
     if (!raw) return null;
-    return JSON.parse(raw);
+    const value = JSON.parse(raw);
+    // hydrate memory so next warm hit is instant
+    memSet(key, value, 30);
+    return value;
   } catch (err) {
     console.warn("[redis] get failed:", err.message);
     return null;
@@ -63,8 +116,9 @@ export async function cacheGet(key) {
 }
 
 export async function cacheSet(key, value, ttlSeconds = 60) {
+  memSet(key, value, ttlSeconds);
   const redis = getClient();
-  if (!redis) return false;
+  if (!redis) return true;
   try {
     const payload = JSON.stringify(value);
     if (ttlSeconds > 0) {
@@ -75,13 +129,14 @@ export async function cacheSet(key, value, ttlSeconds = 60) {
     return true;
   } catch (err) {
     console.warn("[redis] set failed:", err.message);
-    return false;
+    return true; // memory already set
   }
 }
 
 export async function cacheDel(...keys) {
+  memDel(...keys);
   const redis = getClient();
-  if (!redis || !keys.length) return 0;
+  if (!redis || !keys.length) return keys.length;
   try {
     return await redis.del(...keys);
   } catch (err) {
@@ -90,8 +145,8 @@ export async function cacheDel(...keys) {
   }
 }
 
-/** Delete keys matching a pattern (SCAN). Avoid KEYS on large DBs. */
 export async function cacheDelPattern(pattern) {
+  memDelPattern(pattern);
   const redis = getClient();
   if (!redis) return 0;
   let deleted = 0;
@@ -110,7 +165,6 @@ export async function cacheDelPattern(pattern) {
   return deleted;
 }
 
-/** Bust catalog list/search/product caches after mutations. */
 export async function invalidateCatalogCache(productId) {
   await cacheDelPattern("catalog:list:*");
   await cacheDelPattern("catalog:search:*");
@@ -120,6 +174,17 @@ export async function invalidateCatalogCache(productId) {
   }
 }
 
+/** Public browse responses — CDN + browser short TTL for &lt;300ms repeats. */
+export function setPublicCatalogHeaders(res, { hit = false, maxAge = 30 } = {}) {
+  res.setHeader("X-Cache", hit ? "HIT" : "MISS");
+  res.setHeader(
+    "Cache-Control",
+    `public, max-age=0, s-maxage=${maxAge}, stale-while-revalidate=${maxAge * 2}`
+  );
+  res.setHeader("CDN-Cache-Control", `public, s-maxage=${maxAge}`);
+  res.setHeader("Vercel-CDN-Cache-Control", `public, s-maxage=${maxAge}`);
+}
+
 export default {
   cacheGet,
   cacheSet,
@@ -127,4 +192,5 @@ export default {
   cacheDelPattern,
   invalidateCatalogCache,
   redisStatus,
+  setPublicCatalogHeaders,
 };

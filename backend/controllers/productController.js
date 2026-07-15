@@ -28,6 +28,7 @@ import {
   cacheGet,
   cacheSet,
   invalidateCatalogCache,
+  setPublicCatalogHeaders,
 } from "../configs/redis.js";
 import {
   LIST_SELECT,
@@ -208,6 +209,7 @@ export const getProduct = async (req, res) => {
     const key = productCacheKey(id);
     const cached = await cacheGet(key);
     if (cached) {
+      setPublicCatalogHeaders(res, { hit: true, maxAge: 30 });
       return res.status(200).json(cached);
     }
 
@@ -220,6 +222,7 @@ export const getProduct = async (req, res) => {
     }
 
     await cacheSet(key, product, PRODUCT_TTL);
+    setPublicCatalogHeaders(res, { hit: false, maxAge: 30 });
     res.status(200).json(product);
   } catch (error) {
     res.status(500).json({ message: error.message });
@@ -511,7 +514,7 @@ export const getAllProducts = async (req, res) => {
 
     const cached = await cacheGet(cacheKey);
     if (cached) {
-      res.setHeader("X-Cache", "HIT");
+      setPublicCatalogHeaders(res, { hit: true, maxAge: 45 });
       return res.status(200).json(cached);
     }
 
@@ -520,31 +523,39 @@ export const getAllProducts = async (req, res) => {
     else if (sortKey === "price-desc") sort = { discountPrice: -1, price: -1 };
     else if (sortKey === "rating") sort = { averageRating: -1, totalReviews: -1 };
 
-    const [total, products] = await Promise.all([
-      Product.countDocuments(query),
-      Product.find(query)
-        .select(LIST_SELECT)
-        .populate("category", "name slug")
-        .populate(
-          "store",
-          "storeName shippingFee freeShippingAbove estimatedDeliveryDays"
-        )
-        .sort(sort)
-        .skip(skip)
-        .limit(limit)
-        .lean(),
-    ]);
+    // Fetch limit+1 to know if another page exists without a full count every time
+    const rows = await Product.find(query)
+      .select(LIST_SELECT)
+      .populate("category", "name slug")
+      .populate("store", "storeName")
+      .sort(sort)
+      .skip(skip)
+      .limit(limit + 1)
+      .lean();
+
+    const hasMore = rows.length > limit;
+    const pageRows = hasMore ? rows.slice(0, limit) : rows;
+
+    let total;
+    let totalPages;
+    if (page === 1 && !hasMore) {
+      total = pageRows.length;
+      totalPages = total ? 1 : 0;
+    } else {
+      total = await Product.countDocuments(query);
+      totalPages = total ? Math.ceil(total / limit) : 0;
+    }
 
     const payload = {
-      data: products.map(toListProduct),
+      data: pageRows.map(toListProduct),
       page,
       limit,
       total,
-      totalPages: total ? Math.ceil(total / limit) : 0,
+      totalPages,
     };
 
     await cacheSet(cacheKey, payload, LIST_TTL);
-    res.setHeader("X-Cache", "MISS");
+    setPublicCatalogHeaders(res, { hit: false, maxAge: 45 });
     res.status(200).json(payload);
   } catch (error) {
     res.status(500).json({
@@ -600,7 +611,7 @@ export const searchProducts = async (req, res) => {
     });
     const cached = await cacheGet(cacheKey);
     if (cached) {
-      res.setHeader("X-Cache", "HIT");
+      setPublicCatalogHeaders(res, { hit: true, maxAge: 30 });
       return res.status(200).json(cached);
     }
 
@@ -618,31 +629,37 @@ export const searchProducts = async (req, res) => {
     let total = 0;
     let products = [];
     try {
-      total = await Product.countDocuments(textQuery);
       products = await Product.find(textQuery, { score: { $meta: "textScore" } })
         .select(LIST_SELECT)
         .populate("category", "name slug")
-        .populate(
-          "store",
-          "storeName shippingFee freeShippingAbove estimatedDeliveryDays"
-        )
+        .populate("store", "storeName")
         .sort({ score: { $meta: "textScore" } })
         .skip(skip)
-        .limit(limit)
+        .limit(limit + 1)
         .lean();
+      const hasMore = products.length > limit;
+      if (hasMore) products = products.slice(0, limit);
+      if (page === 1 && !hasMore) {
+        total = products.length;
+      } else {
+        total = await Product.countDocuments(textQuery);
+      }
     } catch {
-      total = await Product.countDocuments(regex);
       products = await Product.find(regex)
         .select(LIST_SELECT)
         .populate("category", "name slug")
-        .populate(
-          "store",
-          "storeName shippingFee freeShippingAbove estimatedDeliveryDays"
-        )
+        .populate("store", "storeName")
         .sort({ createdAt: -1 })
         .skip(skip)
-        .limit(limit)
+        .limit(limit + 1)
         .lean();
+      const hasMore = products.length > limit;
+      if (hasMore) products = products.slice(0, limit);
+      if (page === 1 && !hasMore) {
+        total = products.length;
+      } else {
+        total = await Product.countDocuments(regex);
+      }
     }
 
     const payload = {
@@ -654,7 +671,7 @@ export const searchProducts = async (req, res) => {
     };
 
     await cacheSet(cacheKey, payload, SEARCH_TTL);
-    res.setHeader("X-Cache", "MISS");
+    setPublicCatalogHeaders(res, { hit: false, maxAge: 30 });
     res.status(200).json(payload);
   } catch (error) {
     res.status(500).json({ message: error.message });

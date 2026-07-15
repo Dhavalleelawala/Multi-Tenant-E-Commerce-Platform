@@ -2,7 +2,7 @@
  * Category controller — list/create/update product categories (admin).
  */
 import Category from "../models/categoryModel.js";
-import { cacheGet, cacheSet, invalidateCatalogCache } from "../configs/redis.js";
+import { cacheGet, cacheSet, invalidateCatalogCache, setPublicCatalogHeaders } from "../configs/redis.js";
 
 export const getAllCategories = async (req, res) => {
   try {
@@ -13,19 +13,22 @@ export const getAllCategories = async (req, res) => {
     if (req.query.all !== "true") {
       const cached = await cacheGet(cacheKey);
       if (cached) {
-        res.setHeader("X-Cache", "HIT");
+        setPublicCatalogHeaders(res, { hit: true, maxAge: 120 });
         return res.status(200).json(cached);
       }
     }
 
-    const categories = await Category.find(query).sort({ name: 1 });
+    const categories = await Category.find(query)
+      .select("name slug description status")
+      .sort({ name: 1 })
+      .lean();
     const payload = {
       success: true,
       data: categories,
     };
     if (req.query.all !== "true") {
       await cacheSet(cacheKey, payload, 300);
-      res.setHeader("X-Cache", "MISS");
+      setPublicCatalogHeaders(res, { hit: false, maxAge: 120 });
     }
     return res.status(200).json(payload);
   } catch (err) {
