@@ -14,18 +14,30 @@ import { useRequireCustomerAuth } from "../../hooks/useRequireCustomerAuth";
 import { getCategoryIcon } from "../../utils/categoryIcons";
 import { getRecentlyViewed } from "../../utils/recentlyViewed";
 import { recordVisit } from "../../utils/visitTracker";
+import {
+  readShopCache,
+  writeShopCache,
+  SHOP_CACHE_KEYS,
+} from "../../utils/shopBootstrapCache";
+
+function readHomeBootstrap() {
+  return readShopCache(SHOP_CACHE_KEYS.home) || null;
+}
 
 const CustomerHome = () => {
   const { isCustomer } = useRequireCustomerAuth();
   const user = useSelector((state) => state.user.user);
   const wishlistCount = useSelector((state) => state.wishlist.items.length);
+  const cached = readHomeBootstrap();
   const [stores, setStores] = useState([]);
-  const [products, setProducts] = useState([]);
-  const [categories, setCategories] = useState([]);
-  const [sliders, setSliders] = useState([]);
-  const [offers, setOffers] = useState([]);
-  const [categoryBanners, setCategoryBanners] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [products, setProducts] = useState(() => cached?.products || []);
+  const [categories, setCategories] = useState(() => cached?.categories || []);
+  const [sliders, setSliders] = useState(() => cached?.sliders || []);
+  const [offers, setOffers] = useState(() => cached?.offers || []);
+  const [categoryBanners, setCategoryBanners] = useState(
+    () => cached?.categoryBanners || []
+  );
+  const [loading, setLoading] = useState(() => !cached?.products?.length);
   const [visit, setVisit] = useState(null);
   const [recent, setRecent] = useState([]);
 
@@ -46,16 +58,29 @@ const CustomerHome = () => {
         ]);
         if (!active) return;
 
-        setProducts(unwrapList(productsRes.data).data);
+        const nextProducts = unwrapList(productsRes.data).data;
         const cats = Array.isArray(categoriesRes.data)
           ? categoriesRes.data
           : categoriesRes.data?.data || [];
-        setCategories(cats);
-
         const banners = bannersRes.data?.banners || [];
-        setSliders(banners.filter((b) => b.type === "slider"));
-        setOffers(banners.filter((b) => b.type === "offer"));
-        setCategoryBanners(banners.filter((b) => b.type === "category"));
+        const nextSliders = banners.filter((b) => b.type === "slider");
+        const nextOffers = banners.filter((b) => b.type === "offer");
+        const nextCategoryBanners = banners.filter((b) => b.type === "category");
+
+        setProducts(nextProducts);
+        setCategories(cats);
+        setSliders(nextSliders);
+        setOffers(nextOffers);
+        setCategoryBanners(nextCategoryBanners);
+
+        writeShopCache(SHOP_CACHE_KEYS.home, {
+          products: nextProducts,
+          categories: cats,
+          sliders: nextSliders,
+          offers: nextOffers,
+          categoryBanners: nextCategoryBanners,
+        });
+        writeShopCache(SHOP_CACHE_KEYS.categories, cats);
 
         if (isCustomer) {
           const storesRes = await storeApi.list();

@@ -6,6 +6,11 @@ import apiInstance from "../api/apiInstaince";
 import { categoryApi } from "../api/services";
 import { getCategoryIcon } from "../utils/categoryIcons";
 import CustomerSupportChat from "../components/chat/CustomerSupportChat";
+import {
+  readShopCache,
+  writeShopCache,
+  SHOP_CACHE_KEYS,
+} from "../utils/shopBootstrapCache";
 
 const accountMenu = [
   { to: "/customer/account/profile", label: "My Profile", icon: "fa-solid fa-user" },
@@ -34,7 +39,9 @@ const CustomerLayout = () => {
   );
   const wishlistCount = useSelector((state) => state.wishlist.items.length);
   const [query, setQuery] = useState("");
-  const [categories, setCategories] = useState([]);
+  const [categories, setCategories] = useState(
+    () => readShopCache(SHOP_CACHE_KEYS.categories) || []
+  );
   const [accountOpen, setAccountOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
   const accountRef = useRef(null);
@@ -43,7 +50,11 @@ const CustomerLayout = () => {
   useEffect(() => {
     categoryApi
       .list()
-      .then((res) => setCategories(res.data?.data || []))
+      .then((res) => {
+        const list = res.data?.data || [];
+        setCategories(list);
+        writeShopCache(SHOP_CACHE_KEYS.categories, list);
+      })
       .catch(console.error);
   }, []);
 

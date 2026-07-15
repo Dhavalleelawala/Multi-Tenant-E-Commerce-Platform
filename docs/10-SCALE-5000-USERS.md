@@ -18,7 +18,9 @@ Users → Frontend CDN (Vercel ok)
 
 | Piece | Purpose |
 |-------|---------|
-| Redis (`REDIS_URL`) | Cache product list/search/detail + categories |
+| Redis (`REDIS_URL`) + **in-memory TTL** | Cache product list/search/detail + categories |
+| GitHub **Keep API warm** cron (every 5 min) | Reduce 2–3s first-visit cold starts on Vercel |
+| Frontend **shop bootstrap cache** | Instant paint on reload from localStorage while APIs refresh |
 | Pagination `page`/`limit` | Stop returning the full catalog every request |
 | Mongo indexes + text search | Faster find/filter under load |
 | Lean list payloads | Smaller JSON for card grids |

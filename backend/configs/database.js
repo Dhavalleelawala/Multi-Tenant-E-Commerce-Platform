@@ -66,8 +66,8 @@ export async function ensureDb(req, res, next) {
 }
 
 // Local / long-running process: connect on boot (non-blocking log only).
-if (!process.env.VERCEL) {
-  connectDB().catch(() => {});
-}
+// On Vercel: start Mongo as soon as the function boots so the first
+// request does not serialise "wait for connect" after routing.
+connectDB().catch(() => {});
 
 export default connectDB;

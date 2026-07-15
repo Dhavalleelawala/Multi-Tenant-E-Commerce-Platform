@@ -5,6 +5,11 @@ import ProductCard from "../../components/shop/ProductCard";
 import { RecentlyViewedRail } from "../../components/shop/EngagementBlocks";
 import Pagination from "../../components/Pagination";
 import { getRecentlyViewed } from "../../utils/recentlyViewed";
+import {
+  readShopCache,
+  writeShopCache,
+  SHOP_CACHE_KEYS,
+} from "../../utils/shopBootstrapCache";
 
 const PAGE_SIZE = 12;
 
@@ -13,14 +18,16 @@ const CustomerProducts = () => {
   const initialQ = searchParams.get("q") || "";
   const categorySlug = searchParams.get("category") || "";
   const pageParam = Math.max(1, parseInt(searchParams.get("page") || "1", 10) || 1);
+  const cacheKey = SHOP_CACHE_KEYS.products(searchParams.toString() || "all");
+  const cached = readShopCache(cacheKey);
   const [keyword, setKeyword] = useState(initialQ);
-  const [products, setProducts] = useState([]);
-  const [categoryName, setCategoryName] = useState("");
+  const [products, setProducts] = useState(() => cached?.data || []);
+  const [categoryName, setCategoryName] = useState(() => cached?.categoryName || "");
   const [sort, setSort] = useState(searchParams.get("sort") || "relevance");
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(() => !(cached?.data?.length > 0));
   const [recent, setRecent] = useState([]);
-  const [totalItems, setTotalItems] = useState(0);
-  const [totalPages, setTotalPages] = useState(1);
+  const [totalItems, setTotalItems] = useState(() => cached?.total || 0);
+  const [totalPages, setTotalPages] = useState(() => cached?.totalPages || 1);
   const [page, setPage] = useState(pageParam);
 
   useEffect(() => {
@@ -31,14 +38,24 @@ const CustomerProducts = () => {
     let active = true;
 
     async function load() {
-      setLoading(true);
       const q = searchParams.get("q") || "";
       const category = searchParams.get("category") || "";
       const nextPage = Math.max(1, parseInt(searchParams.get("page") || "1", 10) || 1);
       const nextSort = searchParams.get("sort") || "relevance";
+      const key = SHOP_CACHE_KEYS.products(searchParams.toString() || "all");
+      const warm = readShopCache(key);
       setKeyword(q);
       setPage(nextPage);
       setSort(nextSort);
+      if (warm?.data?.length) {
+        setProducts(warm.data);
+        setTotalItems(warm.total || warm.data.length);
+        setTotalPages(Math.max(1, warm.totalPages || 1));
+        setCategoryName(warm.categoryName || "");
+        setLoading(false);
+      } else {
+        setLoading(true);
+      }
 
       try {
         if (category) {
@@ -72,10 +89,16 @@ const CustomerProducts = () => {
           setProducts(meta.data);
           setTotalItems(meta.total);
           setTotalPages(Math.max(1, meta.totalPages || 1));
+          writeShopCache(key, {
+            data: meta.data,
+            total: meta.total,
+            totalPages: meta.totalPages,
+            categoryName: category || undefined,
+          });
         }
       } catch (err) {
         console.error(err);
-        if (active) {
+        if (active && !(warm?.data?.length > 0)) {
           setProducts([]);
           setTotalItems(0);
           setTotalPages(1);

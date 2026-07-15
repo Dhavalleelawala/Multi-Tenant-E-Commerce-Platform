@@ -1,5 +1,6 @@
 /**
  * React entry — Redux Provider, global CSS, Font Awesome, mounts <App />.
+ * Also warm the API in the background so the first shop request rarely cold-starts.
  */
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
@@ -8,6 +9,16 @@ import "./index.css";
 import App from "./App.jsx";
 import store from "./app/store.js";
 import "@fortawesome/fontawesome-free/css/all.min.css";
+
+const apiBase = String(import.meta.env.VITE_API_URL || "").replace(/\/api\/?$/, "");
+if (apiBase && typeof fetch === "function") {
+  // Fire-and-forget: wake serverless + Mongo while React boots
+  fetch(`${apiBase}/health`, { cache: "no-store" }).catch(() => {});
+  fetch(
+    `${apiBase}/api/product?status=active&page=1&limit=12&sort=newest`,
+    { cache: "default" }
+  ).catch(() => {});
+}
 
 createRoot(document.getElementById("root")).render(
   <StrictMode>

@@ -40,9 +40,9 @@ import {
 } from "../utils/catalogQuery.js";
 
 const BULK_MAX_ROWS = 200;
-const LIST_TTL = 60;
-const SEARCH_TTL = 45;
-const PRODUCT_TTL = 30;
+const LIST_TTL = 90;
+const SEARCH_TTL = 60;
+const PRODUCT_TTL = 45;
 
 async function resolveCategory(categorySlug) {
   const value = String(categorySlug || "").trim();
@@ -514,7 +514,7 @@ export const getAllProducts = async (req, res) => {
 
     const cached = await cacheGet(cacheKey);
     if (cached) {
-      setPublicCatalogHeaders(res, { hit: true, maxAge: 45 });
+      setPublicCatalogHeaders(res, { hit: true, maxAge: 90 });
       return res.status(200).json(cached);
     }
 
@@ -555,7 +555,7 @@ export const getAllProducts = async (req, res) => {
     };
 
     await cacheSet(cacheKey, payload, LIST_TTL);
-    setPublicCatalogHeaders(res, { hit: false, maxAge: 45 });
+    setPublicCatalogHeaders(res, { hit: false, maxAge: 90 });
     res.status(200).json(payload);
   } catch (error) {
     res.status(500).json({
