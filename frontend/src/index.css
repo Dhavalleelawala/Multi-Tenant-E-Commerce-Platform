@@ -54,5 +54,6 @@ body[data-panel-theme="dark"] {
 
 /* Shop + auth layers (no @reference back to this file) */
 @import "./styles/auth.css";
+@import "./styles/landing.css";
 @import "./styles/shop.css";
 @import "./styles/customer-engage.css";

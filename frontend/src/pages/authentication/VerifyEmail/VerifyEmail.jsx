@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link, useSearchParams, useNavigate } from "react-router-dom";
 import apiInstance from "../../../api/apiInstaince";
 import AuthLayout from "../../../layouts/AuthLayout";
+import { notify } from "../../../utils/notify";
 
 const VerifyEmail = () => {
   const [searchParams] = useSearchParams();
@@ -32,11 +33,11 @@ const VerifyEmail = () => {
     try {
       const response = await apiInstance.post("/auth/verify-email", formData);
       if (response.status === 200) {
-        alert(response.data.message || "Email verified successfully.");
+        notify.success(response.data.message || "Email verified successfully.");
         navigate(loginPath);
       }
     } catch (err) {
-      alert(err.response?.data?.message || "Invalid or expired OTP.");
+      notify.fromError(err, "Invalid or expired OTP.");
     } finally {
       setSubmitting(false);
     }
@@ -74,6 +75,8 @@ const VerifyEmail = () => {
             onChange={updateField}
             placeholder="Enter 6-digit OTP"
             required
+            inputMode="numeric"
+            autoComplete="one-time-code"
           />
         </div>
 
