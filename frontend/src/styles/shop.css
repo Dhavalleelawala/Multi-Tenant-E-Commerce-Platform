@@ -252,7 +252,7 @@
 
   /* ── Product detail page (PDP) ── */
   .pdp-page {
-    @apply pb-24 lg:pb-4;
+    @apply pb-28 lg:pb-6;
   }
 
   .pdp-breadcrumb {
@@ -269,12 +269,20 @@
 
   .pdp-hero {
     @apply grid gap-4 items-start mb-4;
-    grid-template-columns: minmax(280px, 460px) minmax(0, 1fr);
+    grid-template-columns: minmax(300px, 480px) minmax(0, 1fr);
   }
 
   .pdp-gallery {
-    @apply sticky top-3 bg-white rounded-sm shadow-fk p-3 grid gap-3;
-    grid-template-columns: 72px 1fr;
+    @apply sticky top-3 bg-white rounded-sm shadow-fk p-3;
+  }
+
+  .pdp-gallery-media {
+    @apply grid gap-3;
+    grid-template-columns: 1fr;
+  }
+
+  .pdp-gallery:not(.pdp-gallery--solo) .pdp-gallery-media {
+    grid-template-columns: 72px minmax(0, 1fr);
   }
 
   .pdp-thumbs {
@@ -294,19 +302,11 @@
   }
 
   .pdp-stage {
-    @apply relative min-h-[320px] border border-fk-border rounded-sm bg-[#fff] overflow-hidden;
-  }
-
-  .pdp-stage--solo {
-    @apply w-full;
-  }
-
-  .pdp-gallery:has(.pdp-stage--solo) {
-    @apply grid-cols-1;
+    @apply relative min-h-[320px] w-full border border-fk-border rounded-sm bg-[#fff] overflow-hidden;
   }
 
   .pdp-stage-media {
-    @apply h-[420px] grid place-items-center cursor-zoom-in overflow-hidden;
+    @apply h-[420px] w-full grid place-items-center cursor-zoom-in overflow-hidden bg-white;
   }
 
   .pdp-stage-media img {
@@ -341,17 +341,22 @@
     @apply absolute bottom-2 right-2 z-[2] text-xs bg-black/55 text-white px-2 py-0.5 rounded-sm;
   }
 
-  .pdp-cta-desktop {
-    @apply grid gap-2.5 col-start-2;
+  .pdp-buybox {
+    @apply bg-white rounded-sm shadow-fk p-5 lg:p-6;
+  }
+
+  .pdp-cta-buybox {
+    @apply grid gap-2.5 mb-4;
     grid-template-columns: 1fr 1fr;
   }
 
-  .pdp-cta-desktop .shop-btn {
-    @apply py-3.5;
+  .pdp-cta-buybox .pdp-cta-guest,
+  .pdp-cta-buybox > .shop-btn:only-child {
+    grid-column: 1 / -1;
   }
 
-  .pdp-buybox {
-    @apply bg-white rounded-sm shadow-fk p-5 lg:p-6;
+  .pdp-cta-buybox .shop-btn {
+    @apply py-3.5 w-full;
   }
 
   .pdp-meta {
@@ -447,7 +452,7 @@
   }
 
   .pdp-perks {
-    @apply list-none m-0 p-0 grid gap-2 text-sm text-[#565656];
+    @apply list-none m-0 p-0 grid gap-2.5 text-sm text-[#565656] pt-1;
   }
 
   .pdp-perks li {
@@ -456,14 +461,6 @@
 
   .pdp-perks i {
     @apply text-fk-green w-4 text-center;
-  }
-
-  .pdp-guest-note {
-    @apply mt-4 mb-0 text-sm text-fk-muted;
-  }
-
-  .pdp-guest-note a {
-    @apply text-fk-blue;
   }
 
   .pdp-tabs-wrap {
@@ -2087,7 +2084,10 @@
   }
 
   .pdp-gallery {
-    @apply static grid;
+    @apply static;
+  }
+
+  .pdp-gallery:not(.pdp-gallery--solo) .pdp-gallery-media {
     grid-template-columns: 1fr;
   }
 
@@ -2104,10 +2104,10 @@
   }
 
   .pdp-stage-media {
-    @apply h-[320px];
+    @apply h-[300px];
   }
 
-  .pdp-cta-desktop {
+  .pdp-cta-buybox {
     @apply hidden;
   }
 

@@ -48,14 +48,29 @@ export default function StableProductImage({
   );
 }
 
-/** Unique gallery URLs (catalog often stored the same photo twice). */
+/** Normalize Unsplash/CDN URLs so w=800 and w=1200 of the same photo count as one. */
+function imageFingerprint(url = "") {
+  try {
+    const u = new URL(url);
+    const path = u.pathname.replace(/\/$/, "");
+    // Unsplash: photo id is stable; query (w/q) varies
+    if (u.hostname.includes("unsplash.com")) return `unsplash:${path}`;
+    return `${u.hostname}${path}`;
+  } catch {
+    return String(url).split("?")[0];
+  }
+}
+
+/** Unique gallery photos (catalog often stored the same asset twice). */
 export function uniqueImageList(images = []) {
   const seen = new Set();
   const out = [];
   for (const img of images) {
     const url = img?.url;
-    if (!url || seen.has(url)) continue;
-    seen.add(url);
+    if (!url) continue;
+    const key = imageFingerprint(url);
+    if (seen.has(key)) continue;
+    seen.add(key);
     out.push(img);
   }
   return out;

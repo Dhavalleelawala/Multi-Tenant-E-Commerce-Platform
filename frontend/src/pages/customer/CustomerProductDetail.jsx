@@ -267,116 +267,85 @@ const CustomerProductDetail = () => {
       </nav>
 
       <div className="pdp-hero">
-        <div className="pdp-gallery">
-          {images.length > 1 ? (
-            <div className="pdp-thumbs" role="tablist" aria-label="Product images">
-              {images.map((img, i) => (
-                <button
-                  key={img.public_id || img.url || i}
-                  type="button"
-                  role="tab"
-                  aria-selected={i === activeImage}
-                  className={i === activeImage ? "is-active" : ""}
-                  onClick={() => selectImage(i)}
-                  onMouseEnter={() => selectImage(i)}
-                >
-                  <img src={img.url} alt="" />
-                </button>
-              ))}
-            </div>
-          ) : null}
-
-          <div className={`pdp-stage ${images.length <= 1 ? "pdp-stage--solo" : ""}`}>
-            <button
-              type="button"
-              className={`pdp-wish ${wished ? "is-on" : ""}`}
-              onClick={wishItem}
-              aria-label={wished ? "Remove from wishlist" : "Add to wishlist"}
-            >
-              <i className={`${wished ? "fa-solid" : "fa-regular"} fa-heart`} aria-hidden="true" />
-            </button>
-
-            <div
-              className={`pdp-stage-media ${lens.show ? "is-zooming" : ""}`}
-              onMouseMove={onMediaMove}
-              onMouseLeave={() => setLens((prev) => ({ ...prev, show: false }))}
-            >
-              {image ? (
-                <StableProductImage
-                  src={image}
-                  alt={product.name}
-                  className="pdp-stable-media"
-                  imgClassName={lens.show ? "is-zooming" : ""}
-                  style={
-                    lens.show
-                      ? {
-                          transformOrigin: `${lens.x}% ${lens.y}%`,
-                          transform: "scale(1.35)",
-                        }
-                      : undefined
-                  }
-                />
-              ) : (
-                <div className="pdp-stage-empty">No image available</div>
-              )}
-            </div>
-
+        <div className={`pdp-gallery ${images.length <= 1 ? "pdp-gallery--solo" : ""}`}>
+          <div className="pdp-gallery-media">
             {images.length > 1 ? (
-              <>
-                <button
-                  type="button"
-                  className="pdp-nav pdp-nav--prev"
-                  aria-label="Previous image"
-                  onClick={() => selectImage(activeImage - 1)}
-                >
-                  <i className="fa-solid fa-chevron-left" aria-hidden="true" />
-                </button>
-                <button
-                  type="button"
-                  className="pdp-nav pdp-nav--next"
-                  aria-label="Next image"
-                  onClick={() => selectImage(activeImage + 1)}
-                >
-                  <i className="fa-solid fa-chevron-right" aria-hidden="true" />
-                </button>
-                <span className="pdp-count">
-                  {activeImage + 1}/{images.length}
-                </span>
-              </>
+              <div className="pdp-thumbs" role="tablist" aria-label="Product images">
+                {images.map((img, i) => (
+                  <button
+                    key={img.public_id || img.url || i}
+                    type="button"
+                    role="tab"
+                    aria-selected={i === activeImage}
+                    className={i === activeImage ? "is-active" : ""}
+                    onClick={() => selectImage(i)}
+                    onMouseEnter={() => selectImage(i)}
+                  >
+                    <img src={img.url} alt="" />
+                  </button>
+                ))}
+              </div>
             ) : null}
-          </div>
 
-          <div className="pdp-cta-desktop">
-            {isCustomer ? (
-              <>
-                <button
-                  type="button"
-                  className="shop-btn shop-btn-primary"
-                  disabled={!availableStock}
-                  onClick={() => addItem()}
-                >
-                  <i className="fa-solid fa-cart-shopping" aria-hidden="true" />
-                  {addedFlash ? "Added!" : "Add to cart"}
-                </button>
-                <button
-                  type="button"
-                  className="shop-btn shop-btn-yellow"
-                  disabled={!availableStock}
-                  onClick={() => addItem({ goCheckout: true })}
-                >
-                  <i className="fa-solid fa-bolt" aria-hidden="true" />
-                  Buy now
-                </button>
-              </>
-            ) : (
-              <Link
-                className="shop-btn shop-btn-primary"
-                to="/login"
-                state={{ from: location }}
+            <div className="pdp-stage">
+              <button
+                type="button"
+                className={`pdp-wish ${wished ? "is-on" : ""}`}
+                onClick={wishItem}
+                aria-label={wished ? "Remove from wishlist" : "Add to wishlist"}
               >
-                Login to buy
-              </Link>
-            )}
+                <i className={`${wished ? "fa-solid" : "fa-regular"} fa-heart`} aria-hidden="true" />
+              </button>
+
+              <div
+                className={`pdp-stage-media ${lens.show ? "is-zooming" : ""}`}
+                onMouseMove={onMediaMove}
+                onMouseLeave={() => setLens((prev) => ({ ...prev, show: false }))}
+              >
+                {image ? (
+                  <StableProductImage
+                    src={image}
+                    alt={product.name}
+                    className="pdp-stable-media"
+                    imgClassName={lens.show ? "is-zooming" : ""}
+                    style={
+                      lens.show
+                        ? {
+                            transformOrigin: `${lens.x}% ${lens.y}%`,
+                            transform: "scale(1.35)",
+                          }
+                        : undefined
+                    }
+                  />
+                ) : (
+                  <div className="pdp-stage-empty">No image available</div>
+                )}
+              </div>
+
+              {images.length > 1 ? (
+                <>
+                  <button
+                    type="button"
+                    className="pdp-nav pdp-nav--prev"
+                    aria-label="Previous image"
+                    onClick={() => selectImage(activeImage - 1)}
+                  >
+                    <i className="fa-solid fa-chevron-left" aria-hidden="true" />
+                  </button>
+                  <button
+                    type="button"
+                    className="pdp-nav pdp-nav--next"
+                    aria-label="Next image"
+                    onClick={() => selectImage(activeImage + 1)}
+                  >
+                    <i className="fa-solid fa-chevron-right" aria-hidden="true" />
+                  </button>
+                  <span className="pdp-count">
+                    {activeImage + 1}/{images.length}
+                  </span>
+                </>
+              ) : null}
+            </div>
           </div>
         </div>
 
@@ -423,7 +392,7 @@ const CustomerProductDetail = () => {
               ) : null}
               {offer ? <span className="pdp-offer">{offer}% off</span> : null}
             </div>
-            {offer ? <p className="pdp-price-note">Inclusive of all taxes · Special price</p> : null}
+            <p className="pdp-price-note">Inclusive of all taxes</p>
           </div>
 
           {optionGroups.map((group) => (
@@ -468,6 +437,40 @@ const CustomerProductDetail = () => {
               : "Out of stock for this selection"}
           </div>
 
+          <div className="pdp-cta-buybox">
+            {isCustomer ? (
+              <>
+                <button
+                  type="button"
+                  className="shop-btn shop-btn-primary"
+                  disabled={!availableStock}
+                  onClick={() => addItem()}
+                >
+                  <i className="fa-solid fa-cart-shopping" aria-hidden="true" />
+                  {addedFlash ? "Added!" : "Add to cart"}
+                </button>
+                <button
+                  type="button"
+                  className="shop-btn shop-btn-yellow"
+                  disabled={!availableStock}
+                  onClick={() => addItem({ goCheckout: true })}
+                >
+                  <i className="fa-solid fa-bolt" aria-hidden="true" />
+                  Buy now
+                </button>
+              </>
+            ) : (
+              <Link
+                className="shop-btn shop-btn-primary pdp-cta-guest"
+                to="/login"
+                state={{ from: location }}
+              >
+                <i className="fa-solid fa-right-to-bracket" aria-hidden="true" />
+                Login to buy
+              </Link>
+            )}
+          </div>
+
           <ul className="pdp-perks">
             <li>
               <i className="fa-solid fa-truck-fast" aria-hidden="true" /> Free delivery
@@ -479,16 +482,6 @@ const CustomerProductDetail = () => {
               <i className="fa-solid fa-shield-halved" aria-hidden="true" /> Secure checkout
             </li>
           </ul>
-
-          {!isCustomer ? (
-            <p className="pdp-guest-note">
-              You can browse freely.{" "}
-              <Link to="/login" state={{ from: location }}>
-                Login
-              </Link>{" "}
-              to buy and write reviews.
-            </p>
-          ) : null}
         </div>
       </div>
 

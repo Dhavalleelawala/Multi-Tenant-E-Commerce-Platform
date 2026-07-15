@@ -6,6 +6,12 @@
   font-family: var(--font-sans, "Poppins", system-ui, sans-serif);
 }
 
+@media (max-width: 900px) {
+  .mc-chat {
+    bottom: 4.75rem;
+  }
+}
+
 .mc-chat-fab {
   display: inline-flex;
   align-items: center;
