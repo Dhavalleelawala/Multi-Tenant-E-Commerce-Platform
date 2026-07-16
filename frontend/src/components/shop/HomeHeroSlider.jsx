@@ -55,12 +55,20 @@ const HomeHeroSlider = ({ slides = [] }) => {
           tabIndex={i === index ? 0 : -1}
         >
           {slide.image?.url ? (
-            <img src={slide.image.url} alt={slide.title} />
+            <img
+              src={slide.image.url}
+              alt={slide.title}
+              loading={i === 0 ? "eager" : "lazy"}
+              decoding="async"
+              fetchPriority={i === 0 ? "high" : "low"}
+            />
           ) : null}
           <div className="shop-hero-slide-content">
             {slide.badgeText ? (
               <span className="shop-hero-badge">{slide.badgeText}</span>
-            ) : null}
+            ) : (
+              <span className="shop-hero-brand">MultiCommerce</span>
+            )}
             <h1>{slide.title}</h1>
             {slide.subtitle ? <p>{slide.subtitle}</p> : null}
           </div>

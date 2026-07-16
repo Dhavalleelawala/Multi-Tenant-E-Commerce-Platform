@@ -112,7 +112,7 @@ const CustomerLayout = () => {
   }
 
   return (
-    <div className="shop-shell min-h-screen bg-fk-bg text-fk-text font-sans">
+    <div className="shop-shell min-h-screen bg-fk-bg text-fk-text font-sans shop-shell--cx">
       <header className="bg-fk-blue text-white sticky top-0 z-[100] shadow-[0_2px_4px_rgba(0,0,0,0.12)]">
         <div className="max-w-[1280px] mx-auto px-5 py-3 flex items-center gap-6 max-[900px]:flex-wrap max-[900px]:gap-3">
           <Link to="/customer" className="no-underline text-white shrink-0">
@@ -278,14 +278,13 @@ const CustomerLayout = () => {
         </div>
       </nav>
 
-      <main className="max-w-[1280px] mx-auto px-5 pt-4 pb-12">
+      <main className="shop-main max-w-[1280px] mx-auto px-4 sm:px-5 pt-3 pb-12">
         {!isCustomer ? (
-          <div className="bg-[#fff8e1] border border-[#ffe082] text-[#6d4c00] py-2.5 px-3.5 mb-3.5 text-[0.92rem]">
-            Viewing as guest — you can browse products.{" "}
+          <div className="shop-guest-banner">
+            Viewing as guest — browse freely.{" "}
             <Link
               to="/login"
               state={{ from: { pathname: "/customer" } }}
-              className="text-fk-blue font-semibold no-underline"
             >
               Login
             </Link>{" "}

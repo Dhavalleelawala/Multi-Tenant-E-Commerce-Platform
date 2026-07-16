@@ -57,7 +57,9 @@ const ProductCard = ({ product, storeId, highlightDeal = false }) => {
 
   return (
     <Link
-      className="relative bg-white border border-transparent rounded-sm p-3.5 no-underline text-inherit transition-[box-shadow,border-color,transform] duration-200 flex flex-col min-h-[320px] hover:shadow-fk-lg hover:border-[#f0f0f0] hover:-translate-y-0.5"
+      className={`shop-product-card relative bg-white border border-[#eef1f6] rounded-[10px] p-3.5 no-underline text-inherit transition-[box-shadow,border-color,transform] duration-200 flex flex-col min-h-[320px] hover:shadow-fk-lg hover:border-[#dbe7fb] hover:-translate-y-0.5 ${
+        highlightDeal ? "shop-product-card--deal" : ""
+      }`}
       to={`/customer/products/${product._id}`}
     >
       {highlightDeal && offer ? (
@@ -87,7 +89,7 @@ const ProductCard = ({ product, storeId, highlightDeal = false }) => {
         className="shop-product-card-media mb-3"
       />
 
-      <h3 className="m-0 mb-2 text-[0.92rem] font-medium leading-snug line-clamp-2 min-h-[2.5em]">
+      <h3 className="m-0 mb-2 text-[0.92rem] font-medium leading-snug line-clamp-2 min-h-[2.5em] text-[#212121]">
         {product.name}
       </h3>
       <span className="shop-rating">
@@ -96,14 +98,15 @@ const ProductCard = ({ product, storeId, highlightDeal = false }) => {
         {total ? <em className="shop-rating-count">({total})</em> : null}
       </span>
       <p className="shop-price">
-        {mrp > price ? <span className="shop-mrp">₹{mrp}</span> : null}₹{price}
+        {mrp > price ? <span className="shop-mrp">₹{mrp}</span> : null}
+        <span className="shop-price-now">₹{price}</span>
       </p>
       {offer ? <p className="shop-offer">{offer}% off</p> : null}
       <div className="mt-auto flex gap-2 pt-2.5">
         {isCustomer ? (
           <button
             type="button"
-            className="shop-btn shop-btn-primary flex-1 py-2.5 px-2 text-[0.78rem]"
+            className="shop-btn shop-btn-primary flex-1 py-2.5 px-2 text-[0.78rem] tracking-wide"
             onClick={handleAdd}
           >
             ADD TO CART
@@ -111,7 +114,7 @@ const ProductCard = ({ product, storeId, highlightDeal = false }) => {
         ) : (
           <button
             type="button"
-            className="shop-btn shop-btn-outline flex-1 py-2.5 px-2 text-[0.78rem]"
+            className="shop-btn shop-btn-outline flex-1 py-2.5 px-2 text-[0.78rem] tracking-wide"
             onClick={handleLoginToBuy}
           >
             LOGIN TO BUY

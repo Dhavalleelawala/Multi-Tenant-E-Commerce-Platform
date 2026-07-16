@@ -178,15 +178,14 @@ const CustomerHome = () => {
 
       {visit?.isReturning ? <WelcomeBackBanner visit={visit} /> : null}
 
-      <section className="home-intro shop-section">
+      <section className="home-intro">
         <div className="home-intro-copy">
-          <p className="home-intro-kicker">MultiCommerce marketplace</p>
+          <p className="home-intro-kicker">MultiCommerce</p>
           <h2>
-            {firstName ? `Welcome back, ${firstName}` : "Find your next favorite find"}
+            {firstName ? `Welcome back, ${firstName}` : "Shop smarter across many stores"}
           </h2>
           <p>
-            Browse by category, grab a deal, or pick something new — every product
-            shown once so shopping stays clear.
+            Clear deals, fresh arrivals, and trusted sellers — built for a fast, calm browse.
           </p>
         </div>
         <div className="home-intro-actions">
@@ -255,7 +254,12 @@ const CustomerHome = () => {
                 }
               >
                 {offer.image?.url ? (
-                  <img src={offer.image.url} alt={offer.title} loading="lazy" />
+                  <img
+                    src={offer.image.url}
+                    alt={offer.title}
+                    loading="lazy"
+                    decoding="async"
+                  />
                 ) : null}
                 <div>
                   {offer.badgeText ? <em>{offer.badgeText}</em> : null}
