@@ -2,7 +2,7 @@ import { orderApi } from "../api/services";
 import { notify } from "./notify";
 
 /**
- * Download Flipkart-style tax invoice PDF for an order.
+ * Download MultiCommerce tax invoice PDF for an order.
  */
 export async function downloadOrderInvoice(order, { onStart, onDone } = {}) {
   const orderId = order?._id || order;

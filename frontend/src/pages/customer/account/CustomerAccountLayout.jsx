@@ -5,7 +5,7 @@ import apiInstance from "../../../api/apiInstaince";
 
 const menuGroups = [
   {
-    title: "ACCOUNT SETTINGS",
+    title: "Account settings",
     icon: "fa-solid fa-user",
     items: [
       { to: "/customer/account/profile", label: "Profile Information" },
@@ -13,7 +13,7 @@ const menuGroups = [
     ],
   },
   {
-    title: "MY STUFF",
+    title: "My stuff",
     icon: "fa-solid fa-folder",
     items: [
       { to: "/customer/account/coupons", label: "My Coupons" },
@@ -57,7 +57,7 @@ const CustomerAccountLayout = () => {
 
         <NavLink to="/customer/orders" className="fk-account-orders-link">
           <i className="fa-solid fa-box" aria-hidden="true" />
-          <span>MY ORDERS</span>
+          <span>My orders</span>
           <i className="fa-solid fa-chevron-right" aria-hidden="true" />
         </NavLink>
 

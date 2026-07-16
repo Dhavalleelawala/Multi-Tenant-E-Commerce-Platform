@@ -2,46 +2,44 @@ import { Link } from "react-router-dom";
 
 const AuthLayout = ({
   title = "Login",
-  subtitle = "Get access to your Orders, Wishlist and Recommendations",
+  subtitle = "Orders, wishlist, and recommendations in one place.",
   children,
   wide = false,
 }) => {
   return (
     <div className="fk-auth-shell">
       <header className="fk-auth-topbar">
-        <Link to="/" className="fk-auth-logo">
-          <strong>MultiCommerce</strong>
-          <span>Explore Plus</span>
+        <Link to="/" className="fk-auth-logo" aria-label="MultiCommerce home">
+          MultiCommerce
         </Link>
         <nav className="fk-auth-top-links" aria-label="Account">
-          <Link to="/customer">Browse shop</Link>
+          <Link to="/customer">Shop</Link>
           <Link to="/login">Login</Link>
-          <Link to="/register">Sign up</Link>
+          <Link className="fk-auth-top-cta" to="/register">
+            Sign up
+          </Link>
         </nav>
       </header>
 
       <main className={`fk-auth-card ${wide ? "is-wide" : ""}`}>
         <aside className="fk-auth-aside">
-          <div className="fk-auth-aside-glow" aria-hidden="true" />
+          <p className="fk-auth-aside-brand">MultiCommerce</p>
           <h1>{title}</h1>
           <p>{subtitle}</p>
           <ul className="fk-auth-perks">
             <li>
-              <i className="fa-solid fa-truck-fast" aria-hidden="true" />
-              Fast delivery across India
+              <span>Delivery</span>
+              Fast fulfillment across India
             </li>
             <li>
-              <i className="fa-solid fa-shield-halved" aria-hidden="true" />
-              Secure payments with Razorpay
+              <span>Payments</span>
+              Razorpay or cash on delivery
             </li>
             <li>
-              <i className="fa-solid fa-rotate-left" aria-hidden="true" />
-              Easy returns on eligible orders
+              <span>Returns</span>
+              Simple returns on eligible orders
             </li>
           </ul>
-          <div className="fk-auth-aside-mark" aria-hidden="true">
-            <i className="fa-solid fa-bag-shopping" />
-          </div>
         </aside>
 
         <section className="fk-auth-panel">{children}</section>

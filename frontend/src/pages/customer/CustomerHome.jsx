@@ -182,10 +182,10 @@ const CustomerHome = () => {
         <div className="home-intro-copy">
           <p className="home-intro-kicker">MultiCommerce</p>
           <h2>
-            {firstName ? `Welcome back, ${firstName}` : "Shop smarter across many stores"}
+            {firstName ? `Welcome back, ${firstName}` : "Shop across many trusted stores"}
           </h2>
           <p>
-            Clear deals, fresh arrivals, and trusted sellers — built for a fast, calm browse.
+            Clear deals, fresh arrivals, and calm browsing — no account needed until checkout.
           </p>
         </div>
         <div className="home-intro-actions">

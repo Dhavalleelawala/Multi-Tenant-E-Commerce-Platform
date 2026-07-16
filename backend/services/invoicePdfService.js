@@ -1,5 +1,13 @@
 import PDFDocument from "pdfkit";
 
+const INK = "#15231c";
+const MUTED = "#5f6f66";
+const LINE = "#d8ddd8";
+const PAPER = "#f3f5f2";
+const ACCENT = "#0f6b4c";
+const ACCENT_DEEP = "#0a4f38";
+const WHITE = "#ffffff";
+
 function money(n) {
   const v = Number(n) || 0;
   return `Rs. ${v.toLocaleString("en-IN", {
@@ -9,9 +17,9 @@ function money(n) {
 }
 
 function formatDate(value) {
-  if (!value) return "-";
+  if (!value) return "—";
   const d = new Date(value);
-  if (Number.isNaN(d.getTime())) return "-";
+  if (Number.isNaN(d.getTime())) return "—";
   return d.toLocaleString("en-IN", {
     day: "2-digit",
     month: "short",
@@ -33,7 +41,6 @@ function drawText(doc, text, x, y, options = {}) {
   doc.text(String(text ?? ""), x, y, {
     lineBreak: false,
     ...options,
-    // Explicit height keeps PDFKit from spilling onto a new page
     ...(options.width && !options.height
       ? { height: options.maxHeight || 60 }
       : {}),
@@ -41,12 +48,11 @@ function drawText(doc, text, x, y, options = {}) {
 }
 
 /**
- * Build a Flipkart-style tax invoice PDF (single page for typical orders).
+ * Build a MultiCommerce tax invoice PDF (calm marketplace layout, single page).
  */
 export function buildInvoicePdf({ order, items, store, customer }) {
   return new Promise((resolve, reject) => {
     try {
-      // margin: 0 — we position everything manually (footer near edge was causing blank page 2)
       const doc = new PDFDocument({
         size: "A4",
         margin: 0,
@@ -62,74 +68,58 @@ export function buildInvoicePdf({ order, items, store, customer }) {
       doc.on("end", () => resolve(Buffer.concat(chunks)));
       doc.on("error", reject);
 
-      const pageWidth = doc.page.width; // 595.28
-      const pageHeight = doc.page.height; // 841.89
-      const left = 40;
-      const right = pageWidth - 40;
+      const pageWidth = doc.page.width;
+      const pageHeight = doc.page.height;
+      const left = 42;
+      const right = pageWidth - 42;
       const contentWidth = right - left;
-      const footerTop = pageHeight - 28;
-      const contentBottom = footerTop - 16;
+      const footerTop = pageHeight - 36;
+      const contentBottom = footerTop - 18;
       const invoiceNo = `INV-${String(order.orderNumber || order._id).replace(/^ORD-/, "")}`;
 
-      // Top accent bar
-      doc.rect(0, 0, pageWidth, 8).fill("#2874F0");
+      // Soft paper background wash at top
+      doc.rect(0, 0, pageWidth, 118).fill(PAPER);
+      doc.rect(0, 0, 6, pageHeight).fill(ACCENT);
 
-      // Header
-      doc.fillColor("#111827").font("Helvetica-Bold").fontSize(18);
-      drawText(doc, "Tax Invoice", left, 24);
+      // Brand + title
+      doc.fillColor(ACCENT).font("Helvetica-Bold").fontSize(16);
+      drawText(doc, "MultiCommerce", left, 28);
 
-      doc.font("Helvetica").fontSize(8).fillColor("#6B7280");
-      drawText(doc, "Original for Recipient", left, 46);
+      doc.fillColor(MUTED).font("Helvetica").fontSize(8);
+      drawText(doc, "Marketplace tax invoice", left, 48);
 
-      doc.fillColor("#2874F0").font("Helvetica-Bold").fontSize(13);
-      drawText(doc, "MultiCommerce", left + contentWidth / 2, 24, {
+      doc.fillColor(INK).font("Helvetica-Bold").fontSize(20);
+      drawText(doc, "Tax Invoice", left + contentWidth / 2, 28, {
         width: contentWidth / 2,
         align: "right",
       });
-      doc.fillColor("#6B7280").font("Helvetica").fontSize(8);
-      drawText(doc, "Marketplace invoice", left + contentWidth / 2, 42, {
+      doc.fillColor(MUTED).font("Helvetica").fontSize(8);
+      drawText(doc, "Original for recipient", left + contentWidth / 2, 52, {
         width: contentWidth / 2,
         align: "right",
       });
 
-      doc
-        .moveTo(left, 62)
-        .lineTo(right, 62)
-        .strokeColor("#E5E7EB")
-        .lineWidth(1)
-        .stroke();
+      // Meta cards
+      let y = 78;
+      const metaW = (contentWidth - 18) / 4;
+      const meta = [
+        ["Invoice no.", invoiceNo],
+        ["Order ID", String(order.orderNumber || "—")],
+        ["Order date", formatDate(order.createdAt)],
+        ["Invoice date", formatDate(order.paidAt || order.updatedAt || order.createdAt)],
+      ];
 
-      // Meta strip
-      let y = 72;
-      doc.fillColor("#111827").font("Helvetica-Bold").fontSize(8);
-      drawText(doc, "Invoice Number", left, y);
-      drawText(doc, "Order ID", left + 140, y);
-      drawText(doc, "Order Date", left + 290, y);
-      drawText(doc, "Invoice Date", left + 410, y);
-
-      y += 12;
-      doc.font("Helvetica").fontSize(8).fillColor("#374151");
-      drawText(doc, invoiceNo, left, y, { width: 130, maxHeight: 20 });
-      drawText(doc, String(order.orderNumber || "-"), left + 140, y, {
-        width: 140,
-        maxHeight: 20,
-      });
-      drawText(doc, formatDate(order.createdAt), left + 290, y, {
-        width: 110,
-        maxHeight: 20,
-      });
-      drawText(doc, formatDate(order.paidAt || order.createdAt), left + 410, y, {
-        width: 110,
-        maxHeight: 20,
+      meta.forEach(([label, value], i) => {
+        const x = left + i * (metaW + 6);
+        doc.roundedRect(x, y, metaW, 34, 4).fill(WHITE);
+        doc.roundedRect(x, y, metaW, 34, 4).strokeColor(LINE).lineWidth(0.8).stroke();
+        doc.fillColor(MUTED).font("Helvetica").fontSize(7);
+        drawText(doc, label.toUpperCase(), x + 8, y + 7, { width: metaW - 14, maxHeight: 10 });
+        doc.fillColor(INK).font("Helvetica-Bold").fontSize(8);
+        drawText(doc, value, x + 8, y + 18, { width: metaW - 14, maxHeight: 12 });
       });
 
-      y += 24;
-      doc
-        .moveTo(left, y)
-        .lineTo(right, y)
-        .strokeColor("#E5E7EB")
-        .stroke();
-      y += 12;
+      y = 128;
 
       // Sold by / Bill to
       const colW = (contentWidth - 16) / 2;
@@ -156,45 +146,56 @@ export function buildInvoicePdf({ order, items, store, customer }) {
             customer?.phoneNumber ? `Phone: ${customer.phoneNumber}` : "",
           ].filter(Boolean);
 
-      doc.font("Helvetica-Bold").fontSize(9).fillColor("#111827");
-      drawText(doc, "Sold By", left, y);
-      drawText(doc, "Ship / Bill To", left + colW + 16, y);
-      y += 14;
+      const partyH = Math.max(soldLines.length, billLines.length, 3) * 12 + 28;
+      doc.roundedRect(left, y, colW, partyH, 5).fill(WHITE);
+      doc.roundedRect(left, y, colW, partyH, 5).strokeColor(LINE).lineWidth(0.8).stroke();
+      doc
+        .roundedRect(left + colW + 16, y, colW, partyH, 5)
+        .fill(WHITE);
+      doc
+        .roundedRect(left + colW + 16, y, colW, partyH, 5)
+        .strokeColor(LINE)
+        .lineWidth(0.8)
+        .stroke();
 
-      doc.font("Helvetica").fontSize(8).fillColor("#374151");
-      const blockStart = y;
+      doc.fillColor(ACCENT).font("Helvetica-Bold").fontSize(8);
+      drawText(doc, "SOLD BY", left + 10, y + 10);
+      drawText(doc, "SHIP / BILL TO", left + colW + 26, y + 10);
+
+      const blockStart = y + 26;
+      doc.font("Helvetica").fontSize(8).fillColor(INK);
       soldLines.forEach((line, i) => {
-        drawText(doc, line, left, blockStart + i * 12, {
-          width: colW,
+        drawText(doc, line, left + 10, blockStart + i * 12, {
+          width: colW - 20,
           maxHeight: 12,
         });
       });
       billLines.forEach((line, i) => {
-        drawText(doc, line, left + colW + 16, blockStart + i * 12, {
-          width: colW,
+        drawText(doc, line, left + colW + 26, blockStart + i * 12, {
+          width: colW - 20,
           maxHeight: 12,
         });
       });
-      y = blockStart + Math.max(soldLines.length, billLines.length, 3) * 12 + 12;
+      y += partyH + 14;
 
       // Payment strip
-      doc.roundedRect(left, y, contentWidth, 32, 4).fill("#F3F4F6");
-      doc.fillColor("#111827").font("Helvetica-Bold").fontSize(8);
+      doc.roundedRect(left, y, contentWidth, 34, 5).fill(PAPER);
+      doc.fillColor(INK).font("Helvetica-Bold").fontSize(8);
       drawText(
         doc,
-        `Payment: ${order.paymentMethod || "-"}  |  Status: ${order.paymentStatus || "-"}`,
-        left + 10,
-        y + 6,
-        { width: contentWidth - 20, maxHeight: 12 }
+        `Payment  ·  ${order.paymentMethod || "—"}   ·   ${order.paymentStatus || "—"}`,
+        left + 12,
+        y + 7,
+        { width: contentWidth - 24, maxHeight: 12 }
       );
       if (order.paymentId) {
-        doc.font("Helvetica").fontSize(7).fillColor("#6B7280");
-        drawText(doc, `Txn / Payment ID: ${order.paymentId}`, left + 10, y + 18, {
-          width: contentWidth - 20,
+        doc.font("Helvetica").fontSize(7).fillColor(MUTED);
+        drawText(doc, `Transaction ID: ${order.paymentId}`, left + 12, y + 19, {
+          width: contentWidth - 24,
           maxHeight: 10,
         });
       }
-      y += 44;
+      y += 46;
 
       // Table header
       const cols = {
@@ -205,26 +206,26 @@ export function buildInvoicePdf({ order, items, store, customer }) {
         total: { x: left + 396, w: contentWidth - 396 },
       };
 
-      doc.rect(left, y, contentWidth, 20).fill("#2874F0");
-      doc.fillColor("#FFFFFF").font("Helvetica-Bold").fontSize(8);
-      drawText(doc, "#", cols.no.x + 4, y + 6);
-      drawText(doc, "Description", cols.desc.x, y + 6);
-      drawText(doc, "Qty", cols.qty.x, y + 6, {
+      doc.roundedRect(left, y, contentWidth, 22, 4).fill(ACCENT_DEEP);
+      doc.fillColor(WHITE).font("Helvetica-Bold").fontSize(8);
+      drawText(doc, "#", cols.no.x + 6, y + 7);
+      drawText(doc, "Item", cols.desc.x, y + 7);
+      drawText(doc, "Qty", cols.qty.x, y + 7, {
         width: cols.qty.w,
         align: "right",
       });
-      drawText(doc, "Unit Price", cols.unit.x, y + 6, {
+      drawText(doc, "Unit price", cols.unit.x, y + 7, {
         width: cols.unit.w,
         align: "right",
       });
-      drawText(doc, "Total", cols.total.x, y + 6, {
-        width: cols.total.w - 4,
+      drawText(doc, "Amount", cols.total.x, y + 7, {
+        width: cols.total.w - 8,
         align: "right",
       });
-      y += 24;
+      y += 26;
 
       const rows = Array.isArray(items) ? items : [];
-      const rowMax = 18; // keep compact on one page
+      const rowMax = 18;
       const visibleRows = rows.slice(0, rowMax);
 
       visibleRows.forEach((item, index) => {
@@ -239,17 +240,16 @@ export function buildInvoicePdf({ order, items, store, customer }) {
         const lineTotal = unit * qty;
         const rowHeight = 18;
 
-        // If we somehow run out of room, stop adding rows (avoid blank page)
         if (y + rowHeight + 120 > contentBottom) {
           return;
         }
 
         if (index % 2 === 0) {
-          doc.rect(left, y - 2, contentWidth, rowHeight).fill("#F9FAFB");
+          doc.rect(left, y - 2, contentWidth, rowHeight).fill(PAPER);
         }
 
-        doc.fillColor("#111827").font("Helvetica").fontSize(8);
-        drawText(doc, String(index + 1), cols.no.x + 4, y);
+        doc.fillColor(INK).font("Helvetica").fontSize(8);
+        drawText(doc, String(index + 1), cols.no.x + 6, y);
         drawText(doc, title, cols.desc.x, y, {
           width: cols.desc.w - 4,
           maxHeight: 14,
@@ -264,7 +264,7 @@ export function buildInvoicePdf({ order, items, store, customer }) {
         });
         doc.font("Helvetica-Bold");
         drawText(doc, money(lineTotal), cols.total.x, y, {
-          width: cols.total.w - 4,
+          width: cols.total.w - 8,
           align: "right",
         });
 
@@ -272,11 +272,11 @@ export function buildInvoicePdf({ order, items, store, customer }) {
       });
 
       if (!visibleRows.length) {
-        doc.fillColor("#6B7280").font("Helvetica").fontSize(8);
+        doc.fillColor(MUTED).font("Helvetica").fontSize(8);
         drawText(doc, "No line items found for this order.", left, y);
         y += 18;
       } else if (rows.length > visibleRows.length) {
-        doc.fillColor("#6B7280").font("Helvetica").fontSize(7);
+        doc.fillColor(MUTED).font("Helvetica").fontSize(7);
         drawText(
           doc,
           `Showing ${visibleRows.length} of ${rows.length} items.`,
@@ -286,78 +286,82 @@ export function buildInvoicePdf({ order, items, store, customer }) {
         y += 14;
       }
 
-      y += 4;
+      y += 6;
       doc
         .moveTo(left, y)
         .lineTo(right, y)
-        .strokeColor("#D1D5DB")
+        .strokeColor(LINE)
+        .lineWidth(1)
         .stroke();
-      y += 10;
+      y += 12;
 
       // Totals
-      const totalsX = left + contentWidth - 210;
+      const totalsX = left + contentWidth - 220;
       const totals = [
-        ["Item Total", money(order.subtotal)],
-        ["Shipping Fee", money(order.shippingFee)],
+        ["Item total", money(order.subtotal)],
+        ["Shipping", money(order.shippingFee)],
         ["Tax", money(order.tax)],
       ];
 
-      doc.font("Helvetica").fontSize(8).fillColor("#374151");
+      if (Number(order.discountAmount) > 0) {
+        totals.splice(1, 0, ["Discount", `− ${money(order.discountAmount)}`]);
+      }
+
+      doc.font("Helvetica").fontSize(8).fillColor(MUTED);
       for (const [label, value] of totals) {
         drawText(doc, label, totalsX, y, { width: 100 });
+        doc.fillColor(INK);
         drawText(doc, value, totalsX + 100, y, { width: 110, align: "right" });
+        doc.fillColor(MUTED);
         y += 14;
       }
 
-      doc.rect(totalsX - 6, y - 2, 216, 24).fill("#EEF5FF");
-      doc.fillColor("#111827").font("Helvetica-Bold").fontSize(10);
-      drawText(doc, "Grand Total", totalsX, y + 5, { width: 100 });
-      drawText(doc, money(order.totalAmount), totalsX + 100, y + 5, {
+      doc.roundedRect(totalsX - 8, y - 2, 220, 28, 5).fill(ACCENT);
+      doc.fillColor(WHITE).font("Helvetica-Bold").fontSize(10);
+      drawText(doc, "Grand total", totalsX, y + 8, { width: 100 });
+      drawText(doc, money(order.totalAmount), totalsX + 100, y + 8, {
         width: 110,
         align: "right",
       });
-      y += 34;
+      y += 40;
 
-      if (y + 36 < contentBottom) {
-        doc.fillColor("#6B7280").font("Helvetica").fontSize(7);
+      if (y + 40 < contentBottom) {
+        doc.fillColor(MUTED).font("Helvetica").fontSize(7);
         drawText(
           doc,
-          "Prices are inclusive of applicable taxes where charged. This is a computer-generated invoice and does not require a physical signature.",
+          "Prices are inclusive of applicable taxes where charged. This is a computer-generated invoice and does not require a signature.",
           left,
           y,
           { width: contentWidth, maxHeight: 24 }
         );
         y += 22;
 
-        doc.font("Helvetica-Bold").fontSize(8).fillColor("#111827");
-        drawText(doc, "Thank you for shopping with us!", left, y);
-        doc.font("Helvetica").fontSize(7).fillColor("#6B7280");
+        doc.font("Helvetica-Bold").fontSize(9).fillColor(ACCENT);
+        drawText(doc, "Thank you for shopping with MultiCommerce", left, y);
+        doc.font("Helvetica").fontSize(7).fillColor(MUTED);
         drawText(
           doc,
-          "For support, contact the seller using the email/phone on this invoice.",
+          "Need help? Contact the seller using the details on this invoice, or MultiCommerce support.",
           left,
-          y + 12,
+          y + 13,
           { width: contentWidth, maxHeight: 12 }
         );
       }
 
-      // Footer on every buffered page (normally just 1)
+      // Footer
       const pageRange = doc.bufferedPageRange();
       for (let i = 0; i < pageRange.count; i += 1) {
         doc.switchToPage(pageRange.start + i);
-        doc.rect(0, footerTop, pageWidth, pageHeight - footerTop).fill("#2874F0");
-        doc.fillColor("#FFFFFF").fontSize(7).font("Helvetica");
+        doc.rect(0, footerTop, pageWidth, pageHeight - footerTop).fill(INK);
+        doc.fillColor(WHITE).fontSize(7).font("Helvetica");
         drawText(
           doc,
-          `Order ${order.orderNumber || ""}  ·  ${invoiceNo}`,
+          `MultiCommerce  ·  Order ${order.orderNumber || ""}  ·  ${invoiceNo}`,
           left,
-          footerTop + 8,
+          footerTop + 12,
           { width: contentWidth, align: "center" }
         );
       }
-
-      // Drop accidental blank trailing pages
-      // PDFKit can't easily delete pages; bufferPages + no overflow text prevents them.
 
       doc.end();
     } catch (err) {

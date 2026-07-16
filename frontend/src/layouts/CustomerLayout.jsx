@@ -24,7 +24,7 @@ const accountMenu = [
 ];
 
 const moreMenu = [
-  { to: "/customer/info/contact", label: "24x7 Customer Care", icon: "fa-solid fa-headset" },
+  { to: "/customer/info/contact", label: "Customer Care", icon: "fa-solid fa-headset" },
   { to: "/customer/info/help-center", label: "Help Center", icon: "fa-solid fa-circle-question" },
   { to: "/customer/info/advertise", label: "Advertise", icon: "fa-solid fa-bullhorn" },
   {
@@ -120,54 +120,45 @@ const CustomerLayout = () => {
   }
 
   return (
-    <div className="shop-shell min-h-screen bg-fk-bg text-fk-text font-sans shop-shell--cx">
-      <header className="bg-fk-blue text-white sticky top-0 z-[100] shadow-[0_2px_4px_rgba(0,0,0,0.12)]">
-        <div className="max-w-[1280px] mx-auto px-5 py-3 flex items-center gap-6 max-[900px]:flex-wrap max-[900px]:gap-3">
-          <Link to="/customer" className="no-underline text-white shrink-0">
-            <strong className="block text-[1.35rem] italic font-bold tracking-tight leading-none">
-              MultiCommerce
-            </strong>
-            <span className="block text-[0.7rem] text-fk-yellow-accent mt-0.5">Explore Plus</span>
+    <div className="shop-shell shop-shell--cx min-h-screen bg-fk-bg text-fk-text font-sans">
+      <header className="cx-header sticky top-0 z-[100]">
+        <div className="cx-header-inner max-w-[1280px] mx-auto px-5 py-3.5 flex items-center gap-5 max-[900px]:flex-wrap max-[900px]:gap-3">
+          <Link to="/customer" className="cx-brand no-underline shrink-0">
+            MultiCommerce
           </Link>
 
-          <form
-            className="flex-1 flex max-w-[560px] bg-white rounded-sm overflow-hidden shadow-fk max-[900px]:order-3 max-[900px]:max-w-none max-[900px]:w-full"
-            onSubmit={handleSearch}
-          >
+          <form className="cx-search flex-1 flex max-w-[560px] max-[900px]:order-3 max-[900px]:max-w-none max-[900px]:w-full" onSubmit={handleSearch}>
             <input
-              className="flex-1 border-0 outline-none py-3 px-4 text-[0.95rem] font-[inherit] text-fk-text"
+              className="flex-1 border-0 outline-none bg-transparent py-2.5 px-3.5 text-[0.95rem] font-[inherit] text-fk-text"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search for products, brands and more"
+              placeholder="Search products, brands, and more"
               aria-label="Search products"
             />
-            <button
-              type="submit"
-              className="border-0 bg-white text-fk-blue px-[18px] cursor-pointer text-lg"
-              aria-label="Search"
-            >
+            <button type="submit" className="cx-search-btn" aria-label="Search">
               <i className="fa-solid fa-magnifying-glass" aria-hidden="true" />
             </button>
           </form>
 
-          <div className="flex items-center gap-[22px] ml-auto">
+          <div className="cx-header-actions flex items-center gap-1 ml-auto">
             {isCustomer ? (
               <div className="cx-bell">
                 <NotificationBell listPath="/customer/account/notifications" />
               </div>
             ) : null}
+
             {isCustomer ? (
               <div className={`shop-menu ${accountOpen ? "is-open" : ""}`} ref={accountRef}>
                 <button
                   type="button"
-                  className="shop-action-link shop-menu-trigger text-white no-underline font-medium text-[0.95rem] inline-flex items-center gap-1.5 relative bg-transparent border-0 cursor-pointer font-[inherit]"
+                  className="cx-nav-btn shop-menu-trigger"
                   onClick={toggleAccount}
                   aria-expanded={accountOpen}
                   aria-haspopup="menu"
                 >
                   <i className="fa-solid fa-user" aria-hidden="true" />
-                  {user?.firstName || "Account"}
-                  <i className={`fa-solid fa-chevron-${accountOpen ? "up" : "down"}`} aria-hidden="true" />
+                  <span className="max-[640px]:hidden">{user?.firstName || "Account"}</span>
+                  <i className={`fa-solid fa-chevron-${accountOpen ? "up" : "down"} text-[0.65rem]`} aria-hidden="true" />
                 </button>
 
                 <div className="shop-dropdown" role="menu" hidden={!accountOpen}>
@@ -201,17 +192,14 @@ const CustomerLayout = () => {
             ) : (
               <>
                 <Link
-                  className="text-white no-underline font-medium text-[0.95rem] inline-flex items-center gap-1.5"
+                  className="cx-nav-btn"
                   to="/login"
                   state={{ from: { pathname: "/customer" } }}
                 >
-                  <i className="fa-solid fa-right-to-bracket" aria-hidden="true" /> Login
+                  Login
                 </Link>
-                <Link
-                  className="text-white no-underline font-medium text-[0.95rem] inline-flex items-center gap-1.5"
-                  to="/register"
-                >
-                  <i className="fa-solid fa-user-plus" aria-hidden="true" /> Sign Up
+                <Link className="cx-nav-cta" to="/register">
+                  Sign up
                 </Link>
               </>
             )}
@@ -219,13 +207,13 @@ const CustomerLayout = () => {
             <div className={`shop-menu ${moreOpen ? "is-open" : ""}`} ref={moreRef}>
               <button
                 type="button"
-                className="shop-action-link shop-menu-trigger text-white no-underline font-medium text-[0.95rem] inline-flex items-center gap-1.5 relative bg-transparent border-0 cursor-pointer font-[inherit]"
+                className="cx-nav-btn shop-menu-trigger max-[640px]:hidden"
                 onClick={toggleMore}
                 aria-expanded={moreOpen}
                 aria-haspopup="menu"
               >
                 More
-                <i className={`fa-solid fa-chevron-${moreOpen ? "up" : "down"}`} aria-hidden="true" />
+                <i className={`fa-solid fa-chevron-${moreOpen ? "up" : "down"} text-[0.65rem]`} aria-hidden="true" />
               </button>
 
               <div className="shop-dropdown shop-dropdown-more" role="menu" hidden={!moreOpen}>
@@ -259,11 +247,12 @@ const CustomerLayout = () => {
             </div>
 
             <Link
-              className="text-white no-underline font-medium text-[0.95rem] inline-flex items-center gap-1.5 relative"
+              className="cx-nav-btn cx-cart-link relative"
               to={isCustomer ? "/customer/cart" : "/login"}
               state={isCustomer ? undefined : { from: { pathname: "/customer/cart" } }}
             >
-              <i className="fa-solid fa-cart-shopping" aria-hidden="true" /> Cart
+              <i className="fa-solid fa-bag-shopping" aria-hidden="true" />
+              <span className="max-[640px]:hidden">Cart</span>
               {isCustomer && cartCount > 0 ? (
                 <span className="shop-cart-badge">{cartCount}</span>
               ) : null}
@@ -272,11 +261,11 @@ const CustomerLayout = () => {
         </div>
       </header>
 
-      <nav className="bg-white border-b border-fk-border shadow-fk" aria-label="Categories">
-        <div className="max-w-[1280px] mx-auto px-5 pt-3.5 pb-2.5 flex gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      <nav className="cx-cats" aria-label="Categories">
+        <div className="max-w-[1280px] mx-auto px-5 py-2.5 flex gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           <NavLink to="/customer/products" end className="shop-cat-item">
             <div className="icon">
-              <i className="fa-solid fa-bolt" aria-hidden="true" />
+              <i className="fa-solid fa-border-all" aria-hidden="true" />
             </div>
             <p>All</p>
           </NavLink>
@@ -305,14 +294,11 @@ const CustomerLayout = () => {
         </div>
       </nav>
 
-      <main className="shop-main max-w-[1280px] mx-auto px-4 sm:px-5 pt-3 pb-12">
+      <main className="shop-main max-w-[1280px] mx-auto px-4 sm:px-5 pt-4 pb-12">
         {!isCustomer ? (
           <div className="shop-guest-banner">
-            Viewing as guest — browse freely.{" "}
-            <Link
-              to="/login"
-              state={{ from: { pathname: "/customer" } }}
-            >
+            Browsing as guest.{" "}
+            <Link to="/login" state={{ from: { pathname: "/customer" } }}>
               Login
             </Link>{" "}
             to use cart, orders, and account.
@@ -321,114 +307,61 @@ const CustomerLayout = () => {
         <Outlet />
       </main>
 
-      <footer className="bg-fk-footer text-white mt-6 px-5 pt-9 pb-6">
-        <div className="max-w-[1280px] mx-auto grid grid-cols-4 gap-6 text-sm max-[900px]:grid-cols-1">
+      <footer className="cx-footer mt-auto">
+        <div className="max-w-[1280px] mx-auto px-5 pt-10 pb-6 grid grid-cols-4 gap-8 text-sm max-[900px]:grid-cols-2 max-[560px]:grid-cols-1">
           <div>
-            <h4 className="m-0 mb-3 text-fk-muted text-xs uppercase tracking-wide">About</h4>
-            <Link to="/customer/info/about" className="block mb-2 text-white no-underline opacity-90 hover:underline hover:opacity-100">
-              About Us
-            </Link>
-            <Link to="/customer/info/careers" className="block mb-2 text-white no-underline opacity-90 hover:underline hover:opacity-100">
-              Careers
-            </Link>
-            <Link to="/customer/info/press" className="block mb-2 text-white no-underline opacity-90 hover:underline hover:opacity-100">
-              Press
-            </Link>
-            <Link to="/customer/info/sitemap" className="block mb-2 text-white no-underline opacity-90 hover:underline hover:opacity-100">
-              Sitemap
-            </Link>
+            <h4>About</h4>
+            <Link to="/customer/info/about">About Us</Link>
+            <Link to="/customer/info/careers">Careers</Link>
+            <Link to="/customer/info/press">Press</Link>
+            <Link to="/customer/info/sitemap">Sitemap</Link>
           </div>
           <div>
-            <h4 className="m-0 mb-3 text-fk-muted text-xs uppercase tracking-wide">Help</h4>
+            <h4>Help</h4>
             <Link
               to={isCustomer ? "/customer/orders" : "/login"}
               state={isCustomer ? undefined : { from: { pathname: "/customer/orders" } }}
-              className="block mb-2 text-white no-underline opacity-90 hover:underline hover:opacity-100"
             >
               Track Order
             </Link>
             <Link
               to={isCustomer ? "/customer/payments" : "/login"}
               state={isCustomer ? undefined : { from: { pathname: "/customer/payments" } }}
-              className="block mb-2 text-white no-underline opacity-90 hover:underline hover:opacity-100"
             >
               My Payments
             </Link>
-            <Link to="/customer/info/shipping" className="block mb-2 text-white no-underline opacity-90 hover:underline hover:opacity-100">
-              Shipping
-            </Link>
-            <Link to="/customer/info/cancellation" className="block mb-2 text-white no-underline opacity-90 hover:underline hover:opacity-100">
-              Cancellation
-            </Link>
-            <Link to="/customer/info/returns" className="block mb-2 text-white no-underline opacity-90 hover:underline hover:opacity-100">
-              Returns
-            </Link>
-            <Link to="/customer/info/faq" className="block mb-2 text-white no-underline opacity-90 hover:underline hover:opacity-100">
-              FAQ
-            </Link>
-            <Link to="/customer/info/payments" className="block mb-2 text-white no-underline opacity-90 hover:underline hover:opacity-100">
-              Payments Help
-            </Link>
-            <Link to="/customer/info/contact" className="block mb-2 text-white no-underline opacity-90 hover:underline hover:opacity-100">
-              Contact Us
-            </Link>
+            <Link to="/customer/info/shipping">Shipping</Link>
+            <Link to="/customer/info/returns">Returns</Link>
+            <Link to="/customer/info/faq">FAQ</Link>
+            <Link to="/customer/info/contact">Contact Us</Link>
           </div>
           <div>
-            <h4 className="m-0 mb-3 text-fk-muted text-xs uppercase tracking-wide">Policy</h4>
-            <Link to="/customer/info/returns" className="block mb-2 text-white no-underline opacity-90 hover:underline hover:opacity-100">
-              Return Policy
-            </Link>
-            <Link to="/customer/info/terms" className="block mb-2 text-white no-underline opacity-90 hover:underline hover:opacity-100">
-              Terms of Use
-            </Link>
-            <Link to="/customer/info/privacy" className="block mb-2 text-white no-underline opacity-90 hover:underline hover:opacity-100">
-              Privacy
-            </Link>
-            <Link to="/customer/info/cancellation" className="block mb-2 text-white no-underline opacity-90 hover:underline hover:opacity-100">
-              Cancellation Policy
-            </Link>
+            <h4>Policy</h4>
+            <Link to="/customer/info/returns">Return Policy</Link>
+            <Link to="/customer/info/terms">Terms of Use</Link>
+            <Link to="/customer/info/privacy">Privacy</Link>
+            <Link to="/customer/info/cancellation">Cancellation</Link>
           </div>
           <div>
-            <h4 className="m-0 mb-3 text-fk-muted text-xs uppercase tracking-wide">Mail Us</h4>
-            <p className="block mb-2 text-white opacity-90 m-0">MultiCommerce Internet Pvt Ltd</p>
-            <p className="block mb-2 text-white opacity-90 m-0">Ahmedabad, Gujarat, India</p>
-            <Link to="/customer/info/contact" className="block mb-2 text-white no-underline opacity-90 hover:underline hover:opacity-100">
-              support@multicommerce.local
-            </Link>
+            <h4>MultiCommerce</h4>
+            <p>Ahmedabad, Gujarat, India</p>
+            <Link to="/customer/info/contact">support@multicommerce.local</Link>
             <Link
               to={isCustomer ? "/customer/account/profile" : "/login"}
               state={isCustomer ? undefined : { from: { pathname: "/customer/account/profile" } }}
-              className="block mb-2 text-white no-underline opacity-90 hover:underline hover:opacity-100"
             >
               My Account
             </Link>
-            <Link
-              to={isCustomer ? "/customer/cart" : "/login"}
-              state={isCustomer ? undefined : { from: { pathname: "/customer/cart" } }}
-              className="block mb-2 text-white no-underline opacity-90 hover:underline hover:opacity-100"
-            >
-              Cart
-            </Link>
           </div>
         </div>
-        <div className="max-w-[1280px] mx-auto mt-7 pt-5 border-t border-white/10 flex flex-wrap gap-x-7 gap-y-[18px] items-center text-sm">
-          <PortalLink
-            portal="vendor"
-            to="/vendor/register"
-            className="inline-flex items-center gap-2 text-white no-underline opacity-95 hover:underline"
-          >
-            <i className="fa-solid fa-store" aria-hidden="true" /> Become a Seller
+        <div className="cx-footer-bar max-w-[1280px] mx-auto px-5 py-5 flex flex-wrap gap-x-6 gap-y-3 items-center text-sm">
+          <PortalLink portal="vendor" to="/vendor/register">
+            Become a Seller
           </PortalLink>
-          <Link to="/customer/info/advertise" className="inline-flex items-center gap-2 text-white no-underline opacity-95 hover:underline">
-            <i className="fa-solid fa-bullhorn" aria-hidden="true" /> Advertise
-          </Link>
-          <Link to="/customer/info/gift-cards" className="inline-flex items-center gap-2 text-white no-underline opacity-95 hover:underline">
-            <i className="fa-solid fa-gift" aria-hidden="true" /> Gift Cards
-          </Link>
-          <Link to="/customer/info/help-center" className="inline-flex items-center gap-2 text-white no-underline opacity-95 hover:underline">
-            <i className="fa-solid fa-circle-question" aria-hidden="true" /> Help Center
-          </Link>
-          <span className="ml-auto opacity-75">© {new Date().getFullYear()} MultiCommerce.com</span>
+          <Link to="/customer/info/advertise">Advertise</Link>
+          <Link to="/customer/info/gift-cards">Gift Cards</Link>
+          <Link to="/customer/info/help-center">Help Center</Link>
+          <span className="ml-auto opacity-70">© {new Date().getFullYear()} MultiCommerce</span>
         </div>
       </footer>
 

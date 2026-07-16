@@ -388,6 +388,7 @@ export const createOrder = async (req, res) => {
       const customer = await User.findById(customerId).select("email firstName");
       await sendOrderConfirmation({
         to: customer?.email,
+        firstName: customer?.firstName,
         orderNumber: order.orderNumber,
         totalAmount: order.totalAmount,
         paymentMethod: order.paymentMethod,
@@ -1181,9 +1182,12 @@ export const verifyRazorpayPayment = async (req, res) => {
     await order.save();
 
     try {
-      const customer = await User.findById(order.customerId).select("email");
+      const customer = await User.findById(order.customerId).select(
+        "email firstName"
+      );
       await sendPaymentReceipt({
         to: customer?.email,
+        firstName: customer?.firstName,
         orderNumber: order.orderNumber,
         totalAmount: order.totalAmount,
         paymentId: order.paymentId,

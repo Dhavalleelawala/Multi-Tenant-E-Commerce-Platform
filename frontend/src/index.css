@@ -1,24 +1,39 @@
-@import url("https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,500&family=Syne:wght@600;700;800&display=swap");
 @import "tailwindcss";
 
 @theme {
-  --font-sans: "Poppins", ui-sans-serif, system-ui, sans-serif;
-  --color-fk-blue: #2874f0;
-  --color-fk-blue-dark: #1a5dc9;
-  --color-fk-orange: #fb641b;
-  --color-fk-orange-hover: #e45712;
-  --color-fk-yellow: #ff9f00;
-  --color-fk-yellow-accent: #ffe500;
-  --color-fk-bg: #f1f3f6;
-  --color-fk-text: #212121;
-  --color-fk-muted: #878787;
-  --color-fk-green: #388e3c;
-  --color-fk-border: #e0e0e0;
-  --color-fk-footer: #172337;
-  --color-fk-aside-text: #c2d6ff;
-  --color-fk-perk-text: #e8f0ff;
-  --shadow-fk: 0 1px 2px rgba(0, 0, 0, 0.1);
-  --shadow-fk-lg: 0 2px 8px rgba(0, 0, 0, 0.12);
+  /* Marketplace tokens (white / charcoal / forest green) */
+  --font-sans: "DM Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Syne", ui-sans-serif, system-ui, sans-serif;
+
+  --color-cx-ink: #15231c;
+  --color-cx-muted: #5f6f66;
+  --color-cx-paper: #f3f5f2;
+  --color-cx-surface: #ffffff;
+  --color-cx-line: #d8ddd8;
+  --color-cx-accent: #0f6b4c;
+  --color-cx-accent-deep: #0a4f38;
+  --color-cx-accent-soft: #e8f3ee;
+  --color-cx-danger: #b42318;
+  --color-cx-warning: #b54708;
+
+  /* Remap legacy fk-* tokens → marketplace palette (keeps shop class names working) */
+  --color-fk-blue: #0f6b4c;
+  --color-fk-blue-dark: #0a4f38;
+  --color-fk-orange: #0f6b4c;
+  --color-fk-orange-hover: #0a4f38;
+  --color-fk-yellow: #0f6b4c;
+  --color-fk-yellow-accent: #86efac;
+  --color-fk-bg: #f3f5f2;
+  --color-fk-text: #15231c;
+  --color-fk-muted: #5f6f66;
+  --color-fk-green: #0f6b4c;
+  --color-fk-border: #d8ddd8;
+  --color-fk-footer: #15231c;
+  --color-fk-aside-text: #d1e7dc;
+  --color-fk-perk-text: #e8f3ee;
+  --shadow-fk: 0 1px 2px rgba(21, 35, 28, 0.06);
+  --shadow-fk-lg: 0 8px 24px rgba(21, 35, 28, 0.08);
 }
 
 /* Panel theme synced to html/body while vendor (or other panels) are open */

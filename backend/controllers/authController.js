@@ -8,7 +8,7 @@ import bcrypt from "bcryptjs";
 import envConfig from "../configs/envConfig.js";
 import jwt from "jsonwebtoken";
 import { generateAccessToken, generateRefreshToken, generateResetToken, hashResetToken } from "../utils/generateToken.js";
-import { sendEmail, sendOTP } from "../services/emailService.js";
+import { sendOTP, sendPasswordReset } from "../services/emailService.js";
 import { clearRefreshCookie, setRefreshCookie, readRefreshCookie, normalizePortal } from "../utils/cookieOptions.js";
 // create  User
 export const registerUser = async (req, res) => {
@@ -389,14 +389,10 @@ export const forgotPassword = async (req, res) => {
         const portalLabel =
             portal === "admin" ? "Admin" : portal === "vendor" ? "Vendor" : "Customer";
 
-        await sendEmail({
+        await sendPasswordReset({
             to: user.email,
-            subject: `${portalLabel} password reset — MultiCommerce`,
-            html: `<h2>${portalLabel} password reset</h2>
-                    <p>We received a request to reset your MultiCommerce password.</p>
-                    <p>This link expires in <strong>15 minutes</strong>.</p>
-                    <p><a href="${resetUrl}">Reset your password</a></p>
-                    <p>If you did not request this, you can ignore this email.</p>`
+            portalLabel,
+            resetUrl,
         });
 
         return res.status(200).json({

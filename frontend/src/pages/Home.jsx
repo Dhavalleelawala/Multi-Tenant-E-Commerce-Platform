@@ -33,11 +33,10 @@ const Home = () => {
     <div className="landing-page">
       <header className="landing-nav">
         <Link to="/" className="landing-brand" aria-label="MultiCommerce home">
-          <strong>MultiCommerce</strong>
-          <span>Shop many stores in one place</span>
+          MultiCommerce
         </Link>
         <nav className="landing-nav-links" aria-label="Landing">
-          <Link to="/customer">Browse shop</Link>
+          <Link to="/customer">Shop</Link>
           {!isAuthenticated ? (
             <>
               <Link to="/login">Login</Link>
@@ -55,7 +54,6 @@ const Home = () => {
                 type="button"
                 className="landing-nav-cta"
                 onClick={() => dispatch(logout())}
-                style={{ border: 0, cursor: "pointer" }}
               >
                 Logout
               </button>
@@ -73,18 +71,18 @@ const Home = () => {
           <h1 className="landing-hero-headline">
             {isAuthenticated
               ? `Welcome back, ${user?.firstName || "friend"}`
-              : "One marketplace. Hundreds of everyday finds."}
+              : "Many stores. One calm place to shop."}
           </h1>
           <p className="landing-hero-lead">
             {isAuthenticated
-              ? `Continue to your ${panelLabel} or browse the shop.`
-              : "Browse products freely across trusted sellers — login when you are ready to buy."}
+              ? `Continue to your ${panelLabel} or browse the marketplace.`
+              : "Browse freely across trusted sellers. Sign in only when you are ready to buy."}
           </p>
           <div className="landing-hero-actions">
             {isAuthenticated ? (
               <>
                 <Link className="landing-btn landing-btn-primary" to={dashboardPath}>
-                  Open your {panelLabel} panel
+                  Open {panelLabel}
                 </Link>
                 <Link className="landing-btn landing-btn-ghost" to="/customer">
                   Browse shop
@@ -93,11 +91,15 @@ const Home = () => {
             ) : (
               <>
                 <Link className="landing-btn landing-btn-primary" to="/customer">
-                  Browse shop
+                  Start shopping
                 </Link>
-                <Link className="landing-btn landing-btn-ghost" to="/login">
-                  Login
-                </Link>
+                <PortalLink
+                  className="landing-btn landing-btn-ghost"
+                  portal="vendor"
+                  to="/vendor/register"
+                >
+                  Become a seller
+                </PortalLink>
               </>
             )}
           </div>
@@ -107,19 +109,16 @@ const Home = () => {
       <section className="landing-trust" aria-label="Why shop with us">
         <div className="landing-trust-inner">
           <div className="landing-trust-item">
-            <i className="fa-solid fa-truck-fast" aria-hidden="true" />
-            <h2>Fast delivery</h2>
+            <span className="landing-trust-label">Delivery</span>
             <p>Tracked fulfillment from sellers across India.</p>
           </div>
           <div className="landing-trust-item">
-            <i className="fa-solid fa-shield-halved" aria-hidden="true" />
-            <h2>Secure checkout</h2>
+            <span className="landing-trust-label">Checkout</span>
             <p>Pay safely with Razorpay or cash on delivery.</p>
           </div>
           <div className="landing-trust-item">
-            <i className="fa-solid fa-rotate-left" aria-hidden="true" />
-            <h2>Easy returns</h2>
-            <p>Hassle-free returns on eligible orders.</p>
+            <span className="landing-trust-label">Returns</span>
+            <p>Simple returns on eligible orders.</p>
           </div>
         </div>
       </section>
@@ -143,9 +142,9 @@ const Home = () => {
                 {cat.name}
               </Link>
             ))}
-            <Link className="landing-cat" to="/customer/products">
-              <i className="fa-solid fa-arrow-right" aria-hidden="true" />
+            <Link className="landing-cat landing-cat--all" to="/customer/products">
               View all
+              <i className="fa-solid fa-arrow-right" aria-hidden="true" />
             </Link>
           </div>
         </div>
@@ -155,9 +154,7 @@ const Home = () => {
         <div className="landing-footer-inner">
           <div>
             <strong>MultiCommerce</strong>
-            <p style={{ margin: "0.35rem 0 0", fontSize: "0.85rem" }}>
-              Shop · Sell · Grow
-            </p>
+            <p>Shop many stores in one place.</p>
           </div>
           <div className="landing-footer-links">
             <Link to="/login">Login</Link>

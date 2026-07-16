@@ -93,7 +93,7 @@ const Login = () => {
   return (
     <AuthLayout
       title="Login"
-      subtitle="Get access to your Orders, Wishlist and Recommendations"
+      subtitle="Orders, wishlist, and recommendations in one place."
     >
       <h2>Welcome back</h2>
       <p className="fk-auth-lead">

@@ -57,24 +57,24 @@ const ProductCard = ({ product, storeId, highlightDeal = false }) => {
 
   return (
     <Link
-      className={`shop-product-card relative bg-white border border-[#eef1f6] rounded-[10px] p-3.5 no-underline text-inherit transition-[box-shadow,border-color,transform] duration-200 flex flex-col min-h-[320px] hover:shadow-fk-lg hover:border-[#dbe7fb] hover:-translate-y-0.5 ${
+      className={`shop-product-card relative bg-white border border-fk-border rounded-[10px] p-3.5 no-underline text-inherit transition-[box-shadow,border-color,transform] duration-200 flex flex-col min-h-[320px] hover:shadow-fk-lg hover:border-fk-blue hover:-translate-y-0.5 ${
         highlightDeal ? "shop-product-card--deal" : ""
       }`}
       to={`/customer/products/${product._id}`}
     >
       {highlightDeal && offer ? (
         <span className="shop-product-card-badge shop-product-card-badge--deal">
-          HOT DEAL
+          Deal
         </span>
       ) : offer ? (
-        <span className="shop-product-card-badge">{offer}% OFF</span>
+        <span className="shop-product-card-badge">{offer}% off</span>
       ) : null}
 
       {isCustomer ? (
         <button
           type="button"
-          className={`absolute top-2.5 right-2.5 z-[2] w-8 h-8 border-0 rounded-full bg-white/95 cursor-pointer shadow-fk ${
-            wished ? "text-[#ff4343]" : "text-[#c2c2c2] hover:text-[#ff4343]"
+          className={`absolute top-2.5 right-2.5 z-[2] w-8 h-8 border border-fk-border rounded-[8px] bg-white cursor-pointer ${
+            wished ? "text-cx-danger" : "text-fk-muted hover:text-cx-danger"
           }`}
           onClick={handleWish}
           aria-label={wished ? "Remove from wishlist" : "Add to wishlist"}
@@ -89,7 +89,7 @@ const ProductCard = ({ product, storeId, highlightDeal = false }) => {
         className="shop-product-card-media mb-3"
       />
 
-      <h3 className="m-0 mb-2 text-[0.92rem] font-medium leading-snug line-clamp-2 min-h-[2.5em] text-[#212121]">
+      <h3 className="m-0 mb-2 text-[0.92rem] font-medium leading-snug line-clamp-2 min-h-[2.5em] text-fk-text">
         {product.name}
       </h3>
       <span className="shop-rating">
@@ -106,18 +106,18 @@ const ProductCard = ({ product, storeId, highlightDeal = false }) => {
         {isCustomer ? (
           <button
             type="button"
-            className="shop-btn shop-btn-primary flex-1 py-2.5 px-2 text-[0.78rem] tracking-wide"
+            className="shop-btn shop-btn-primary flex-1 py-2.5 px-2 text-[0.78rem]"
             onClick={handleAdd}
           >
-            ADD TO CART
+            Add to cart
           </button>
         ) : (
           <button
             type="button"
-            className="shop-btn shop-btn-outline flex-1 py-2.5 px-2 text-[0.78rem] tracking-wide"
+            className="shop-btn shop-btn-outline flex-1 py-2.5 px-2 text-[0.78rem]"
             onClick={handleLoginToBuy}
           >
-            LOGIN TO BUY
+            Login to buy
           </button>
         )}
       </div>

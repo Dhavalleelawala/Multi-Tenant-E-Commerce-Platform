@@ -8,7 +8,7 @@ function slideHref(slide) {
 }
 
 /**
- * Flipkart-style hero carousel driven by admin/vendor banner CMS.
+ * Marketplace hero carousel driven by admin/vendor banner CMS.
  */
 const HomeHeroSlider = ({ slides = [] }) => {
   const [index, setIndex] = useState(0);
@@ -26,14 +26,13 @@ const HomeHeroSlider = ({ slides = [] }) => {
       <section className="shop-hero-slider shop-hero-slider--fallback">
         <div className="shop-hero-slide-content">
           <span className="shop-hero-brand">MultiCommerce</span>
-          <h1>Shop local stores. Discover daily deals.</h1>
+          <h1>Many stores. One calm place to shop.</h1>
           <p>
-            Fresh picks from trusted vendors — secure pay, trackable orders, and
-            help whenever you need it.
+            Browse trusted sellers, clear deals, and everyday essentials — sign in when you are ready to buy.
           </p>
           <div style={{ display: "flex", flexWrap: "wrap", gap: 10 }}>
             <Link className="shop-btn shop-btn-primary" to="/customer/products">
-              Shop deals
+              Start shopping
             </Link>
             <Link className="shop-btn shop-btn-outline" to="/customer/info/help-center" style={{ background: "rgba(255,255,255,0.95)" }}>
               Why shop here

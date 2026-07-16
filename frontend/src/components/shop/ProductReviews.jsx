@@ -386,7 +386,9 @@ const ProductReviews = ({ productId, onStatsChange, embedded = false }) => {
             <p>
               {isCustomer && !mine
                 ? "Be the first to rate this product and help other shoppers."
-                : "Ratings will appear here after customers leave a review."}
+                : isCustomer
+                  ? "Ratings will appear here after customers leave a review."
+                  : "Login to be the first to rate this product."}
             </p>
           </div>
         </div>
@@ -414,9 +416,12 @@ const ProductReviews = ({ productId, onStatsChange, embedded = false }) => {
 
       {!isCustomer ? (
         <div className="shop-reviews-login">
-          <p>Want to rate this product?</p>
+          <div className="shop-reviews-login-copy">
+            <p>Want to rate this product?</p>
+            <span>Login to share your experience with other shoppers.</span>
+          </div>
           <Link
-            className="shop-btn shop-btn-outline"
+            className="shop-btn shop-btn-primary"
             to="/login"
             state={{ from: location }}
           >

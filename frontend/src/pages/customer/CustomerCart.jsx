@@ -647,16 +647,17 @@ const CustomerCart = () => {
             </span>
             <span>₹{subtotal.toLocaleString("en-IN")}</span>
           </div>
-          <div className="cart-summary-row" style={{ flexDirection: "column", alignItems: "stretch", gap: 8 }}>
+          <div className="cart-summary-row cart-summary-coupon">
             <span>Coupon</span>
-            <div style={{ display: "flex", gap: 8 }}>
+            <div className="cart-coupon-row">
               <input
                 type="text"
+                className="cart-coupon-input"
                 placeholder="Enter code"
                 value={couponInput}
                 onChange={(e) => setCouponInput(e.target.value.toUpperCase())}
                 disabled={!!appliedCoupon || multiStore}
-                style={{ flex: 1, minWidth: 0 }}
+                aria-label="Coupon code"
               />
               {appliedCoupon ? (
                 <button type="button" className="shop-btn shop-btn-outline" onClick={clearCoupon}>
@@ -665,7 +666,7 @@ const CustomerCart = () => {
               ) : (
                 <button
                   type="button"
-                  className="shop-btn shop-btn-outline"
+                  className="shop-btn shop-btn-outline cart-coupon-apply"
                   onClick={applyCoupon}
                   disabled={applyingCoupon || multiStore || !couponInput.trim()}
                 >
