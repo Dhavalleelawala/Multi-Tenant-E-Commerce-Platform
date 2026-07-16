@@ -19,6 +19,9 @@ const PanelLayout = ({
   settingsPath,
   shellClassName = "",
   outletContext,
+  topbarCenter = null,
+  topbarLeadingActions = null,
+  homeLabel = "Home",
 }) => {
   const dispatch = useDispatch();
   const navigate = useNavigate();
@@ -112,7 +115,11 @@ const PanelLayout = ({
               </h2>
             </div>
           </div>
+          {topbarCenter ? (
+            <div className="panel-topbar-center">{topbarCenter}</div>
+          ) : null}
           <div className="panel-actions">
+            {topbarLeadingActions}
             {typeof onThemeToggle === "function" ? (
               <button
                 type="button"
@@ -146,7 +153,7 @@ const PanelLayout = ({
               className="panel-ghost panel-action-label"
               onClick={() => navigate(homePath)}
             >
-              Home
+              {homeLabel}
             </button>
             <button
               type="button"

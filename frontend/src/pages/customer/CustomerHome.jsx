@@ -237,9 +237,10 @@ const CustomerHome = () => {
         <section className="shop-section home-offers">
           <div className="shop-section-head">
             <div>
-              <h2>Campaign highlights</h2>
-              <p className="cx-section-sub">Curated store promotions</p>
+              <h2>Special offers</h2>
+              <p className="cx-section-sub">Limited-time deals from our stores</p>
             </div>
+            <Link to="/customer/products">VIEW ALL</Link>
           </div>
           <div className="shop-offer-rail">
             {offers.map((offer) => (
@@ -255,16 +256,32 @@ const CustomerHome = () => {
               >
                 {offer.image?.url ? (
                   <img
+                    className="shop-offer-card__image"
                     src={offer.image.url}
                     alt={offer.title}
                     loading="lazy"
                     decoding="async"
                   />
-                ) : null}
-                <div>
-                  {offer.badgeText ? <em>{offer.badgeText}</em> : null}
+                ) : (
+                  <span className="shop-offer-card__fallback" aria-hidden="true" />
+                )}
+                <div className="shop-offer-card__shade" aria-hidden="true" />
+                <div className="shop-offer-card__content">
+                  {offer.store?.storeName ? (
+                    <span className="shop-offer-card__store">
+                      <i className="fa-solid fa-store" aria-hidden="true" />
+                      {offer.store.storeName}
+                    </span>
+                  ) : null}
+                  {offer.badgeText ? (
+                    <em className="shop-offer-card__badge">{offer.badgeText}</em>
+                  ) : null}
                   <h3>{offer.title}</h3>
                   {offer.subtitle ? <p>{offer.subtitle}</p> : null}
+                  <span className="shop-offer-card__cta">
+                    Shop now
+                    <i className="fa-solid fa-arrow-right" aria-hidden="true" />
+                  </span>
                 </div>
               </Link>
             ))}

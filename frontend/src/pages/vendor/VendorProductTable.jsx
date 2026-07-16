@@ -3,7 +3,12 @@ import { Link } from "react-router-dom";
 import { productApi } from "../../api/services";
 import usePagination from "../../hooks/usePagination";
 import Pagination from "../../components/Pagination";
+import VendorRowActions from "../../components/vendor/VendorRowActions";
 import { notify } from "../../utils/notify";
+import {
+  productStatusChipClass,
+  productStatusLabel,
+} from "../../utils/vendorStatus";
 import "../../layouts/PanelLayout.css";
 
 function money(n) {
@@ -43,18 +48,27 @@ const VendorProductTable = () => {
       }
       if (!q) return true;
       return (
-        String(p.name || "").toLowerCase().includes(q) ||
-        String(p.sku || "").toLowerCase().includes(q) ||
-        String(p.brand || "").toLowerCase().includes(q) ||
-        String(p.productType || "").toLowerCase().includes(q)
+        String(p.name || "")
+          .toLowerCase()
+          .includes(q) ||
+        String(p.sku || "")
+          .toLowerCase()
+          .includes(q) ||
+        String(p.brand || "")
+          .toLowerCase()
+          .includes(q) ||
+        String(p.productType || "")
+          .toLowerCase()
+          .includes(q)
       );
     });
   }, [products, query, statusFilter]);
 
-  const { pageItems, page, setPage, totalPages, totalItems, from, to } = usePagination(
-    filtered,
-    { pageSize: 12, resetKey: `${query}:${statusFilter}` }
-  );
+  const { pageItems, page, setPage, totalPages, totalItems, from, to } =
+    usePagination(filtered, {
+      pageSize: 12,
+      resetKey: `${query}:${statusFilter}`,
+    });
 
   const pageIds = pageItems.map((p) => p._id);
   const allPageSelected =
@@ -117,7 +131,7 @@ const VendorProductTable = () => {
     }
     if (
       !window.confirm(
-        `Delete ${selectedCount} selected product(s)? This cannot be undone.`
+        `Delete ${selectedCount} selected product(s)? This cannot be undone.`,
       )
     ) {
       return;
@@ -155,7 +169,9 @@ const VendorProductTable = () => {
     }
   }
 
-  const activeCount = products.filter((p) => (p.status || "active") === "active").length;
+  const activeCount = products.filter(
+    (p) => (p.status || "active") === "active",
+  ).length;
   const inactiveCount = products.length - activeCount;
 
   return (
@@ -163,20 +179,18 @@ const VendorProductTable = () => {
       <section className="vendor-hero">
         <div className="vendor-hero-row">
           <div className="vendor-hero-copy">
-            <h2 className="page-title">All Products</h2>
-            <p className="page-subtitle">
-              Browse your catalog in a table — select rows to mark active/inactive or delete in bulk.
-            </p>
+            <h2 className="page-title">Products</h2>
+            <p className="page-subtitle">Manage your listings</p>
           </div>
           <div className="vendor-hero-actions">
             <Link className="panel-btn" to="/vendor/products">
-              <i className="fa-solid fa-plus" aria-hidden="true" /> Add / edit
+              Add product
             </Link>
           </div>
         </div>
       </section>
 
-      <div className="vendor-stat-grid vendor-mini-stats">
+      <div className="vendor-stat-grid vendor-stat-grid--plain vendor-mini-stats">
         <div className="vendor-stat">
           <p className="muted">Total</p>
           <strong>{products.length}</strong>
@@ -186,7 +200,7 @@ const VendorProductTable = () => {
           <strong>{activeCount}</strong>
         </div>
         <div className="vendor-stat">
-          <p className="muted">Inactive</p>
+          <p className="muted">Draft</p>
           <strong>{inactiveCount}</strong>
         </div>
         <div className="vendor-stat">
@@ -202,12 +216,20 @@ const VendorProductTable = () => {
           value={query}
           onChange={(e) => setQuery(e.target.value)}
         />
-        <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
-          <option value="all">All statuses</option>
+        <select
+          value={statusFilter}
+          onChange={(e) => setStatusFilter(e.target.value)}
+        >
+          <option value="all">All</option>
           <option value="active">Active</option>
-          <option value="inactive">Inactive</option>
+          <option value="inactive">Draft</option>
         </select>
-        <button type="button" className="panel-btn secondary" onClick={load} disabled={loading}>
+        <button
+          type="button"
+          className="panel-btn secondary"
+          onClick={load}
+          disabled={loading}
+        >
           Refresh
         </button>
       </div>
@@ -241,7 +263,11 @@ const VendorProductTable = () => {
             </button>
           </div>
           <div className="vendor-toolbar-group">
-            <button type="button" className="panel-btn secondary" onClick={selectAllFiltered}>
+            <button
+              type="button"
+              className="panel-btn secondary"
+              onClick={selectAllFiltered}
+            >
               Select all ({filtered.length})
             </button>
             <button
@@ -280,9 +306,13 @@ const VendorProductTable = () => {
           <tbody>
             {!loading && !pageItems.length ? (
               <tr>
-                <td colSpan={8} className="muted">
-                  No products found.{" "}
-                  <Link to="/vendor/products">Create your first product</Link>
+                <td colSpan={8}>
+                  <div className="vendor-empty">
+                    <p>No products found.</p>
+                    <Link className="panel-btn" to="/vendor/products">
+                      Add product
+                    </Link>
+                  </div>
                 </td>
               </tr>
             ) : null}
@@ -292,6 +322,7 @@ const VendorProductTable = () => {
                 product.discountPrice && product.discountPrice < product.price
                   ? product.discountPrice
                   : product.price;
+              const isActive = (product.status || "active") === "active";
               return (
                 <tr key={product._id}>
                   <td>
@@ -313,7 +344,9 @@ const VendorProductTable = () => {
                       </div>
                       <div className="table-product__meta">
                         <strong>{product.name}</strong>
-                        <div className="muted">{product.brand || "No brand"}</div>
+                        <div className="muted">
+                          {product.brand || "No brand"}
+                        </div>
                       </div>
                     </div>
                   </td>
@@ -321,7 +354,8 @@ const VendorProductTable = () => {
                   <td>{product.productType || "generic"}</td>
                   <td>
                     {money(sell)}
-                    {product.discountPrice && product.discountPrice < product.price ? (
+                    {product.discountPrice &&
+                    product.discountPrice < product.price ? (
                       <div className="muted" style={{ fontSize: "0.75rem" }}>
                         MRP {money(product.price)}
                       </div>
@@ -329,33 +363,32 @@ const VendorProductTable = () => {
                   </td>
                   <td>{product.stock ?? 0}</td>
                   <td>
-                    <span className="status-chip">{product.status || "active"}</span>
+                    <span className={productStatusChipClass(product.status)}>
+                      {productStatusLabel(product.status)}
+                    </span>
                   </td>
-                  <td className="row-actions">
-                    {(product.status || "active") === "active" ? (
-                      <button
-                        type="button"
-                        className="panel-btn secondary"
-                        onClick={() => markOne(product, "inactive")}
-                      >
-                        Inactive
-                      </button>
-                    ) : (
-                      <button
-                        type="button"
-                        className="panel-btn secondary"
-                        onClick={() => markOne(product, "active")}
-                      >
-                        Active
-                      </button>
-                    )}
-                    <button
-                      type="button"
-                      className="panel-btn danger"
-                      onClick={() => deleteOne(product)}
-                    >
-                      Delete
-                    </button>
+                  <td className="vendor-actions-cell">
+                    <VendorRowActions
+                      items={[
+                        {
+                          key: "edit",
+                          label: "Edit",
+                          to: `/vendor/products?edit=${product._id}`,
+                        },
+                        {
+                          key: "status",
+                          label: isActive ? "Unpublish" : "Publish",
+                          onClick: () =>
+                            markOne(product, isActive ? "inactive" : "active"),
+                        },
+                        {
+                          key: "delete",
+                          label: "Delete",
+                          tone: "danger",
+                          onClick: () => deleteOne(product),
+                        },
+                      ]}
+                    />
                   </td>
                 </tr>
               );

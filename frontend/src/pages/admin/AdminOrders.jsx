@@ -1,19 +1,32 @@
 import { useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { orderApi } from "../../api/services";
 import Pagination from "../../components/Pagination";
+import TableRowActions from "../../components/shared/TableRowActions";
 import usePagination from "../../hooks/usePagination";
-import "../../layouts/PanelLayout.css";
 import { notify } from "../../utils/notify";
 import { downloadOrderInvoice } from "../../utils/downloadOrderInvoice";
 import { canDownloadInvoice } from "../../utils/canDownloadInvoice";
 
-const STATUS_OPTIONS = ["Pending", "Confirmed", "Processing", "Shipped", "Delivered", "Cancelled", "Returned"];
+const STATUS_OPTIONS = [
+  "Pending",
+  "Confirmed",
+  "Processing",
+  "Shipped",
+  "Delivered",
+  "Cancelled",
+  "Returned",
+];
 
 const AdminOrders = () => {
+  const [searchParams] = useSearchParams();
   const [orders, setOrders] = useState([]);
-  const [statusFilter, setStatusFilter] = useState("all");
+  const [statusFilter, setStatusFilter] = useState(
+    () => searchParams.get("status") || "all",
+  );
   const [loading, setLoading] = useState(true);
   const [invoiceId, setInvoiceId] = useState(null);
+  const highlight = searchParams.get("highlight");
 
   async function load() {
     setLoading(true);
@@ -31,15 +44,27 @@ const AdminOrders = () => {
     load().catch(console.error);
   }, []);
 
+  useEffect(() => {
+    const status = searchParams.get("status");
+    if (status) setStatusFilter(status);
+  }, [searchParams]);
+
+  useEffect(() => {
+    if (!highlight) return;
+    const el = document.getElementById(`order-${highlight}`);
+    el?.scrollIntoView({ behavior: "smooth", block: "center" });
+  }, [highlight, orders]);
+
   const filtered = useMemo(() => {
     if (statusFilter === "all") return orders;
     return orders.filter((order) => order.orderStatus === statusFilter);
   }, [orders, statusFilter]);
 
-  const { pageItems, page, setPage, totalPages, totalItems, from, to } = usePagination(filtered, {
-    pageSize: 10,
-    resetKey: statusFilter,
-  });
+  const { pageItems, page, setPage, totalPages, totalItems, from, to } =
+    usePagination(filtered, {
+      pageSize: 10,
+      resetKey: statusFilter,
+    });
 
   async function updateStatus(orderId, status) {
     try {
@@ -52,7 +77,8 @@ const AdminOrders = () => {
   }
 
   async function removeOrder(order) {
-    if (!window.confirm(`Delete order ${order.orderNumber || order._id}?`)) return;
+    if (!window.confirm(`Delete order ${order.orderNumber || order._id}?`))
+      return;
     try {
       await orderApi.remove(order._id);
       notify.success("Order deleted.");
@@ -66,7 +92,9 @@ const AdminOrders = () => {
     <div className="stack-gap">
       <div>
         <h2 className="page-title">Orders</h2>
-        <p className="page-subtitle">Platform-wide order lifecycle across all stores.</p>
+        <p className="page-subtitle">
+          Platform-wide order lifecycle across all stores.
+        </p>
       </div>
 
       <div className="card-grid">
@@ -85,7 +113,10 @@ const AdminOrders = () => {
       </div>
 
       <div className="search-bar">
-        <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
+        <select
+          value={statusFilter}
+          onChange={(e) => setStatusFilter(e.target.value)}
+        >
           <option value="all">All statuses</option>
           {STATUS_OPTIONS.map((status) => (
             <option key={status} value={status}>
@@ -106,80 +137,42 @@ const AdminOrders = () => {
               <th>Order</th>
               <th>Customer</th>
               <th>Store</th>
+              <th>Status</th>
+              <th>Payment</th>
               <th>Total</th>
-              <th>Method</th>
-              <th>Payment status</th>
-              <th>Order status</th>
               <th>Actions</th>
             </tr>
           </thead>
           <tbody>
             {pageItems.map((order) => (
-              <tr key={order._id}>
+              <tr
+                key={order._id}
+                id={`order-${order._id}`}
+                style={
+                  highlight === order._id
+                    ? { outline: "2px solid #2563eb", outlineOffset: -2 }
+                    : undefined
+                }
+              >
                 <td>
-                  <div className="table-stack">
-                    <strong>{order.orderNumber || order._id.slice(-8)}</strong>
-                    <span className="muted">
-                      {order.createdAt ? new Date(order.createdAt).toLocaleString() : ""}
-                    </span>
-                  </div>
+                  <strong>{order.orderNumber || order._id}</strong>
                 </td>
                 <td>
-                  <div className="table-stack">
-                    <span>
-                      {order.customerId
-                        ? `${order.customerId.firstName || ""} ${order.customerId.lastName || ""}`.trim() ||
-                          order.customerId.email
-                        : "—"}
-                    </span>
-                    {order.customerId?.email ? (
-                      <span className="muted">{order.customerId.email}</span>
-                    ) : null}
-                  </div>
+                  {order.customerId ? (
+                    <>
+                      <div>
+                        {order.customerId.firstName} {order.customerId.lastName}
+                      </div>
+                      <div className="muted">{order.customerId.email}</div>
+                    </>
+                  ) : (
+                    "—"
+                  )}
                 </td>
                 <td>{order.storeId?.storeName || "—"}</td>
-                <td>₹{order.totalAmount}</td>
-                <td>{order.paymentMethod || "—"}</td>
                 <td>
-                  <span
-                    className={`status-chip status-chip--pay-${String(
-                      order.paymentStatus || "pending"
-                    )
-                      .toLowerCase()
-                      .replace(/\s+/g, "-")}`}
-                  >
-                    {order.paymentStatus || "—"}
-                  </span>
-                </td>
-                <td>
-                  <span
-                    className={`status-chip status-chip--order-${String(
-                      order.orderStatus || "pending"
-                    )
-                      .toLowerCase()
-                      .replace(/\s+/g, "-")}`}
-                  >
-                    {order.orderStatus}
-                  </span>
-                </td>
-                <td className="row-actions">
-                  {canDownloadInvoice(order) ? (
-                    <button
-                      type="button"
-                      className="panel-btn secondary"
-                      disabled={invoiceId === order._id}
-                      onClick={() =>
-                        downloadOrderInvoice(order, {
-                          onStart: () => setInvoiceId(order._id),
-                          onDone: () => setInvoiceId(null),
-                        })
-                      }
-                    >
-                      {invoiceId === order._id ? "Invoice…" : "Invoice PDF"}
-                    </button>
-                  ) : null}
                   <select
-                    defaultValue={order.orderStatus}
+                    value={order.orderStatus}
                     onChange={(e) => updateStatus(order._id, e.target.value)}
                   >
                     {STATUS_OPTIONS.map((status) => (
@@ -188,15 +181,56 @@ const AdminOrders = () => {
                       </option>
                     ))}
                   </select>
-                  <button type="button" className="panel-btn danger" onClick={() => removeOrder(order)}>
-                    Delete
-                  </button>
+                </td>
+                <td>
+                  <span className="status-chip">{order.paymentStatus}</span>
+                </td>
+                <td>
+                  {new Intl.NumberFormat("en-IN", {
+                    style: "currency",
+                    currency: "INR",
+                    maximumFractionDigits: 0,
+                  }).format(order.totalAmount || 0)}
+                </td>
+                <td className="row-actions">
+                  <TableRowActions
+                    items={[
+                      canDownloadInvoice(order)
+                        ? {
+                            key: "invoice",
+                            label: invoiceId === order._id ? "…" : "Invoice",
+                            disabled: invoiceId === order._id,
+                            onClick: async () => {
+                              setInvoiceId(order._id);
+                              try {
+                                await downloadOrderInvoice(
+                                  order._id,
+                                  order.orderNumber
+                                );
+                              } catch (err) {
+                                notify.fromError(err, "Invoice download failed.");
+                              } finally {
+                                setInvoiceId(null);
+                              }
+                            },
+                          }
+                        : null,
+                      {
+                        key: "delete",
+                        label: "Delete",
+                        tone: "danger",
+                        onClick: () => removeOrder(order),
+                      },
+                    ]}
+                  />
                 </td>
               </tr>
             ))}
           </tbody>
         </table>
-        {!loading && filtered.length === 0 ? <p className="muted">No orders found.</p> : null}
+        {!loading && filtered.length === 0 ? (
+          <p className="muted">No orders found.</p>
+        ) : null}
         <Pagination
           page={page}
           totalPages={totalPages}

@@ -1,12 +1,24 @@
 /**
  * Shared Axios client for MultiCommerce API.
  * Attaches Bearer token; on 401 refreshes via cookie and retries the request.
+ *
+ * In multi-portal mode, refresh uses a portal-scoped cookie so customer /
+ * vendor / admin sessions do not overwrite each other.
  */
 import axios from "axios";
 import store from "../app/store";
 import { loginSuccess, logout, setToken } from "../features/user/userSlice";
+import { resolvePortal } from "../utils/portal";
 
-const baseURL = import.meta.env.VITE_API_URL || "http://localhost:3000/api";
+/** Dev: same-origin `/api` via Vite proxy. Prod: VITE_API_URL. */
+const baseURL =
+  import.meta.env.DEV
+    ? "/api"
+    : import.meta.env.VITE_API_URL || "http://localhost:3000/api";
+
+function activePortal() {
+  return resolvePortal() || "customer";
+}
 
 const apiInstance = axios.create({
   baseURL,
@@ -18,6 +30,7 @@ apiInstance.interceptors.request.use((config) => {
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
   }
+  config.headers["X-App-Portal"] = activePortal();
   return config;
 });
 
@@ -44,11 +57,15 @@ function shouldSkipRefresh(config = {}) {
 }
 
 async function requestNewAccessToken() {
+  const portal = activePortal();
   // Use plain axios so we don't recurse through interceptors
   const { data } = await axios.post(
     `${baseURL}/auth/refresh`,
-    {},
-    { withCredentials: true }
+    { portal },
+    {
+      withCredentials: true,
+      headers: { "X-App-Portal": portal },
+    }
   );
   const accessToken = data.accessToken;
   if (!accessToken) {

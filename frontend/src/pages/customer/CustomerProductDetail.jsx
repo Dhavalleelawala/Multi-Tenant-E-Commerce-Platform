@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
-import { productApi, unwrapList } from "../../api/services";
+import { productApi, storeApi, unwrapList } from "../../api/services";
 import ProductCard from "../../components/shop/ProductCard";
 import ProductReviews from "../../components/shop/ProductReviews";
 import { addToCart } from "../../features/cart/cartSlice";
@@ -28,6 +28,7 @@ const CustomerProductDetail = () => {
   const location = useLocation();
   const { isCustomer, requireAuth } = useRequireCustomerAuth();
   const [product, setProduct] = useState(null);
+  const [storeInfo, setStoreInfo] = useState(null);
   const [related, setRelated] = useState([]);
   const [loading, setLoading] = useState(true);
   const [activeImage, setActiveImage] = useState(0);
@@ -39,9 +40,28 @@ const CustomerProductDetail = () => {
     state.wishlist.items.some((item) => item.productId === id)
   );
 
+  const productStoreId = product?.store?._id || product?.store || null;
+
+  useEffect(() => {
+    if (!productStoreId) return undefined;
+    let active = true;
+    storeApi
+      .getById(productStoreId)
+      .then((res) => {
+        if (active) setStoreInfo(res.data?.data || res.data || null);
+      })
+      .catch(() => {
+        if (active) setStoreInfo(null);
+      });
+    return () => {
+      active = false;
+    };
+  }, [productStoreId]);
+
   useEffect(() => {
     let active = true;
     setProduct(null);
+    setStoreInfo(null);
     setRelated([]);
     setActiveImage(0);
     setSelected({});
@@ -478,15 +498,74 @@ const CustomerProductDetail = () => {
 
           <ul className="pdp-perks">
             <li>
-              <i className="fa-solid fa-truck-fast" aria-hidden="true" /> Free delivery
+              <i className="fa-solid fa-truck-fast" aria-hidden="true" />{" "}
+              {(() => {
+                const fee = storeInfo?.shippingFee;
+                const freeAbove = storeInfo?.freeShippingAbove;
+                if (freeAbove && price >= freeAbove) return "Free delivery";
+                if (fee === 0) return "Free delivery";
+                if (fee > 0) return `Delivery ₹${fee}`;
+                return "Fast delivery";
+              })()}
             </li>
             <li>
-              <i className="fa-solid fa-rotate-left" aria-hidden="true" /> Easy returns
+              <i className="fa-solid fa-rotate-left" aria-hidden="true" />{" "}
+              {storeInfo?.returnPolicy ? "Returns available" : "Easy returns"}
             </li>
             <li>
               <i className="fa-solid fa-shield-halved" aria-hidden="true" /> Secure checkout
             </li>
           </ul>
+
+          {product.store?.storeName ? (
+            <div className="pdp-store-card">
+              <div className="pdp-store-card__head">
+                <span className="pdp-store-card__avatar" aria-hidden="true">
+                  <i className="fa-solid fa-store" />
+                </span>
+                <div className="pdp-store-card__id">
+                  <span className="pdp-store-card__label">Sold by</span>
+                  <Link
+                    className="pdp-store-card__name"
+                    to={storeId ? `/customer/stores/${storeId}` : "#"}
+                  >
+                    {product.store.storeName}
+                  </Link>
+                </div>
+                {storeId ? (
+                  <Link className="pdp-store-card__visit" to={`/customer/stores/${storeId}`}>
+                    Visit store
+                  </Link>
+                ) : null}
+              </div>
+              <ul className="pdp-store-card__facts">
+                <li>
+                  <i className="fa-solid fa-truck" aria-hidden="true" />
+                  <span>
+                    {storeInfo?.freeShippingAbove
+                      ? `Free delivery above ₹${storeInfo.freeShippingAbove}`
+                      : storeInfo?.shippingFee > 0
+                        ? `Shipping ₹${storeInfo.shippingFee}`
+                        : "Free shipping"}
+                    {storeInfo?.estimatedDeliveryDays
+                      ? ` · ~${storeInfo.estimatedDeliveryDays} days`
+                      : ""}
+                  </span>
+                </li>
+                <li>
+                  <i className="fa-solid fa-rotate-left" aria-hidden="true" />
+                  <span>
+                    {storeInfo?.returnPolicy ||
+                      "Standard returns as per platform policy."}
+                  </span>
+                </li>
+                <li>
+                  <i className="fa-solid fa-shield-halved" aria-hidden="true" />
+                  <span>Buyer protection on eligible orders.</span>
+                </li>
+              </ul>
+            </div>
+          ) : null}
         </div>
       </div>
 

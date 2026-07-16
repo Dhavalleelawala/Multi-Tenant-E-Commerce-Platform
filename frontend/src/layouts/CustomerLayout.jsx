@@ -6,6 +6,8 @@ import apiInstance from "../api/apiInstaince";
 import { categoryApi } from "../api/services";
 import { getCategoryIcon } from "../utils/categoryIcons";
 import CustomerSupportChat from "../components/chat/CustomerSupportChat";
+import NotificationBell from "../components/notifications/NotificationBell";
+import PortalLink from "../components/PortalLink";
 import {
   readShopCache,
   writeShopCache,
@@ -15,6 +17,7 @@ import {
 const accountMenu = [
   { to: "/customer/account/profile", label: "My Profile", icon: "fa-solid fa-user" },
   { to: "/customer/orders", label: "Orders", icon: "fa-solid fa-box" },
+  { to: "/customer/account/notifications", label: "Notifications", icon: "fa-solid fa-bell" },
   { to: "/customer/payments", label: "Payments", icon: "fa-solid fa-credit-card" },
   { to: "/customer/account/wishlist", label: "Wishlist", icon: "fa-solid fa-heart" },
   { to: "/customer/account/coupons", label: "Coupons", icon: "fa-solid fa-ticket" },
@@ -24,7 +27,12 @@ const moreMenu = [
   { to: "/customer/info/contact", label: "24x7 Customer Care", icon: "fa-solid fa-headset" },
   { to: "/customer/info/help-center", label: "Help Center", icon: "fa-solid fa-circle-question" },
   { to: "/customer/info/advertise", label: "Advertise", icon: "fa-solid fa-bullhorn" },
-  { to: "/vendor/register", label: "Become a Seller", icon: "fa-solid fa-store" },
+  {
+    to: "/vendor/register",
+    label: "Become a Seller",
+    icon: "fa-solid fa-store",
+    portal: "vendor",
+  },
 ];
 
 const CustomerLayout = () => {
@@ -144,6 +152,11 @@ const CustomerLayout = () => {
 
           <div className="flex items-center gap-[22px] ml-auto">
             {isCustomer ? (
+              <div className="cx-bell">
+                <NotificationBell listPath="/customer/account/notifications" />
+              </div>
+            ) : null}
+            {isCustomer ? (
               <div className={`shop-menu ${accountOpen ? "is-open" : ""}`} ref={accountRef}>
                 <button
                   type="button"
@@ -216,18 +229,32 @@ const CustomerLayout = () => {
               </button>
 
               <div className="shop-dropdown shop-dropdown-more" role="menu" hidden={!moreOpen}>
-                {moreMenu.map((item) => (
-                  <Link
-                    key={item.label}
-                    to={item.to}
-                    className="shop-dropdown-item"
-                    role="menuitem"
-                    onClick={() => setMoreOpen(false)}
-                  >
-                    <i className={item.icon} aria-hidden="true" />
-                    <span>{item.label}</span>
-                  </Link>
-                ))}
+                {moreMenu.map((item) =>
+                  item.portal ? (
+                    <PortalLink
+                      key={item.label}
+                      portal={item.portal}
+                      to={item.to}
+                      className="shop-dropdown-item"
+                      role="menuitem"
+                      onClick={() => setMoreOpen(false)}
+                    >
+                      <i className={item.icon} aria-hidden="true" />
+                      <span>{item.label}</span>
+                    </PortalLink>
+                  ) : (
+                    <Link
+                      key={item.label}
+                      to={item.to}
+                      className="shop-dropdown-item"
+                      role="menuitem"
+                      onClick={() => setMoreOpen(false)}
+                    >
+                      <i className={item.icon} aria-hidden="true" />
+                      <span>{item.label}</span>
+                    </Link>
+                  )
+                )}
               </div>
             </div>
 
@@ -385,9 +412,13 @@ const CustomerLayout = () => {
           </div>
         </div>
         <div className="max-w-[1280px] mx-auto mt-7 pt-5 border-t border-white/10 flex flex-wrap gap-x-7 gap-y-[18px] items-center text-sm">
-          <Link to="/vendor/register" className="inline-flex items-center gap-2 text-white no-underline opacity-95 hover:underline">
+          <PortalLink
+            portal="vendor"
+            to="/vendor/register"
+            className="inline-flex items-center gap-2 text-white no-underline opacity-95 hover:underline"
+          >
             <i className="fa-solid fa-store" aria-hidden="true" /> Become a Seller
-          </Link>
+          </PortalLink>
           <Link to="/customer/info/advertise" className="inline-flex items-center gap-2 text-white no-underline opacity-95 hover:underline">
             <i className="fa-solid fa-bullhorn" aria-hidden="true" /> Advertise
           </Link>

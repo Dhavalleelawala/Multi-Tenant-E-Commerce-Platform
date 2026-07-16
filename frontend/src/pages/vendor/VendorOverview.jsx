@@ -14,44 +14,7 @@ const formatCurrency = (value) =>
     maximumFractionDigits: 0,
   }).format(value || 0);
 
-const QUICK_LINKS = [
-  {
-    to: "/vendor/products",
-    icon: "fa-solid fa-plus",
-    title: "Add product",
-    blurb: "Create or edit catalog items",
-  },
-  {
-    to: "/vendor/product-table",
-    icon: "fa-solid fa-table",
-    title: "All products",
-    blurb: "Bulk mark or delete in a table",
-  },
-  {
-    to: "/vendor/orders",
-    icon: "fa-solid fa-box",
-    title: "Orders",
-    blurb: "Fulfill and track customer orders",
-  },
-  {
-    to: "/vendor/inventory",
-    icon: "fa-solid fa-clipboard-list",
-    title: "Inventory",
-    blurb: "Keep stock levels accurate",
-  },
-  {
-    to: "/vendor/payments",
-    icon: "fa-solid fa-credit-card",
-    title: "Payments",
-    blurb: "Review settlements and payouts",
-  },
-  {
-    to: "/vendor/settings",
-    icon: "fa-solid fa-sliders",
-    title: "Settings",
-    blurb: "Theme and workspace preferences",
-  },
-];
+const LOW_STOCK = 10;
 
 const VendorOverview = () => {
   const user = useSelector((state) => state.user.user);
@@ -63,6 +26,7 @@ const VendorOverview = () => {
     revenue: 0,
     store: null,
     ordersList: [],
+    productsList: [],
   });
 
   useEffect(() => {
@@ -92,6 +56,7 @@ const VendorOverview = () => {
           stock: products.reduce((sum, item) => sum + (item.stock || 0), 0),
           revenue: paid.reduce((sum, o) => sum + (o.totalAmount || 0), 0),
           ordersList: Array.isArray(orders) ? orders : [],
+          productsList: Array.isArray(products) ? products : [],
         });
       } catch (err) {
         console.error(err);
@@ -133,99 +98,183 @@ const VendorOverview = () => {
     return Object.entries(counts).map(([label, count]) => ({ label, count }));
   }, [stats.ordersList]);
 
-  const greeting = useMemo(() => {
-    const hour = new Date().getHours();
-    if (hour < 12) return "Good morning";
-    if (hour < 17) return "Good afternoon";
-    return "Good evening";
-  }, []);
+  const needsFulfill = useMemo(
+    () =>
+      stats.ordersList.filter((o) =>
+        ["Pending", "Confirmed", "Processing"].includes(o.orderStatus || "Pending")
+      ).length,
+    [stats.ordersList]
+  );
+
+  const lowStockCount = useMemo(
+    () =>
+      stats.productsList.filter((p) => {
+        const stock = Number(p.stock ?? 0);
+        const variantLow = (p.variants || []).some(
+          (v) => Number(v.stock ?? 0) <= LOW_STOCK
+        );
+        return stock <= LOW_STOCK || variantLow;
+      }).length,
+    [stats.productsList]
+  );
+
+  const setupSteps = useMemo(() => {
+    const hasStore = Boolean(stats.store?._id);
+    const hasShipping =
+      hasStore &&
+      (stats.store.shippingFee != null || stats.store.estimatedDeliveryDays != null);
+    const hasProduct = stats.products > 0;
+    return [
+      {
+        done: hasStore,
+        label: "Create store",
+        to: "/vendor/store",
+      },
+      {
+        done: hasShipping,
+        label: "Set shipping",
+        to: "/vendor/shipping",
+      },
+      {
+        done: hasProduct,
+        label: "Add a product",
+        to: "/vendor/products",
+      },
+    ];
+  }, [stats.store, stats.products]);
+
+  const setupIncomplete = setupSteps.some((s) => !s.done);
+
+  const tasks = useMemo(() => {
+    const list = [];
+    if (!loading && setupIncomplete) {
+      const next = setupSteps.find((s) => !s.done);
+      if (next) {
+        list.push({
+          key: "setup",
+          count: setupSteps.filter((s) => !s.done).length,
+          label: `Finish setup · ${next.label}`,
+          to: next.to,
+        });
+      }
+    }
+    if (needsFulfill > 0) {
+      list.push({
+        key: "orders",
+        count: needsFulfill,
+        label: needsFulfill === 1 ? "order to fulfill" : "orders to fulfill",
+        to: "/vendor/orders",
+      });
+    }
+    if (lowStockCount > 0) {
+      list.push({
+        key: "stock",
+        count: lowStockCount,
+        label: lowStockCount === 1 ? "low-stock item" : "low-stock items",
+        to: "/vendor/alerts",
+      });
+    }
+    return list;
+  }, [loading, setupIncomplete, setupSteps, needsFulfill, lowStockCount]);
 
   return (
     <div className="stack-gap">
       <section className="vendor-hero">
         <div className="vendor-hero-row">
           <div className="vendor-hero-copy">
-            <p className="muted" style={{ marginBottom: 4 }}>
-              {greeting}
-              {user?.firstName ? `, ${user.firstName}` : ""}
-            </p>
-            <h2 className="page-title">Vendor dashboard</h2>
+            <h2 className="page-title">Home</h2>
             <p className="page-subtitle">
               {stats.store?.storeName
-                ? `Running ${stats.store.storeName} — track catalog, orders, and revenue in one place.`
-                : "Set up your store, then manage catalog, inventory, and sales from here."}
+                ? `Store: ${stats.store.storeName}`
+                : "Here’s what needs your attention"}
             </p>
           </div>
           <div className="vendor-hero-actions">
             <Link className="panel-btn" to="/vendor/products">
-              <i className="fa-solid fa-plus" aria-hidden="true" /> New product
+              Add product
             </Link>
             <Link className="panel-btn secondary" to="/vendor/orders">
-              View orders
+              Orders
             </Link>
           </div>
         </div>
       </section>
 
-      <div className="vendor-stat-grid">
+      <section className="form-card vendor-home-tasks">
+        <h3 className="vendor-section-title">Needs attention</h3>
+        {loading ? (
+          <p className="muted">Loading…</p>
+        ) : tasks.length ? (
+          <ul className="vendor-task-list">
+            {tasks.map((t) => (
+              <li key={t.key}>
+                <Link to={t.to} className="vendor-task-link">
+                  <span className="vendor-task-count">{t.count}</span>
+                  <span>{t.label}</span>
+                  <i className="fa-solid fa-chevron-right" aria-hidden="true" />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="muted" style={{ margin: 0 }}>
+            You’re all caught up. No open fulfillments or low stock.
+          </p>
+        )}
+
+        {setupIncomplete && !loading ? (
+          <ol className="vendor-setup-list">
+            {setupSteps.map((step) => (
+              <li key={step.label} className={step.done ? "is-done" : ""}>
+                <i
+                  className={`fa-solid ${step.done ? "fa-circle-check" : "fa-circle"}`}
+                  aria-hidden="true"
+                />
+                {step.done ? (
+                  <span>{step.label}</span>
+                ) : (
+                  <Link to={step.to}>{step.label}</Link>
+                )}
+              </li>
+            ))}
+          </ol>
+        ) : null}
+      </section>
+
+      <div className="vendor-stat-grid vendor-stat-grid--plain">
         <div className="vendor-stat">
-          <div className="vendor-stat-icon">
-            <i className="fa-solid fa-shop" aria-hidden="true" />
-          </div>
-          <p className="muted">Store</p>
-          <strong>{stats.store?.storeName || "Not created"}</strong>
-          <Link to="/vendor/store" className="vendor-stat-link">
-            Manage store →
+          <p className="muted">Products</p>
+          <strong>{loading ? "…" : stats.products}</strong>
+          <Link to="/vendor/product-table" className="vendor-stat-link">
+            All products
           </Link>
         </div>
         <div className="vendor-stat">
-          <div className="vendor-stat-icon">
-            <i className="fa-solid fa-boxes-stacked" aria-hidden="true" />
-          </div>
-          <p className="muted">Products</p>
-          <strong>{loading ? "…" : stats.products}</strong>
-        </div>
-        <div className="vendor-stat">
-          <div className="vendor-stat-icon">
-            <i className="fa-solid fa-bag-shopping" aria-hidden="true" />
-          </div>
           <p className="muted">Orders</p>
           <strong>{loading ? "…" : stats.orders}</strong>
+          <Link to="/vendor/orders" className="vendor-stat-link">
+            View orders
+          </Link>
         </div>
         <div className="vendor-stat">
-          <div className="vendor-stat-icon">
-            <i className="fa-solid fa-warehouse" aria-hidden="true" />
-          </div>
           <p className="muted">Stock units</p>
           <strong>{loading ? "…" : stats.stock}</strong>
+          <Link to="/vendor/inventory" className="vendor-stat-link">
+            Inventory
+          </Link>
         </div>
         <div className="vendor-stat">
-          <div className="vendor-stat-icon">
-            <i className="fa-solid fa-indian-rupee-sign" aria-hidden="true" />
-          </div>
           <p className="muted">Paid revenue</p>
           <strong>{loading ? "…" : formatCurrency(stats.revenue)}</strong>
+          <Link to="/vendor/payments" className="vendor-stat-link">
+            Payments
+          </Link>
         </div>
       </div>
 
-      <section>
-        <h3 className="vendor-section-title">Quick actions</h3>
-        <div className="vendor-quick-grid">
-          {QUICK_LINKS.map((item) => (
-            <Link key={item.to} className="vendor-quick-link" to={item.to}>
-              <i className={item.icon} aria-hidden="true" />
-              <div>
-                <strong>{item.title}</strong>
-                <span>{item.blurb}</span>
-              </div>
-            </Link>
-          ))}
-        </div>
-      </section>
-
       <div className="vendor-charts">
         <section className="dashboard-panel">
-          <h3>Revenue & orders (7 days)</h3>
+          <h3>Last 7 days</h3>
           <SalesAreaChart data={daily} />
         </section>
         <section className="dashboard-panel">

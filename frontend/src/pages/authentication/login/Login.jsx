@@ -4,6 +4,8 @@ import { useDispatch } from "react-redux";
 import apiInstance from "../../../api/apiInstaince";
 import { loginSuccess } from "../../../features/user/userSlice";
 import AuthLayout from "../../../layouts/AuthLayout";
+import PortalLink from "../../../components/PortalLink";
+import { openPortalInNewTab } from "../../../utils/portal";
 import { notify } from "../../../utils/notify";
 
 const emailOk = (value) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim());
@@ -61,12 +63,16 @@ const Login = () => {
     } catch (err) {
       if (err.response?.data?.useAdminPortal) {
         notify.info(err.response.data.message || "Use the admin portal to sign in.");
-        navigate("/admin/login");
+        if (!openPortalInNewTab("admin", "/admin/login")) {
+          navigate("/admin/login");
+        }
         return;
       }
       if (err.response?.data?.useVendorPortal) {
         notify.info(err.response.data.message || "Use the seller portal to sign in.");
-        navigate("/vendor/login");
+        if (!openPortalInNewTab("vendor", "/vendor/login")) {
+          navigate("/vendor/login");
+        }
         return;
       }
       if (err.response?.data?.requiresVerification) {
@@ -155,7 +161,9 @@ const Login = () => {
           <br />
           <Link to="/customer">Continue browsing as guest</Link>
           {" · "}
-          <Link to="/vendor/login">Seller login</Link>
+          <PortalLink portal="vendor" to="/vendor/login">
+            Seller login
+          </PortalLink>
         </div>
       </form>
     </AuthLayout>

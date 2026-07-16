@@ -118,3 +118,4 @@ Frontend ──► API ──► MongoDB
 2. **Scope by ownership** (vendorId / storeId / customerId).  
 3. **Keep carts client-side** until checkout posts to `/order/create`.  
 4. **Document modules** in comments at the top of each major file.  
+5. **Vendor-focused design** (requirements → architecture → roadmap): [docs/vendor/SYSTEM-DESIGN.md](./vendor/SYSTEM-DESIGN.md).  

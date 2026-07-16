@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";
 import { useSelector } from "react-redux";
 import { categoryApi, productApi, storeApi } from "../../api/services";
 import RichTextEditor from "../../components/editor/RichTextEditor";
+import MediaPickerModal from "../../components/shop/MediaPickerModal";
 import Pagination from "../../components/Pagination";
 import usePagination from "../../hooks/usePagination";
 import { notify } from "../../utils/notify";
@@ -16,8 +18,8 @@ import {
 const STEPS = [
   { id: 1, label: "Basics" },
   { id: 2, label: "Description" },
-  { id: 3, label: "Versions" },
-  { id: 4, label: "Specs & photos" },
+  { id: 3, label: "Models" },
+  { id: 4, label: "Photos" },
 ];
 
 const emptyForm = () => ({
@@ -39,7 +41,15 @@ const emptyForm = () => ({
   variants: [{ stock: 0 }],
 });
 
-function OptionTagInput({ label, placeholder, values, draft, onDraft, onAdd, onRemove }) {
+function OptionTagInput({
+  label,
+  placeholder,
+  values,
+  draft,
+  onDraft,
+  onAdd,
+  onRemove,
+}) {
   return (
     <div className="vp-option-field">
       <div className="vp-option-head">
@@ -81,6 +91,7 @@ function OptionTagInput({ label, placeholder, values, draft, onDraft, onAdd, onR
 
 const VendorProducts = () => {
   const user = useSelector((state) => state.user.user);
+  const [searchParams, setSearchParams] = useSearchParams();
   const [store, setStore] = useState(null);
   const [products, setProducts] = useState([]);
   const [categories, setCategories] = useState([]);
@@ -99,10 +110,13 @@ const VendorProducts = () => {
   const [bulkImporting, setBulkImporting] = useState(false);
   const [bulkResult, setBulkResult] = useState(null);
   const [showBulk, setShowBulk] = useState(false);
+  const [galleryPicked, setGalleryPicked] = useState([]);
+  const [initialImageIds, setInitialImageIds] = useState([]);
+  const [pickerOpen, setPickerOpen] = useState(false);
 
   const template = useMemo(
     () => getProductTypeTemplate(form.productType),
-    [form.productType]
+    [form.productType],
   );
 
   async function loadProducts() {
@@ -118,7 +132,9 @@ const VendorProducts = () => {
           categoryApi.list(),
         ]);
         setStore(storeRes.data.data);
-        const cats = Array.isArray(catRes.data) ? catRes.data : catRes.data?.data || [];
+        const cats = Array.isArray(catRes.data)
+          ? catRes.data
+          : catRes.data?.data || [];
         setCategories(cats);
         await loadProducts();
       } catch (err) {
@@ -203,7 +219,7 @@ const VendorProducts = () => {
   function removeOptionValue(key, value) {
     setOptionValues(
       key,
-      getOptionValues(key).filter((v) => v !== value)
+      getOptionValues(key).filter((v) => v !== value),
     );
   }
 
@@ -217,11 +233,14 @@ const VendorProducts = () => {
       .filter((g) => g.values.length);
 
     const baseMrp = form.price !== "" ? Number(form.price) : "";
-    const baseSell = form.discountPrice !== "" ? Number(form.discountPrice) : "";
+    const baseSell =
+      form.discountPrice !== "" ? Number(form.discountPrice) : "";
 
     const combos = buildVariantCombos(optionGroups).map((row) => {
       const existing = form.variants.find((v) =>
-        optionGroups.every((g) => String(v[g.key] || "") === String(row[g.key] || ""))
+        optionGroups.every(
+          (g) => String(v[g.key] || "") === String(row[g.key] || ""),
+        ),
       );
       return {
         ...row,
@@ -246,7 +265,7 @@ const VendorProducts = () => {
     notify.success(
       combos.length
         ? `${combos.length} versions ready — set MRP, selling price & stock for each.`
-        : "No versions yet — add color/storage first."
+        : "No versions yet — add color/storage first.",
     );
   }
 
@@ -260,7 +279,8 @@ const VendorProducts = () => {
 
   function applyBasePriceToAllVersions() {
     const baseMrp = form.price !== "" ? Number(form.price) : "";
-    const baseSell = form.discountPrice !== "" ? Number(form.discountPrice) : "";
+    const baseSell =
+      form.discountPrice !== "" ? Number(form.discountPrice) : "";
     setForm((prev) => ({
       ...prev,
       variants: prev.variants.map((v) => ({
@@ -275,6 +295,8 @@ const VendorProducts = () => {
   function resetForm() {
     setForm(emptyForm());
     setImages([]);
+    setGalleryPicked([]);
+    setInitialImageIds([]);
     setEditingId(null);
     setStep(1);
   }
@@ -291,8 +313,10 @@ const VendorProducts = () => {
       notify.warning("Create a store first.");
       return;
     }
-    if (!editingId && !images.length) {
-      notify.warning("Add at least one product image in step 4.");
+    if (!images.length && !galleryPicked.length) {
+      notify.warning(
+        "Add at least one photo (upload or Media library) in step 4.",
+      );
       setStep(4);
       return;
     }
@@ -317,10 +341,14 @@ const VendorProducts = () => {
         const combos = buildVariantCombos(optionGroupsPreview).map((row) => {
           const existing = workingVariants.find((v) =>
             optionGroupsPreview.every(
-              (g) => String(v[g.key] || "") === String(row[g.key] || "")
-            )
+              (g) => String(v[g.key] || "") === String(row[g.key] || ""),
+            ),
           );
-          return { ...row, stock: existing?.stock ?? 0, price: existing?.price };
+          return {
+            ...row,
+            stock: existing?.stock ?? 0,
+            price: existing?.price,
+          };
         });
         workingVariants = combos.length ? combos : workingVariants;
       }
@@ -366,7 +394,8 @@ const VendorProducts = () => {
       formData.append("description", form.description);
       formData.append("shortDescription", form.shortDescription || "");
       formData.append("price", form.price);
-      if (form.discountPrice !== "") formData.append("discountPrice", form.discountPrice);
+      if (form.discountPrice !== "")
+        formData.append("discountPrice", form.discountPrice);
       formData.append("stock", String(stock));
       formData.append("brand", form.brand || "");
       formData.append("status", form.status);
@@ -378,11 +407,44 @@ const VendorProducts = () => {
       formData.append("specifications", JSON.stringify(specifications));
       formData.append("variants", JSON.stringify(variants));
 
+      if (galleryPicked.length) {
+        const initial = new Set(initialImageIds);
+        const newlyAttached = galleryPicked.filter(
+          (g) => !initial.has(g.public_id),
+        );
+        if (newlyAttached.length) {
+          formData.append(
+            "galleryImages",
+            JSON.stringify(newlyAttached.slice(0, 8)),
+          );
+        }
+      }
+
+      if (editingId && initialImageIds.length) {
+        const keep = new Set(galleryPicked.map((g) => g.public_id));
+        const removed = initialImageIds.filter((id) => !keep.has(id));
+        if (removed.length) {
+          formData.append("removeImages", JSON.stringify(removed));
+        }
+      }
+
+      const slotsLeft = Math.max(0, 8 - galleryPicked.length);
       if (!editingId) {
-        images.slice(0, 8).forEach((file) => formData.append("images", file));
+        images
+          .slice(0, slotsLeft)
+          .forEach((file) => formData.append("images", file));
+        if (galleryPicked.length) {
+          formData.set(
+            "galleryImages",
+            JSON.stringify(galleryPicked.slice(0, 8)),
+          );
+        }
         await productApi.create(formData);
         notify.success("Product published.");
       } else {
+        images
+          .slice(0, slotsLeft)
+          .forEach((file) => formData.append("images", file));
         await productApi.update(editingId, formData);
         notify.success("Product updated.");
       }
@@ -391,7 +453,10 @@ const VendorProducts = () => {
       setShowForm(false);
       await loadProducts();
     } catch (err) {
-      notify.fromError(err, editingId ? "Update failed." : "Failed to create product.");
+      notify.fromError(
+        err,
+        editingId ? "Update failed." : "Failed to create product.",
+      );
     } finally {
       setSaving(false);
     }
@@ -409,7 +474,9 @@ const VendorProducts = () => {
     });
     const specInputs = {};
     tmpl.specFields.forEach((s) => {
-      const found = (product.specifications || []).find((row) => row.label === s.key);
+      const found = (product.specifications || []).find(
+        (row) => row.label === s.key,
+      );
       specInputs[s.key] = found?.value || "";
     });
     const knownLabels = new Set(tmpl.specFields.map((s) => s.key));
@@ -421,6 +488,15 @@ const VendorProducts = () => {
     setShowForm(true);
     setStep(1);
     setManagingId(null);
+    setGalleryPicked(
+      (product.images || [])
+        .filter((img) => img?.public_id && img?.url)
+        .map((img) => ({ public_id: img.public_id, url: img.url })),
+    );
+    setInitialImageIds(
+      (product.images || []).map((img) => img.public_id).filter(Boolean),
+    );
+    setImages([]);
     setForm({
       name: product.name || "",
       description: product.description || "",
@@ -445,6 +521,16 @@ const VendorProducts = () => {
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
+  useEffect(() => {
+    const editId = searchParams.get("edit");
+    if (!editId || !products.length || editingId === editId) return;
+    const product = products.find((p) => String(p._id) === String(editId));
+    if (product) {
+      startEdit(product);
+      setSearchParams({}, { replace: true });
+    }
+  }, [products, searchParams, editingId, setSearchParams]);
+
   async function handleDelete(id) {
     if (!window.confirm("Delete this product?")) return;
     try {
@@ -466,7 +552,9 @@ const VendorProducts = () => {
       formData.append("removeImages", JSON.stringify([publicId]));
       await productApi.update(product._id, formData);
       notify.success("Image removed.");
-      setOrderedImages((prev) => prev.filter((img) => img.public_id !== publicId));
+      setOrderedImages((prev) =>
+        prev.filter((img) => img.public_id !== publicId),
+      );
       await loadProducts();
     } catch (err) {
       notify.fromError(err, "Could not remove image.");
@@ -513,7 +601,7 @@ const VendorProducts = () => {
       const formData = new FormData();
       formData.append(
         "imageOrder",
-        JSON.stringify(images.map((img) => img.public_id).filter(Boolean))
+        JSON.stringify(images.map((img) => img.public_id).filter(Boolean)),
       );
       await productApi.update(productId, formData);
       notify.success("Image order saved. First image is the main photo.");
@@ -549,13 +637,11 @@ const VendorProducts = () => {
   }, [products, managingId]);
 
   const managingProduct = products.find((p) => p._id === managingId);
-  const { pageItems, page, setPage, totalPages, totalItems, from, to } = usePagination(
-    products,
-    { pageSize: 8 }
-  );
+  const { pageItems, page, setPage, totalPages, totalItems, from, to } =
+    usePagination(products, { pageSize: 8 });
 
   const optionKeysPresent = template.optionKeys.filter(
-    (o) => getOptionValues(o.key).length
+    (o) => getOptionValues(o.key).length,
   );
 
   function canGoNext() {
@@ -577,7 +663,9 @@ const VendorProducts = () => {
       const a = document.createElement("a");
       a.href = url;
       a.download =
-        format === "csv" ? "product-bulk-template.csv" : "product-bulk-template.xlsx";
+        format === "csv"
+          ? "product-bulk-template.csv"
+          : "product-bulk-template.xlsx";
       document.body.appendChild(a);
       a.click();
       a.remove();
@@ -606,7 +694,9 @@ const VendorProducts = () => {
       const data = res.data || {};
       setBulkResult(data);
       if (data.createdCount > 0) {
-        notify.success(data.message || `Imported ${data.createdCount} products`);
+        notify.success(
+          data.message || `Imported ${data.createdCount} products`,
+        );
         await loadProducts();
       } else {
         notify.error(data.message || "No products were imported");
@@ -626,8 +716,8 @@ const VendorProducts = () => {
     <div className="vp-page">
       <header className="vp-header">
         <div>
-          <h1>{editingId ? "Edit product" : "Products"}</h1>
-          <p>Simple Amazon-style catalog — description, versions, and stock.</p>
+          <h1>{editingId ? "Edit product" : "Add product"}</h1>
+          <p>Basics, description, versions, and photos</p>
         </div>
         {!showForm ? (
           <div className="vp-header-actions">
@@ -636,9 +726,14 @@ const VendorProducts = () => {
               className="vp-btn vp-btn-ghost"
               onClick={() => setShowBulk((v) => !v)}
             >
-              <i className="fa-solid fa-file-import" aria-hidden="true" /> Bulk import
+              <i className="fa-solid fa-file-import" aria-hidden="true" /> Bulk
+              import
             </button>
-            <button type="button" className="vp-btn vp-btn-primary" onClick={openCreate}>
+            <button
+              type="button"
+              className="vp-btn vp-btn-primary"
+              onClick={openCreate}
+            >
               <i className="fa-solid fa-plus" aria-hidden="true" /> Add product
             </button>
           </div>
@@ -660,9 +755,10 @@ const VendorProducts = () => {
         <section className="vp-card vp-bulk">
           <h2>Bulk add products</h2>
           <p className="vp-bulk-lead">
-            Download the Excel or CSV template, fill one product per row using your category
-            slug, then upload the file. Options like color and size create versions
-            automatically. Images are optional via public image URLs.
+            Download the Excel or CSV template, fill one product per row using
+            your category slug, then upload the file. Options like color and
+            size create versions automatically. Images are optional via public
+            image URLs.
           </p>
           {categories.length > 0 ? (
             <p className="vp-bulk-cats">
@@ -681,16 +777,20 @@ const VendorProducts = () => {
               className="vp-btn vp-btn-ghost"
               onClick={() => downloadTemplate("xlsx")}
             >
-              <i className="fa-solid fa-file-excel" aria-hidden="true" /> Download Excel
+              <i className="fa-solid fa-file-excel" aria-hidden="true" />{" "}
+              Download Excel
             </button>
             <button
               type="button"
               className="vp-btn vp-btn-ghost"
               onClick={() => downloadTemplate("csv")}
             >
-              <i className="fa-solid fa-file-csv" aria-hidden="true" /> Download CSV
+              <i className="fa-solid fa-file-csv" aria-hidden="true" /> Download
+              CSV
             </button>
-            <label className={`vp-btn vp-btn-primary ${bulkImporting ? "is-disabled" : ""}`}>
+            <label
+              className={`vp-btn vp-btn-primary ${bulkImporting ? "is-disabled" : ""}`}
+            >
               <i className="fa-solid fa-upload" aria-hidden="true" />
               {bulkImporting ? "Importing…" : "Upload file"}
               <input
@@ -803,11 +903,19 @@ const VendorProducts = () => {
                 </label>
                 <label className="vp-field">
                   <span>Brand</span>
-                  <input name="brand" value={form.brand} onChange={updateField} />
+                  <input
+                    name="brand"
+                    value={form.brand}
+                    onChange={updateField}
+                  />
                 </label>
                 <label className="vp-field">
                   <span>Category</span>
-                  <select name="category" value={form.category} onChange={updateField}>
+                  <select
+                    name="category"
+                    value={form.category}
+                    onChange={updateField}
+                  >
                     <option value="">Select</option>
                     {categories.map((c) => (
                       <option key={c._id} value={c._id}>
@@ -818,7 +926,11 @@ const VendorProducts = () => {
                 </label>
                 <label className="vp-field">
                   <span>Status</span>
-                  <select name="status" value={form.status} onChange={updateField}>
+                  <select
+                    name="status"
+                    value={form.status}
+                    onChange={updateField}
+                  >
                     <option value="active">Active</option>
                     <option value="inactive">Hidden</option>
                   </select>
@@ -831,21 +943,29 @@ const VendorProducts = () => {
             <section className="vp-card">
               <h2>Description</h2>
               <p className="vp-hint">
-                Use bold, italic, colors, bullets, and headings — same style customers see on Amazon.
+                Use bold, italic, colors, bullets, and headings — same style
+                customers see on Amazon.
               </p>
               <RichTextEditor
                 value={form.description}
-                onChange={(html) => setForm((prev) => ({ ...prev, description: html }))}
+                onChange={(html) =>
+                  setForm((prev) => ({ ...prev, description: html }))
+                }
               />
 
-              <label className="vp-field vp-field-full" style={{ marginTop: 18 }}>
+              <label
+                className="vp-field vp-field-full"
+                style={{ marginTop: 18 }}
+              >
                 <span>About this item (one highlight per line)</span>
                 <textarea
                   name="aboutText"
                   rows={5}
                   value={form.aboutText}
                   onChange={updateField}
-                  placeholder={"6.7-inch AMOLED display\n5000 mAh fast charging\nIP68 water resistance"}
+                  placeholder={
+                    "6.7-inch AMOLED display\n5000 mAh fast charging\nIP68 water resistance"
+                  }
                 />
               </label>
             </section>
@@ -853,11 +973,12 @@ const VendorProducts = () => {
 
           {step === 3 ? (
             <section className="vp-card">
-              <h2>Versions (color, storage…)</h2>
+              <h2>Models & options</h2>
               <p className="vp-hint">
-                Add options as tags, build combinations, then set <strong>MRP</strong>,{" "}
-                <strong>selling price</strong>, and <strong>stock</strong> per version (e.g. 128GB
-                cheaper than 256GB).
+                For phones, fashion, etc. add options (color, storage, size).
+                Each combination becomes a <strong>model</strong> with its own
+                MRP, selling price, and stock. Skip this step for simple
+                single-SKU products.
               </p>
 
               <div className="vp-options-grid">
@@ -871,7 +992,10 @@ const VendorProducts = () => {
                     onDraft={(value) =>
                       setForm((prev) => ({
                         ...prev,
-                        optionDrafts: { ...prev.optionDrafts, [opt.key]: value },
+                        optionDrafts: {
+                          ...prev.optionDrafts,
+                          [opt.key]: value,
+                        },
                       }))
                     }
                     onAdd={() => addOptionValue(opt.key)}
@@ -880,16 +1004,28 @@ const VendorProducts = () => {
                 ))}
               </div>
 
+              {!template.optionKeys.length ? (
+                <p className="vp-hint">
+                  This product type has no model options — set stock on the
+                  Basics step.
+                </p>
+              ) : null}
+
               <div className="vp-actions" style={{ marginTop: 14 }}>
-                <button type="button" className="vp-btn vp-btn-primary" onClick={rebuildVariants}>
-                  Build version price table
+                <button
+                  type="button"
+                  className="vp-btn vp-btn-primary"
+                  onClick={rebuildVariants}
+                >
+                  Build model price table
                 </button>
                 <button
                   type="button"
                   className="vp-btn vp-btn-ghost"
                   onClick={applyBasePriceToAllVersions}
+                  disabled={!form.variants?.length}
                 >
-                  Apply base prices to all
+                  Apply base prices to all models
                 </button>
               </div>
 
@@ -900,7 +1036,7 @@ const VendorProducts = () => {
                       {optionKeysPresent.map((o) => (
                         <th key={o.key}>{o.label}</th>
                       ))}
-                      {!optionKeysPresent.length ? <th>Version</th> : null}
+                      {!optionKeysPresent.length ? <th>Model</th> : null}
                       <th>MRP (₹)</th>
                       <th>Selling (₹)</th>
                       <th>Discount</th>
@@ -938,10 +1074,16 @@ const VendorProducts = () => {
                               type="number"
                               min="0"
                               className="vp-stock-input"
-                              placeholder={form.discountPrice || form.price || "Sell"}
+                              placeholder={
+                                form.discountPrice || form.price || "Sell"
+                              }
                               value={row.discountPrice ?? ""}
                               onChange={(e) =>
-                                updateVariantField(idx, "discountPrice", e.target.value)
+                                updateVariantField(
+                                  idx,
+                                  "discountPrice",
+                                  e.target.value,
+                                )
                               }
                             />
                           </td>
@@ -976,7 +1118,10 @@ const VendorProducts = () => {
 
           {step === 4 ? (
             <section className="vp-card">
-              <h2>Specifications & photos</h2>
+              <h2>Specs & photos</h2>
+              <p className="vp-hint">
+                Optional specs, then pick photos from Media or upload new.
+              </p>
               <div className="vp-grid">
                 {template.specFields.map((spec) => (
                   <label key={spec.key} className="vp-field">
@@ -987,7 +1132,10 @@ const VendorProducts = () => {
                       onChange={(e) =>
                         setForm((prev) => ({
                           ...prev,
-                          specInputs: { ...prev.specInputs, [spec.key]: e.target.value },
+                          specInputs: {
+                            ...prev.specInputs,
+                            [spec.key]: e.target.value,
+                          },
                         }))
                       }
                     />
@@ -1031,7 +1179,10 @@ const VendorProducts = () => {
                   onClick={() =>
                     setForm((prev) => ({
                       ...prev,
-                      extraSpecs: [...prev.extraSpecs, { label: "", value: "" }],
+                      extraSpecs: [
+                        ...prev.extraSpecs,
+                        { label: "", value: "" },
+                      ],
                     }))
                   }
                 >
@@ -1039,26 +1190,85 @@ const VendorProducts = () => {
                 </button>
               </div>
 
-              {!editingId ? (
-                <label className="vp-field vp-field-full" style={{ marginTop: 16 }}>
-                  <span>Photos (1–8)</span>
-                  <input
-                    type="file"
-                    accept="image/*"
-                    multiple
-                    onChange={(e) => setImages(Array.from(e.target.files || []).slice(0, 8))}
-                  />
-                  <em className="vp-hint">
-                    {images.length
-                      ? `${images.length} selected`
-                      : "Upload clear product photos for the gallery"}
-                  </em>
-                </label>
-              ) : (
-                <p className="vp-hint">Manage gallery photos from the product list → Images.</p>
-              )}
+              <div className="vp-photo-tools" style={{ marginTop: 16 }}>
+                <div className="vp-actions">
+                  <button
+                    type="button"
+                    className="vp-btn vp-btn-primary"
+                    onClick={() => setPickerOpen(true)}
+                  >
+                    Choose from Media
+                  </button>
+                  <label className="vp-btn vp-btn-ghost">
+                    Upload new
+                    <input
+                      type="file"
+                      accept="image/*"
+                      multiple
+                      hidden
+                      onChange={(e) => {
+                        const files = Array.from(e.target.files || []);
+                        e.target.value = "";
+                        const room = Math.max(0, 8 - galleryPicked.length);
+                        setImages(files.slice(0, room));
+                      }}
+                    />
+                  </label>
+                  <Link className="vp-btn vp-btn-ghost" to="/vendor/media">
+                    Open library
+                  </Link>
+                </div>
+                <p className="vp-hint">
+                  Up to 8 photos per product. Library supports 500+ images
+                  (paginated). New uploads are also saved to Media for reuse.
+                </p>
+                <div className="vp-photo-preview">
+                  {galleryPicked.map((img) => (
+                    <div key={img.public_id} className="vp-photo-thumb">
+                      <img src={img.url} alt="" />
+                      <button
+                        type="button"
+                        className="vp-photo-remove"
+                        onClick={() =>
+                          setGalleryPicked((prev) =>
+                            prev.filter((g) => g.public_id !== img.public_id),
+                          )
+                        }
+                      >
+                        ×
+                      </button>
+                    </div>
+                  ))}
+                  {images.map((file, idx) => (
+                    <div
+                      key={`file-${idx}`}
+                      className="vp-photo-thumb is-local"
+                    >
+                      <img src={URL.createObjectURL(file)} alt="" />
+                      <span>New</span>
+                    </div>
+                  ))}
+                  {!galleryPicked.length && !images.length ? (
+                    <p className="muted">No photos selected yet.</p>
+                  ) : null}
+                </div>
+              </div>
             </section>
           ) : null}
+
+          <MediaPickerModal
+            open={pickerOpen}
+            onClose={() => setPickerOpen(false)}
+            maxSelect={Math.max(0, 8 - images.length)}
+            excludePublicIds={galleryPicked.map((g) => g.public_id)}
+            onConfirm={(picked) => {
+              setGalleryPicked((prev) => {
+                const map = new Map(prev.map((p) => [p.public_id, p]));
+                for (const img of picked) map.set(img.public_id, img);
+                return [...map.values()].slice(0, 8);
+              });
+            }}
+          />
 
           <footer className="vp-form-footer">
             <button
@@ -1084,7 +1294,11 @@ const VendorProducts = () => {
                 className="vp-btn vp-btn-primary"
                 disabled={!store || saving}
               >
-                {saving ? "Saving…" : editingId ? "Save product" : "Publish product"}
+                {saving
+                  ? "Saving…"
+                  : editingId
+                    ? "Save product"
+                    : "Publish product"}
               </button>
             )}
           </footer>
@@ -1108,7 +1322,8 @@ const VendorProducts = () => {
             </button>
           </div>
           <p className="vp-hint">
-            Drag images to change order. The first image is the main photo on the shop.
+            Drag images to change order. The first image is the main photo on
+            the shop.
             {reordering ? " Saving order…" : ""}
           </p>
           <div className="vp-image-grid">
@@ -1144,7 +1359,11 @@ const VendorProducts = () => {
                 <span className="vp-image-badge">
                   {index === 0 ? "Main" : `#${index + 1}`}
                 </span>
-                <span className="vp-image-handle" title="Drag to reorder" aria-hidden="true">
+                <span
+                  className="vp-image-handle"
+                  title="Drag to reorder"
+                  aria-hidden="true"
+                >
                   <i className="fa-solid fa-grip-vertical" />
                 </span>
                 <img src={img.url} alt="" draggable={false} />
@@ -1152,7 +1371,9 @@ const VendorProducts = () => {
                   type="button"
                   className="vp-btn vp-btn-danger"
                   disabled={reordering}
-                  onClick={() => handleRemoveImage(managingProduct, img.public_id)}
+                  onClick={() =>
+                    handleRemoveImage(managingProduct, img.public_id)
+                  }
                 >
                   Remove
                 </button>
@@ -1167,7 +1388,9 @@ const VendorProducts = () => {
               type="file"
               accept="image/*"
               multiple
-              onChange={(e) => setExtraImages(Array.from(e.target.files || []).slice(0, 8))}
+              onChange={(e) =>
+                setExtraImages(Array.from(e.target.files || []).slice(0, 8))
+              }
             />
             <button
               type="button"
@@ -1186,8 +1409,15 @@ const VendorProducts = () => {
         </div>
         {!products.length ? (
           <div className="vp-empty">
-            <p>No products yet. Add your first item with description and versions.</p>
-            <button type="button" className="vp-btn vp-btn-primary" onClick={openCreate}>
+            <p>
+              No products yet. Add your first item with description and
+              versions.
+            </p>
+            <button
+              type="button"
+              className="vp-btn vp-btn-primary"
+              onClick={openCreate}
+            >
               Add product
             </button>
           </div>
@@ -1207,7 +1437,8 @@ const VendorProducts = () => {
                     <h3>{product.name}</h3>
                     <p>
                       {product.productType || "generic"} · ₹
-                      {product.discountPrice || product.price} · Stock {product.stock}
+                      {product.discountPrice || product.price} · Stock{" "}
+                      {product.stock}
                     </p>
                     <p className="vp-catalog-opts">
                       {(product.optionGroups || [])

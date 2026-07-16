@@ -1,10 +1,10 @@
-# MultiCommerce — Multi-Tenant E-Commerce Platform (SaaS)
+# MultiCommerce — Multi-Tenant E-Commerce Platform
 
-**MultiCommerce** is a full-stack multi-tenant marketplace SaaS. Vendors create and run their own storefronts, customers browse and checkout with Razorpay or COD, and Super Admins oversee users, sales, inventory, and platform analytics—all from one product.
+**MultiCommerce** is a full-stack multi-tenant marketplace. Vendors run their own stores, customers shop and checkout (Razorpay or COD), and Super Admins oversee the platform — all in one product.
 
 ---
 
-## Live Demo
+## 1. Live Demo
 
 | | URL |
 |---|-----|
@@ -12,100 +12,83 @@
 | **API** | https://multicommerce-api.vercel.app/api |
 | **Health** | https://multicommerce-api.vercel.app/health |
 
-**Try it**
-- Shop: [/customer](https://multicommerce-web.vercel.app/customer)
-- Customer login: [/login](https://multicommerce-web.vercel.app/login)
-- Vendor portal: [/vendor/login](https://multicommerce-web.vercel.app/vendor/login)
-- Admin portal: [/admin/login](https://multicommerce-web.vercel.app/admin/login)
+| Role | Entry |
+|------|--------|
+| Shop (customer) | [/customer](https://multicommerce-web.vercel.app/customer) |
+| Customer login | [/login](https://multicommerce-web.vercel.app/login) |
+| Vendor portal | [/vendor/login](https://multicommerce-web.vercel.app/vendor/login) |
+| Admin portal | [/admin/login](https://multicommerce-web.vercel.app/admin/login) |
 
 ---
 
-## Documentation
+## 2. Who it’s for
 
-| Document | Description |
-|----------|-------------|
-| **[docs/README.md](./docs/README.md)** | Documentation index (start here) |
-| **[06 — User Guidelines](./docs/06-USER-GUIDELINES.md)** | How-to guides for all roles |
-| [07 — Faster on free Vercel](./docs/07-PERFORMANCE-VERCEL.md) | Speed up loading & API cold starts |
-| [08 — Team 5-week plan](./docs/08-TEAM-5WEEK-PLAN.md) | 5-person × 5-week map & completion checklist |
-| [Customer guide](./docs/user-guides/CUSTOMER.md) | Shop, cart, checkout, orders |
-| [Vendor guide](./docs/user-guides/VENDOR.md) | Store, catalog, fulfillment |
-| [Admin guide](./docs/user-guides/ADMIN.md) | Platform operations |
-| [01 — System Design](./docs/01-SYSTEM-DESIGN.md) | Architecture, roles, tenancy, security |
-| [02 — Project Flow](./docs/02-PROJECT-FLOW.md) | Auth, cart, checkout, payments, invoice |
-| [03 — Database Modules](./docs/03-DATABASE-MODULES.md) | MongoDB collections, fields, ER diagram |
-| [04 — API Modules](./docs/04-API-MODULES.md) | Backend folders, routes, middleware |
-| [05 — Frontend Architecture](./docs/05-FRONTEND-ARCHITECTURE.md) | React structure, Redux, layouts |
-| [DOCUMENTATION.md](./DOCUMENTATION.md) | Full project feature & API reference |
-| [DEVELOPER_GUIDE.md](./DEVELOPER_GUIDE.md) | Local setup & where to edit |
-| [DEPLOYMENT.md](./DEPLOYMENT.md) | Vercel / production deploy |
-| [CI/CD](./.github/CI_CD.md) | GitHub Actions pipeline |
+| Role | What they do |
+|------|----------------|
+| **Customer** | Browse catalogs, cart & wishlist, checkout (Razorpay / COD), track orders |
+| **Vendor** | Register a store, list products, manage stock, fulfill orders, coupons & marketing |
+| **Super Admin** | Users, stores, catalog oversight, sales, inventory, payments, analytics |
 
----
-## Description
-
-MultiCommerce solves local / multi-vendor retail online presence without each seller building a separate site:
-
-- **Customers** browse public catalogs, manage cart & wishlist, place orders (Razorpay online or Cash on Delivery), and track orders/payments after login.
-- **Vendors** register via a dedicated portal, set up one store, upload products (Cloudinary images, variants, auto SKU), manage inventory, fulfill orders, and view sales analytics.
-- **Super Admins** use a separate admin portal for dashboard charts, user activation, stores/products/orders/payments oversight, and platform settings.
-
-Built with React + Vite + Redux on the frontend and Node.js + Express + MongoDB on the backend. Auth uses JWT + httpOnly refresh cookies, email OTP, and portal-aware forgot/reset/change password.
+**Why MultiCommerce:** local / multi-vendor sellers get an online storefront without building a separate site.
 
 ---
 
-## Overview
+## 3. Core features (by role)
 
-- Customers browse stores/products, manage cart & orders (login required to buy)
-- Vendors manage store, catalog (variants + Cloudinary images), inventory, orders, payments
-- Super Admins monitor users, sales, inventory, payments, and analytics charts
+### Authentication
+- Customer: `/register`, `/login` + email OTP  
+- Vendor: `/vendor/register`, `/vendor/login` · API `/api/vendor/auth`  
+- Admin: `/admin/login`, `/admin/setup` · API `/api/admin/auth`  
+- JWT access + httpOnly refresh cookie; forgot / reset / change password per portal  
 
-| Layer | Tech |
-|-------|------|
-| Frontend | React, Vite, Redux Toolkit, React Router, Recharts, **Tailwind CSS** |
+### Customer (`/customer`)
+- Public browse; login required to buy  
+- Coupons, store shipping fees, Razorpay or COD  
+- Orders, payments, account (reviews, wishlist, updates)  
+
+### Vendor (`/vendor`)
+- Store profile, shipping & returns  
+- Products (variants, Cloudinary, bulk import), inventory, low-stock alerts  
+- Orders & payment status, coupons, home marketing, support chat, reviews  
+
+> **Vendor docs:** [planning](./docs/vendor/README.md) · [Shopify-plain UI](./docs/vendor/UI-UX-SHOPIFY-PLAIN.md)
+
+### Admin (`/admin`)
+- Dashboard + charts  
+- Users, stores, products, orders, inventory, sales, customers, payments, reports, settings  
+
+---
+
+## 4. Tech stack
+
+| Layer | Stack |
+|-------|--------|
+| Frontend | React, Vite, Redux Toolkit, React Router, Recharts, Tailwind CSS |
 | Backend | Node.js, Express, MongoDB/Mongoose, Helmet, JWT, Bcrypt |
-| Auth | JWT access + httpOnly refresh cookie + email OTP |
+| Auth | JWT + httpOnly refresh cookie + email OTP |
 | Payments | Razorpay + COD |
 | Media / Email | Cloudinary, Nodemailer |
 
-**Local:** API `http://localhost:3000/api` · App `http://localhost:5173` · Health `http://localhost:3000/health`
+**Local:** API `http://localhost:3000/api` · App `http://localhost:5173` (or `npm run dev:all` → customer `:5173`, vendor `:5174`, admin `:5175`) · Health `http://localhost:3000/health`
 
-**Production env (Vercel):**
+**Production (Vercel):**
 - Frontend `VITE_API_URL=https://multicommerce-api.vercel.app/api`
 - Backend `CLIENT_URL=https://multicommerce-web.vercel.app`
-- Backend JWT (optional overrides; defaults are long-lived): `JWT_ACCESS_EXPIRES=1h`, `JWT_REFRESH_EXPIRES=30d`
+- Optional JWT: `JWT_ACCESS_EXPIRES=1h`, `JWT_REFRESH_EXPIRES=30d`
+
+**Production multi-portal (open each portal on its own URL):**
+The same build serves all three portals. Pick one:
+- **Subdomains (one deployment):** point `customer.`, `vendor.`, `admin.` at the
+  same frontend deployment — `/` auto-opens the matching portal. Add each host to
+  backend `CLIENT_URL` (comma-separated).
+- **Separate deployments:** deploy the frontend 3× with `VITE_PORTAL=customer` /
+  `vendor` / `admin`. Each site's `/` opens only that portal.
+- Full app (all portals under one host via `/customer`, `/vendor`, `/admin`) still
+  works when `VITE_PORTAL` is unset and no portal subdomain is used.
 
 ---
 
-## Core Features
-
-### Authentication
-- Customer register/login: `/register`, `/login` + OTP
-- **Vendor portal**: `/vendor/register`, `/vendor/login`, API `/api/vendor/auth`
-- **Admin portal**: `/admin/login`, `/admin/setup`, API `/api/admin/auth`
-- JWT refresh/logout, forgot/reset/change password (customer, vendor, admin portals)
-- Flipkart-style shop auth UI for customers
-
-See [DEVELOPER_GUIDE.md](./DEVELOPER_GUIDE.md) for portal URLs and auth flow diagrams.
-
-### Customer (`/customer`)
-- Public product browsing; cart/checkout after login
-- Coupons at checkout; shipping fees from store settings
-- Razorpay online pay or COD
-- Orders, payments history, account hub (reviews, order updates, device wishlist)
-
-### Vendor (`/vendor`)
-- Store setup, products + variants, inventory
-- Coupons, orders / payments management
-- Analytics charts (revenue & status)
-
-### Admin (`/admin`)
-- Dashboard stats + 7-day Recharts trends
-- Users, stores, products, orders, inventory, sales, customers, payments, reports, settings
-
----
-
-## Quick Start
+## 5. Quick start
 
 ```bash
 # Backend
@@ -113,43 +96,34 @@ cd backend
 cp .env.example .env   # MongoDB, JWT, Email, Cloudinary, Razorpay
 npm install
 npm run dev            # :3000
-# Dev-only seeding (blocked on Vercel/production unless ALLOW_SEED=1):
+# Dev-only (blocked in production unless ALLOW_SEED=1):
 # npm run seed:demo
 # npm run seed:catalog
-# npm test             # unit + API smoke (needs MongoDB)
+# npm test
 
 # Frontend
 cd frontend
 cp .env.example .env   # VITE_API_URL=http://localhost:3000/api
 npm install
 npm run dev            # :5173
+
+# All three portals at once (separate tabs, separate logins per port)
+npm run dev:all        # customer :5173 · vendor :5174 · admin :5175
+# Or one portal only:
+# npm run dev:customer
+# npm run dev:vendor
+# npm run dev:admin
 ```
 
-### Demo
-1. Vendor register → OTP → store → products  
-2. Guest browses products → customer login → checkout  
-3. Vendor fulfills order  
-4. Super Admin opens analytics dashboard  
+### First run (happy path)
+1. Vendor register → OTP → create store → add products  
+2. Guest browses → customer login → checkout  
+3. Vendor updates order status  
+4. Admin opens analytics  
 
 ---
 
-## API Snapshot
-
-| Area | Base |
-|------|------|
-| Auth | `/api/auth` |
-| Users | `/api/user` |
-| Stores | `/api/store` |
-| Products | `/api/product` |
-| Orders + Razorpay | `/api/order` |
-| Dashboard | `/api/dashboard` |
-| Categories | `/api/category` |
-
-See [DOCUMENTATION.md](./DOCUMENTATION.md) for full endpoint tables, security, deployment, and timeline mapping.
-
----
-
-## Order Status Flow
+## 6. Order status flow
 
 ```
 Pending → Confirmed → Processing → Shipped → Delivered
@@ -159,5 +133,39 @@ Cancelled   Cancelled                Returned
 
 ---
 
-*Multi-Tenant E-Commerce Platform — MultiCommerce*  
-Live: [multicommerce-web.vercel.app](https://multicommerce-web.vercel.app)
+## 7. API snapshot
+
+| Area | Base |
+|------|------|
+| Auth (customer) | `/api/auth` |
+| Vendor auth | `/api/vendor/auth` |
+| Admin auth | `/api/admin/auth` |
+| Users | `/api/user` |
+| Stores | `/api/store` |
+| Products | `/api/product` |
+| Orders + Razorpay | `/api/order` |
+| Dashboard | `/api/dashboard` |
+| Categories | `/api/category` |
+
+Full tables: [DOCUMENTATION.md](./DOCUMENTATION.md)
+
+---
+
+## 8. Documentation
+
+| Start here | |
+|------------|--|
+| **[docs/README.md](./docs/README.md)** | Full docs index |
+| **[docs/vendor/](./docs/vendor/README.md)** | Vendor services catalog & planning |
+| [User guidelines](./docs/06-USER-GUIDELINES.md) | How-to for all roles |
+| [Customer](./docs/user-guides/CUSTOMER.md) · [Vendor](./docs/user-guides/VENDOR.md) · [Admin](./docs/user-guides/ADMIN.md) | Role guides |
+| [01 System design](./docs/01-SYSTEM-DESIGN.md) | Architecture & tenancy |
+| [02 Project flow](./docs/02-PROJECT-FLOW.md) | Auth → checkout → invoice |
+| [03 Database](./docs/03-DATABASE-MODULES.md) · [04 API](./docs/04-API-MODULES.md) · [05 Frontend](./docs/05-FRONTEND-ARCHITECTURE.md) | Modules |
+| [DEVELOPER_GUIDE.md](./DEVELOPER_GUIDE.md) | Local setup |
+| [DEPLOYMENT.md](./DEPLOYMENT.md) · [CI/CD](./.github/CI_CD.md) | Ship & pipeline |
+| [07 Performance](./docs/07-PERFORMANCE-VERCEL.md) · [10 Scale](./docs/10-SCALE-5000-USERS.md) · [11 Capacity](./docs/11-LIVE-API-RESPONSE-AND-CAPACITY.md) | Speed & scale |
+
+---
+
+*MultiCommerce* · Live: [multicommerce-web.vercel.app](https://multicommerce-web.vercel.app)

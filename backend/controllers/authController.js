@@ -9,7 +9,7 @@ import envConfig from "../configs/envConfig.js";
 import jwt from "jsonwebtoken";
 import { generateAccessToken, generateRefreshToken, generateResetToken, hashResetToken } from "../utils/generateToken.js";
 import { sendEmail, sendOTP } from "../services/emailService.js";
-import { clearRefreshCookie, getRefreshCookieOptions } from "../utils/cookieOptions.js";
+import { clearRefreshCookie, setRefreshCookie, readRefreshCookie, normalizePortal } from "../utils/cookieOptions.js";
 // create  User
 export const registerUser = async (req, res) => {
     try {
@@ -209,7 +209,7 @@ export const loggedIn = async (req, res) => {
         user.lastLogin = new Date();
         await user.save();
 
-        res.cookie("refreshToken", refreshToken, getRefreshCookieOptions());
+        setRefreshCookie(res, refreshToken, "customer");
 
         res.status(200).json({
             message: "Login successful",
@@ -234,7 +234,10 @@ export const loggedIn = async (req, res) => {
 
 export const refreshToken = async (req, res) => {
     try {
-        const token = req.cookies.refreshToken;
+        const portal = normalizePortal(
+            req.body?.portal || req.headers["x-app-portal"] || "customer"
+        );
+        const token = readRefreshCookie(req, portal);
 
         if (!token) {
             return res.status(401).json({ message: "No refresh token" });
@@ -246,7 +249,7 @@ export const refreshToken = async (req, res) => {
         const user = await User.findById(decoded.id).select("+refreshToken");
 
         if (!user || !user.isActive) {
-            clearRefreshCookie(res);
+            clearRefreshCookie(res, portal);
             return res.status(403).json({ message: "Invalid refresh token" });
         }
 
@@ -254,7 +257,7 @@ export const refreshToken = async (req, res) => {
             // Possible reuse after rotation — clear for safety
             user.refreshToken = null;
             await user.save({ validateBeforeSave: false });
-            clearRefreshCookie(res);
+            clearRefreshCookie(res, portal);
             return res.status(403).json({ message: "Invalid refresh token" });
         }
 
@@ -264,7 +267,7 @@ export const refreshToken = async (req, res) => {
         user.refreshToken = newRefreshToken;
         await user.save({ validateBeforeSave: false });
 
-        res.cookie("refreshToken", newRefreshToken, getRefreshCookieOptions());
+        setRefreshCookie(res, newRefreshToken, portal);
 
         return res.status(200).json({
             accessToken: newAccessToken,
@@ -279,7 +282,10 @@ export const refreshToken = async (req, res) => {
         });
 
     } catch (err) {
-        clearRefreshCookie(res);
+        const portal = normalizePortal(
+            req.body?.portal || req.headers["x-app-portal"] || "customer"
+        );
+        clearRefreshCookie(res, portal);
         return res.status(403).json({ message: "Token expired or invalid" });
     }
 };
@@ -287,18 +293,19 @@ export const refreshToken = async (req, res) => {
 //logout API
 export const logout = async (req, res) => {
     try {
-        const token = req.cookies.refreshToken;
+        const portal = normalizePortal(
+            req.body?.portal || req.headers["x-app-portal"] || "customer"
+        );
+        const token = readRefreshCookie(req, portal);
 
         if (token) {
-            // const decoded = jwt.verify(token, envConfig.JWT_REFRESH_SECRET);
-
             await User.findOneAndUpdate(
                 { refreshToken: token },
                 { refreshToken: null }
             );
         }
 
-        clearRefreshCookie(res);
+        clearRefreshCookie(res, portal);
 
         return res.status(200).json({ message: "Logged out successfully" });
 
@@ -449,7 +456,9 @@ export const changePassword = async (req, res) => {
         //Logout from all devices
         user.refreshToken = null;
         await user.save();
-        clearRefreshCookie(res);
+        clearRefreshCookie(res, "customer");
+        clearRefreshCookie(res, "vendor");
+        clearRefreshCookie(res, "admin");
 
         return res.status(200).json({
             message: "Password changed successfully. Please sign in again."

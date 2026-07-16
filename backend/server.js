@@ -71,7 +71,7 @@ app.use(
     origin: resolveCorsOrigin(),
     credentials: true,
     methods: ["GET", "POST", "PUT", "PATCH", "DELETE"],
-    allowedHeaders: ["Content-Type", "Authorization"],
+    allowedHeaders: ["Content-Type", "Authorization", "X-App-Portal"],
     exposedHeaders: ["Content-Type", "Authorization", "X-Cache"],
     optionsSuccessStatus: 200,
     maxAge: 86400,

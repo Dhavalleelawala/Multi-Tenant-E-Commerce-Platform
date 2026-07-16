@@ -9,6 +9,7 @@ import {
   updateStoreById,
   deleteStoreById,
 } from "../services/storeService.js";
+import { notifyVendor, notifyAdmins } from "../utils/createNotification.js";
 
 const createStore = async (req, res) => {
   try {
@@ -29,6 +30,16 @@ const createStore = async (req, res) => {
       phone: phone || "N/A",
       address: address || "N/A",
       isActive: req.body.isActive !== undefined ? req.body.isActive : true,
+    });
+
+    notifyAdmins({
+      type: "store.created",
+      title: "New store registered",
+      body: `${store.storeName} is ready for review.`,
+      link: `/admin/stores/${store._id}`,
+      entityType: "store",
+      entityId: store._id,
+      store: store._id,
     });
 
     return res.status(201).json({
@@ -102,12 +113,43 @@ const getStoreByVendor = async (req, res) => {
 
 const updateStore = async (req, res) => {
   try {
+    const before = await getStoreById(req.params.id);
     const store = await updateStoreById(req.params.id, req.body);
 
     if (!store) {
       return res.status(404).json({
         message: "Store not found",
       });
+    }
+
+    if (
+      before &&
+      typeof req.body.isActive === "boolean" &&
+      before.isActive !== store.isActive
+    ) {
+      const suspended = store.isActive === false;
+      notifyVendor(store.vendorId, {
+        type: suspended ? "store.suspended" : "store.reinstated",
+        title: suspended ? "Store suspended" : "Store reinstated",
+        body: suspended
+          ? "Your store was suspended by an admin. Contact support if this is unexpected."
+          : "Your store is active again and visible to customers.",
+        link: "/vendor/store",
+        entityType: "store",
+        entityId: store._id,
+        store: store._id,
+      });
+      if (req.user?.role === "vendor") {
+        notifyAdmins({
+          type: "store.updated",
+          title: "Store profile updated",
+          body: `${store.storeName} updated their store details.`,
+          link: `/admin/stores/${store._id}`,
+          entityType: "store",
+          entityId: store._id,
+          store: store._id,
+        });
+      }
     }
 
     return res.status(200).json({

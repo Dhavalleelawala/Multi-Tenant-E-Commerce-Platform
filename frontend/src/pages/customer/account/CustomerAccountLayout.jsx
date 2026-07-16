@@ -18,7 +18,7 @@ const menuGroups = [
     items: [
       { to: "/customer/account/coupons", label: "My Coupons" },
       { to: "/customer/account/reviews", label: "My Reviews & Ratings" },
-      { to: "/customer/account/notifications", label: "Order Updates" },
+      { to: "/customer/account/notifications", label: "Notifications" },
       { to: "/customer/account/wishlist", label: "My Wishlist" },
     ],
   },

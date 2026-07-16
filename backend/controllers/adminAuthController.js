@@ -8,7 +8,7 @@ import {
   generateAccessToken,
   generateRefreshToken,
 } from "../utils/generateToken.js";
-import { clearRefreshCookie, getRefreshCookieOptions } from "../utils/cookieOptions.js";
+import { clearRefreshCookie, setRefreshCookie, readRefreshCookie } from "../utils/cookieOptions.js";
 
 const ADMIN_ROLE = "superAdmin";
 
@@ -20,7 +20,7 @@ function issueAdminSession(user, res) {
   const accessToken = generateAccessToken(user);
   const refreshToken = generateRefreshToken(user);
 
-  res.cookie("refreshToken", refreshToken, getRefreshCookieOptions());
+  setRefreshCookie(res, refreshToken, "admin");
 
   return { accessToken, refreshToken };
 }
@@ -238,14 +238,14 @@ export const listAdmins = async (req, res) => {
 
 export const adminLogout = async (req, res) => {
   try {
-    const token = req.cookies?.refreshToken;
+    const token = readRefreshCookie(req, "admin");
     if (token) {
       await User.findOneAndUpdate(
         { refreshToken: token, role: ADMIN_ROLE },
         { refreshToken: null }
       );
     }
-    clearRefreshCookie(res);
+    clearRefreshCookie(res, "admin");
     return res.status(200).json({
       success: true,
       message: "Admin logged out",

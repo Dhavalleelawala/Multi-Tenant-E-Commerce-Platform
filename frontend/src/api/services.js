@@ -155,6 +155,34 @@ export const categoryApi = {
   update: (id, payload) => apiInstance.put(`/category/${id}`, payload),
 };
 
+export const mediaApi = {
+  list: (params) => apiInstance.get("/media", { params }),
+  upload: (formData) =>
+    apiInstance.post("/media", formData, {
+      headers: { "Content-Type": "multipart/form-data" },
+    }),
+  remove: (id) => apiInstance.delete(`/media/${id}`),
+};
+
+export const payoutApi = {
+  // Vendor
+  balance: () => apiInstance.get("/payout/balance"),
+  mine: () => apiInstance.get("/payout/mine"),
+  request: (payload) => apiInstance.post("/payout", payload),
+  cancel: (id) => apiInstance.delete(`/payout/${id}`),
+  // Admin
+  list: (params) => apiInstance.get("/payout", { params }),
+  pay: (id, payload) => apiInstance.put(`/payout/${id}/pay`, payload),
+  reject: (id, payload) => apiInstance.put(`/payout/${id}/reject`, payload),
+};
+
+export const notificationApi = {
+  list: (params) => apiInstance.get("/notification", { params }),
+  unreadCount: () => apiInstance.get("/notification/unread-count"),
+  markRead: (id) => apiInstance.put(`/notification/${id}/read`),
+  markAllRead: () => apiInstance.put("/notification/read-all"),
+};
+
 export const userApi = {
   getById: (id) => apiInstance.get(`/user/${id}`),
   update: (id, payload) => apiInstance.put(`/user/updateUser/${id}`, payload),

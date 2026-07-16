@@ -2,6 +2,8 @@ import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import apiInstance from "../../../api/apiInstaince.js";
 import AuthLayout from "../../../layouts/AuthLayout";
+import PortalLink from "../../../components/PortalLink";
+import { openPortalInNewTab } from "../../../utils/portal";
 import { notify } from "../../../utils/notify";
 
 const emailOk = (value) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim());
@@ -71,7 +73,9 @@ const Register = () => {
     } catch (err) {
       notify.fromError(err, "Registration failed.");
       if (err.response?.data?.useVendorPortal) {
-        navigate("/vendor/register");
+        if (!openPortalInNewTab("vendor", "/vendor/register")) {
+          navigate("/vendor/register");
+        }
         return;
       }
       if (err.response?.status === 409) {
@@ -208,9 +212,9 @@ const Register = () => {
 
         <p className="fk-auth-note">
           Want to sell?{" "}
-          <Link className="fk-auth-link" to="/vendor/register">
+          <PortalLink className="fk-auth-link" portal="vendor" to="/vendor/register">
             Register as a vendor
-          </Link>
+          </PortalLink>
         </p>
 
         <div className="fk-auth-footer">

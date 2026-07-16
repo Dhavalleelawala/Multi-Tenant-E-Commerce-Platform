@@ -244,3 +244,10 @@ Home CMS (slider / offer / category tile).
 4. **Vendor queries always filter by `vendor` / store ownership.**  
 5. Soft concepts: product `status=inactive` hides from shop; user `isActive=false` blocks login.  
 6. **Returns** mark order `Returned` with an offline-refund note — they do not auto-set payment to `Refunded`.  
+
+---
+
+## 12. Related docs
+
+- Vendor schema design workflow + ER / state workflows: [vendor/SCHEMA-DESIGN.md](./vendor/SCHEMA-DESIGN.md)  
+- Vendor system design: [vendor/SYSTEM-DESIGN.md](./vendor/SYSTEM-DESIGN.md)  

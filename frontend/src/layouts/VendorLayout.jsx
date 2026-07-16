@@ -1,72 +1,64 @@
 /**
- * Vendor workspace shell — menu + light/dark theme synced to document body.
- * Details: docs/05-FRONTEND-ARCHITECTURE.md
+ * Vendor workspace shell — Shopify-plain admin nav + theme.
+ * Plan: docs/vendor/UI-UX-SHOPIFY-PLAIN.md
  */
 import PanelLayout from "./PanelLayout";
 import usePanelTheme from "../hooks/usePanelTheme";
+import NotificationBell from "../components/notifications/NotificationBell";
 import "./VendorWorkspace.css";
 
 const vendorMenu = [
-  { to: "/vendor", label: "Overview", icon: "fa-solid fa-house", end: true },
+  { to: "/vendor", label: "Home", icon: "fa-solid fa-house", end: true },
+  { to: "/vendor/notifications", label: "Notifications", icon: "fa-solid fa-bell" },
+  { to: "/vendor/orders", label: "Orders", icon: "fa-solid fa-box" },
+  {
+    type: "group",
+    id: "products",
+    label: "Products",
+    icon: "fa-solid fa-tags",
+    children: [
+      {
+        to: "/vendor/product-table",
+        label: "All products",
+        icon: "fa-solid fa-table",
+      },
+      { to: "/vendor/products", label: "Add product", icon: "fa-solid fa-plus" },
+      { to: "/vendor/media", label: "Media", icon: "fa-solid fa-images" },
+      { to: "/vendor/inventory", label: "Inventory", icon: "fa-solid fa-clipboard-list" },
+      {
+        to: "/vendor/alerts",
+        label: "Low stock",
+        icon: "fa-solid fa-triangle-exclamation",
+      },
+    ],
+  },
+  { to: "/vendor/coupons", label: "Discounts", icon: "fa-solid fa-ticket" },
   {
     type: "group",
     id: "store",
-    label: "My Store",
+    label: "Store",
     icon: "fa-solid fa-store",
     children: [
-      { to: "/vendor/store", label: "Store Profile", icon: "fa-solid fa-shop" },
-      { to: "/vendor/shipping", label: "Shipping & Returns", icon: "fa-solid fa-truck" },
+      { to: "/vendor/store", label: "Store details", icon: "fa-solid fa-shop" },
+      { to: "/vendor/shipping", label: "Shipping", icon: "fa-solid fa-truck" },
     ],
   },
+  { to: "/vendor/marketing", label: "Marketing", icon: "fa-solid fa-images" },
+  { to: "/vendor/support", label: "Inbox", icon: "fa-solid fa-inbox" },
+  { to: "/vendor/reviews", label: "Reviews", icon: "fa-solid fa-star" },
+  { to: "/vendor/payments", label: "Payments", icon: "fa-solid fa-credit-card" },
+  { to: "/vendor/payouts", label: "Payouts", icon: "fa-solid fa-money-bill-transfer" },
   {
     type: "group",
-    id: "catalog",
-    label: "Catalog",
-    icon: "fa-solid fa-boxes-stacked",
+    id: "settings",
+    label: "Settings",
+    icon: "fa-solid fa-gear",
     children: [
-      { to: "/vendor/products", label: "Products", icon: "fa-solid fa-cart-shopping" },
-      {
-        to: "/vendor/product-table",
-        label: "All Products",
-        icon: "fa-solid fa-table",
-      },
-      { to: "/vendor/inventory", label: "Inventory", icon: "fa-solid fa-clipboard-list" },
-      { to: "/vendor/alerts", label: "Low Stock Alerts", icon: "fa-solid fa-bell" },
-    ],
-  },
-  {
-    type: "group",
-    id: "sales",
-    label: "Sales",
-    icon: "fa-solid fa-bag-shopping",
-    children: [
-      { to: "/vendor/orders", label: "Orders", icon: "fa-solid fa-box" },
-      { to: "/vendor/payments", label: "Payments", icon: "fa-solid fa-credit-card" },
-      { to: "/vendor/coupons", label: "Coupons", icon: "fa-solid fa-ticket" },
-    ],
-  },
-  {
-    type: "group",
-    id: "engagement",
-    label: "Engagement",
-    icon: "fa-solid fa-comments",
-    children: [
-      { to: "/vendor/support", label: "Customer Support", icon: "fa-solid fa-headset" },
-      { to: "/vendor/reviews", label: "Reviews", icon: "fa-solid fa-star" },
-      { to: "/vendor/marketing", label: "Home Marketing", icon: "fa-solid fa-images" },
-    ],
-  },
-  {
-    type: "group",
-    id: "account",
-    label: "Account",
-    icon: "fa-solid fa-user",
-    children: [
-      { to: "/vendor/settings", label: "Settings", icon: "fa-solid fa-sliders" },
+      { to: "/vendor/settings", label: "Appearance", icon: "fa-solid fa-sliders" },
       { to: "/vendor/profile", label: "Profile", icon: "fa-solid fa-id-card" },
       {
         to: "/vendor/change-password",
-        label: "Change Password",
+        label: "Password",
         icon: "fa-solid fa-key",
       },
     ],
@@ -83,7 +75,7 @@ const VendorLayout = () => {
   return (
     <PanelLayout
       brandTitle="MultiCommerce"
-      brandSubtitle="Vendor workspace"
+      brandSubtitle="Admin"
       brandIcon="fa-solid fa-store"
       menuItems={vendorMenu}
       homePath="/vendor"
@@ -93,6 +85,7 @@ const VendorLayout = () => {
       onThemeToggle={toggleTheme}
       settingsPath="/vendor/settings"
       shellClassName="vendor-workspace"
+      topbarLeadingActions={<NotificationBell listPath="/vendor/notifications" />}
       outletContext={{ theme, setTheme, toggleTheme }}
     />
   );

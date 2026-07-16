@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
 import { logout } from "../features/user/userSlice";
 import { getCategoryIcon } from "../utils/categoryIcons";
+import PortalLink from "../components/PortalLink";
 
 const roleHome = {
   superAdmin: "/admin/dashboard",
@@ -40,7 +41,9 @@ const Home = () => {
           {!isAuthenticated ? (
             <>
               <Link to="/login">Login</Link>
-              <Link to="/vendor/register">Sell</Link>
+              <PortalLink portal="vendor" to="/vendor/register">
+                Sell
+              </PortalLink>
               <Link className="landing-nav-cta" to="/register">
                 Sign up
               </Link>
@@ -159,7 +162,9 @@ const Home = () => {
           <div className="landing-footer-links">
             <Link to="/login">Login</Link>
             <Link to="/register">Create account</Link>
-            <Link to="/vendor/register">Become a seller</Link>
+            <PortalLink portal="vendor" to="/vendor/register">
+              Become a seller
+            </PortalLink>
             <Link to="/customer/info/terms">Terms</Link>
             <Link to="/customer/info/privacy">Privacy</Link>
           </div>

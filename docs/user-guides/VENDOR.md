@@ -4,6 +4,8 @@ Run your store: catalog, inventory, orders, payments, and marketing.
 
 **Portal:** [Vendor login](https://multicommerce-web.vercel.app/vendor/login) · [Register](https://multicommerce-web.vercel.app/vendor/register)
 
+**Planning (product/eng):** [Vendor services catalog](../vendor/SERVICES-CATALOG.md) · [Roadmap](../vendor/PLANNING.md)
+
 ---
 
 ## 1. Register and set up

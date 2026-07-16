@@ -7,6 +7,9 @@
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { lazy, Suspense, useEffect, useState } from "react";
 import ToastContainer from "./components/notifications/ToastContainer";
+import DevPortalHome from "./components/DevPortalHome";
+import PortalSwitchGuard from "./components/PortalSwitchGuard";
+import { resolvePortal } from "./utils/portal";
 import { bootstrapSession } from "./api/apiInstaince";
 import ProtectedRoute from "./components/ProtectedRoute";
 
@@ -35,7 +38,11 @@ const AdminOrders = lazy(() => import("./pages/admin/AdminOrders"));
 const AdminInventory = lazy(() => import("./pages/admin/AdminInventory"));
 const AdminSales = lazy(() => import("./pages/admin/AdminSales"));
 const AdminCustomers = lazy(() => import("./pages/admin/AdminCustomers"));
+const AdminCustomerDetail = lazy(() => import("./pages/admin/AdminCustomerDetail"));
+const AdminStoreDetail = lazy(() => import("./pages/admin/AdminStoreDetail"));
 const AdminPayments = lazy(() => import("./pages/admin/AdminPayments"));
+const AdminPayouts = lazy(() => import("./pages/admin/AdminPayouts"));
+const AdminNotifications = lazy(() => import("./pages/admin/AdminNotifications"));
 const AdminReports = lazy(() => import("./pages/admin/AdminReports"));
 const AdminSettings = lazy(() => import("./pages/admin/AdminSettings"));
 const AdminCategories = lazy(() => import("./pages/admin/AdminCategories"));
@@ -47,6 +54,7 @@ const VendorRegister = lazy(() => import("./pages/vendor/VendorRegister"));
 const VendorOverview = lazy(() => import("./pages/vendor/VendorOverview"));
 const VendorStore = lazy(() => import("./pages/vendor/VendorStore"));
 const VendorProducts = lazy(() => import("./pages/vendor/VendorProducts"));
+const VendorMediaLibrary = lazy(() => import("./pages/vendor/VendorMediaLibrary"));
 const VendorOrders = lazy(() => import("./pages/vendor/VendorOrders"));
 const VendorSupport = lazy(() => import("./pages/vendor/VendorSupport"));
 const VendorInventory = lazy(() => import("./pages/vendor/VendorInventory"));
@@ -54,6 +62,8 @@ const VendorProductTable = lazy(() => import("./pages/vendor/VendorProductTable"
 const VendorSettings = lazy(() => import("./pages/vendor/VendorSettings"));
 const VendorShipping = lazy(() => import("./pages/vendor/VendorShipping"));
 const VendorPayments = lazy(() => import("./pages/vendor/VendorPayments"));
+const VendorPayouts = lazy(() => import("./pages/vendor/VendorPayouts"));
+const VendorNotifications = lazy(() => import("./pages/vendor/VendorNotifications"));
 
 const StockAlerts = lazy(() => import("./pages/shared/StockAlerts"));
 const CouponsManager = lazy(() => import("./pages/shared/CouponsManager"));
@@ -135,6 +145,18 @@ const App = () => {
   const [sessionReady, setSessionReady] = useState(false);
 
   useEffect(() => {
+    const portal = resolvePortal();
+    if (portal) {
+      const titles = {
+        customer: "MultiCommerce — Customer",
+        vendor: "MultiCommerce — Vendor",
+        admin: "MultiCommerce — Admin",
+      };
+      document.title = titles[portal] || document.title;
+    }
+  }, []);
+
+  useEffect(() => {
     let active = true;
     const hasSession =
       Boolean(localStorage.getItem("token")) ||
@@ -167,9 +189,10 @@ const App = () => {
   return (
     <BrowserRouter>
       <ToastContainer />
+      <PortalSwitchGuard />
       <Suspense fallback={<PageLoader />}>
         <Routes>
-          <Route path="/" element={<Home />} />
+          <Route path="/" element={<DevPortalHome Home={Home} />} />
           <Route path="/register" element={<Register />} />
           <Route path="/login" element={<Login />} />
           <Route
@@ -203,6 +226,7 @@ const App = () => {
             <Route path="dashboard" element={<AdminDashboard />} />
             <Route path="users" element={<AdminUsers />} />
             <Route path="stores" element={<AdminStores />} />
+            <Route path="stores/:id" element={<AdminStoreDetail />} />
             <Route path="products" element={<AdminProducts />} />
             <Route path="categories" element={<AdminCategories />} />
             <Route path="orders" element={<AdminOrders />} />
@@ -210,7 +234,10 @@ const App = () => {
             <Route path="alerts" element={<StockAlerts scope="admin" />} />
             <Route path="sales" element={<AdminSales />} />
             <Route path="customers" element={<AdminCustomers />} />
+            <Route path="customers/:id" element={<AdminCustomerDetail />} />
             <Route path="payments" element={<AdminPayments />} />
+            <Route path="payouts" element={<AdminPayouts />} />
+            <Route path="notifications" element={<AdminNotifications />} />
             <Route path="coupons" element={<CouponsManager role="admin" />} />
             <Route path="reports" element={<AdminReports />} />
             <Route path="reviews" element={<ReviewsHub scope="admin" />} />
@@ -244,10 +271,13 @@ const App = () => {
             <Route path="store" element={<VendorStore />} />
             <Route path="shipping" element={<VendorShipping />} />
             <Route path="products" element={<VendorProducts />} />
+            <Route path="media" element={<VendorMediaLibrary />} />
             <Route path="product-table" element={<VendorProductTable />} />
             <Route path="orders" element={<VendorOrders />} />
             <Route path="support" element={<VendorSupport />} />
             <Route path="payments" element={<VendorPayments />} />
+            <Route path="payouts" element={<VendorPayouts />} />
+            <Route path="notifications" element={<VendorNotifications />} />
             <Route path="inventory" element={<VendorInventory />} />
             <Route path="alerts" element={<StockAlerts scope="vendor" />} />
             <Route path="coupons" element={<CouponsManager role="vendor" />} />

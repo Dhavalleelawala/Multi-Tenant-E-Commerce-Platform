@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { Link } from "react-router-dom";
 import { useSelector } from "react-redux";
 import { storeApi } from "../../api/services";
 import "../../layouts/PanelLayout.css";
@@ -39,7 +40,7 @@ const VendorShipping = () => {
       } catch (err) {
         if (!active) return;
         if (err.response?.status === 404) {
-          notify.warning("Create your store first under Store Profile.");
+          notify.warning("Create your store first.");
         } else {
           notify.fromError(err, "Failed to load shipping settings.");
         }
@@ -57,6 +58,16 @@ const VendorShipping = () => {
     setForm((prev) => ({ ...prev, [e.target.name]: e.target.value }));
   }
 
+  const preview = useMemo(() => {
+    const fee = Number(form.shippingFee) || 0;
+    const freeAbove =
+      form.freeShippingAbove === "" ? null : Number(form.freeShippingAbove);
+    if (freeAbove != null && !Number.isNaN(freeAbove)) {
+      return `Customers pay ₹${fee} shipping under ₹${freeAbove}. Free shipping at ₹${freeAbove}+.`;
+    }
+    return `Customers pay ₹${fee} flat shipping.`;
+  }, [form.shippingFee, form.freeShippingAbove]);
+
   async function handleSave(e) {
     e.preventDefault();
     if (!store?._id) return;
@@ -66,16 +77,14 @@ const VendorShipping = () => {
       const payload = {
         shippingFee: Number(form.shippingFee) || 0,
         freeShippingAbove:
-          form.freeShippingAbove === ""
-            ? null
-            : Number(form.freeShippingAbove),
+          form.freeShippingAbove === "" ? null : Number(form.freeShippingAbove),
         estimatedDeliveryDays: Number(form.estimatedDeliveryDays) || 5,
         shippingPolicy: form.shippingPolicy,
         returnPolicy: form.returnPolicy,
       };
       const res = await storeApi.update(store._id, payload);
       setStore(res.data.data || res.data);
-      notify.success("Shipping & return settings saved.");
+      notify.success("Shipping saved");
     } catch (err) {
       notify.fromError(err, "Failed to save settings.");
     } finally {
@@ -84,36 +93,37 @@ const VendorShipping = () => {
   }
 
   if (loading) {
-    return <p className="muted">Loading shipping settings...</p>;
+    return <p className="muted">Loading…</p>;
   }
 
   return (
     <div className="stack-gap">
-      <div>
-        <h2 className="page-title">Shipping & Returns</h2>
-        <p className="page-subtitle">
-          Set delivery fees, free-shipping thresholds, and return policies for your
-          storefront.
-        </p>
-      </div>
+      <section className="vendor-hero">
+        <div className="vendor-hero-row">
+          <div className="vendor-hero-copy">
+            <h2 className="page-title">Shipping</h2>
+            <p className="page-subtitle">Fees, delivery estimate, and return policy</p>
+          </div>
+          <div className="vendor-hero-actions">
+            <Link className="panel-btn secondary" to="/vendor/store">
+              Store details
+            </Link>
+          </div>
+        </div>
+      </section>
 
       {!store?._id ? (
-        <div className="form-card">
-          <p className="muted">
-            Create your store first under Store Profile before configuring shipping.
-          </p>
+        <div className="vendor-empty">
+          <p>Create your store before setting shipping.</p>
+          <Link className="panel-btn" to="/vendor/store">
+            Create store
+          </Link>
         </div>
       ) : (
-        <form className="form-card stack-gap" onSubmit={handleSave}>
-          <h3>{store.storeName}</h3>
-          <div
-            style={{
-              display: "grid",
-              gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))",
-              gap: 12,
-            }}
-          >
-            <label className="muted">
+        <form className="form-card panel-form vendor-labeled-form" onSubmit={handleSave}>
+          <p className="vendor-inline-hint">{preview}</p>
+          <div className="vendor-form-grid">
+            <label>
               Flat shipping fee (₹)
               <input
                 type="number"
@@ -123,7 +133,7 @@ const VendorShipping = () => {
                 onChange={onChange}
               />
             </label>
-            <label className="muted">
+            <label>
               Free shipping above (₹)
               <input
                 type="number"
@@ -134,7 +144,7 @@ const VendorShipping = () => {
                 placeholder="Optional"
               />
             </label>
-            <label className="muted">
+            <label>
               Est. delivery (days)
               <input
                 type="number"
@@ -145,32 +155,31 @@ const VendorShipping = () => {
               />
             </label>
           </div>
-          <label className="muted">
+          <label>
             Shipping policy
             <textarea
               name="shippingPolicy"
               rows={4}
               value={form.shippingPolicy}
               onChange={onChange}
-              placeholder="Regions you ship to, packaging notes, delays..."
-              style={{ width: "100%", marginTop: 6 }}
+              placeholder="Where you ship, packaging notes…"
             />
           </label>
-          <label className="muted">
+          <label>
             Return policy
             <textarea
               name="returnPolicy"
               rows={4}
               value={form.returnPolicy}
               onChange={onChange}
-              placeholder="Return window, conditions, refund process..."
-              style={{ width: "100%", marginTop: 6 }}
+              placeholder="Return window and conditions…"
             />
           </label>
-          <button type="submit" className="panel-btn" disabled={saving}>
-            {saving ? "Saving..." : "Save Shipping Settings"}
-          </button>
-
+          <div className="vendor-form-actions">
+            <button type="submit" className="panel-btn" disabled={saving}>
+              {saving ? "Saving…" : "Save"}
+            </button>
+          </div>
         </form>
       )}
     </div>

@@ -9,7 +9,7 @@ import {
   generateAccessToken,
   generateRefreshToken,
 } from "../utils/generateToken.js";
-import { clearRefreshCookie, getRefreshCookieOptions } from "../utils/cookieOptions.js";
+import { clearRefreshCookie, setRefreshCookie, readRefreshCookie } from "../utils/cookieOptions.js";
 
 const VENDOR_ROLE = "vendor";
 
@@ -17,7 +17,7 @@ function issueVendorSession(user, res) {
   const accessToken = generateAccessToken(user);
   const refreshToken = generateRefreshToken(user);
 
-  res.cookie("refreshToken", refreshToken, getRefreshCookieOptions());
+  setRefreshCookie(res, refreshToken, "vendor");
 
   return { accessToken, refreshToken };
 }
@@ -237,14 +237,14 @@ export const vendorLogin = async (req, res) => {
 
 export const vendorLogout = async (req, res) => {
   try {
-    const token = req.cookies?.refreshToken;
+    const token = readRefreshCookie(req, "vendor");
     if (token) {
       await User.findOneAndUpdate(
         { refreshToken: token, role: VENDOR_ROLE },
         { refreshToken: null }
       );
     }
-    clearRefreshCookie(res);
+    clearRefreshCookie(res, "vendor");
     return res.status(200).json({
       success: true,
       message: "Vendor logged out",

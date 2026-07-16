@@ -104,7 +104,7 @@
   .vendor-workspace .side-nav-group-btn:hover,
   .vendor-workspace .side-nav-link.active,
   .vendor-workspace .side-nav-group.has-active > .side-nav-group-btn {
-    background: rgb(13 148 136 / 0.16);
+    background: rgb(0 128 96 / 0.16);
   }
 
   .vendor-workspace.panel-shell--light .side-nav-link:hover,
@@ -113,7 +113,7 @@
   .vendor-workspace.panel-shell--light .side-nav-group.has-active > .side-nav-group-btn,
   .vendor-workspace.panel-shell--light .side-nav-children .side-nav-link:hover,
   .vendor-workspace.panel-shell--light .side-nav-children .side-nav-link.active {
-    background: rgb(13 148 136 / 0.11);
+    background: rgb(0 128 96 / 0.11);
     color: #0f766e;
   }
 }

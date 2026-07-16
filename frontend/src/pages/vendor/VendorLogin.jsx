@@ -3,6 +3,8 @@ import { Link, useNavigate } from "react-router-dom";
 import { useDispatch } from "react-redux";
 import apiInstance from "../../api/apiInstaince";
 import { loginSuccess } from "../../features/user/userSlice";
+import PortalLink from "../../components/PortalLink";
+import { openPortalInNewTab } from "../../utils/portal";
 import "./VendorPortal.css";
 import { notify } from "../../utils/notify";
 
@@ -41,7 +43,9 @@ const VendorLogin = () => {
       }
       if (err.response?.data?.useCustomerLogin) {
         notify.fromError(err);
-        navigate("/login");
+        if (!openPortalInNewTab("customer", "/login")) {
+          navigate("/login");
+        }
         return;
       }
       notify.fromError(err, "Vendor login failed.");
@@ -53,7 +57,7 @@ const VendorLogin = () => {
   return (
     <div className="vendor-portal">
       <div className="vendor-portal-card">
-        <p className="vendor-portal-eyebrow">Seller Hub</p>
+        <p className="vendor-portal-eyebrow">Seller admin</p>
         <h1>Vendor Login</h1>
         <p className="vendor-portal-lead">
           Manage your store, products, orders, and payments. Customers shop via the
@@ -95,9 +99,13 @@ const VendorLogin = () => {
         <p className="vendor-portal-footer">
           New seller? <Link to="/vendor/register">Register your store account</Link>
           <br />
-          <Link to="/login">Customer login</Link>
+          <PortalLink portal="customer" to="/login">
+            Customer login
+          </PortalLink>
           {" · "}
-          <Link to="/admin/login">Admin portal</Link>
+          <PortalLink portal="admin" to="/admin/login">
+            Admin portal
+          </PortalLink>
         </p>
       </div>
     </div>

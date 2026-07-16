@@ -107,77 +107,90 @@ const AdminPayments = () => {
       {loading ? <p className="muted">Loading payments...</p> : null}
 
       <div className="table-card">
-        <table className="data-table">
-          <thead>
-            <tr>
-              <th>Order</th>
-              <th>Customer</th>
-              <th>Store</th>
-              <th>Amount</th>
-              <th>Method</th>
-              <th>Payment</th>
-              <th>Payment ID</th>
-              <th>Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            {pageItems.map((order) => (
-              <tr key={order._id}>
-                <td>
-                  <div>{order.orderNumber || order._id.slice(-8)}</div>
-                  <small className="muted">{order.orderStatus}</small>
-                </td>
-                <td>{order.customerId?.email || "—"}</td>
-                <td>{order.storeId?.storeName || "—"}</td>
-                <td>₹{order.totalAmount}</td>
-                <td>{order.paymentMethod || "—"}</td>
-                <td>
-                  <span className="status-chip">{order.paymentStatus}</span>
-                </td>
-                <td>
-                  <small className="muted">{order.paymentId || "—"}</small>
-                </td>
-                <td className="row-actions">
-                  {canDownloadInvoice(order) ? (
-                    <button
-                      type="button"
-                      className="panel-btn secondary"
-                      disabled={invoiceId === order._id}
-                      onClick={() =>
-                        downloadOrderInvoice(order, {
-                          onStart: () => setInvoiceId(order._id),
-                          onDone: () => setInvoiceId(null),
-                        })
-                      }
-                    >
-                      {invoiceId === order._id ? "Invoice…" : "Invoice PDF"}
-                    </button>
-                  ) : null}
-                  {order.paymentStatus === "Pending" ? (
-                    <button
-                      type="button"
-                      className="panel-btn"
-                      disabled={updatingId === order._id}
-                      onClick={() => updatePayment(order._id, "Paid")}
-                    >
-                      Mark Paid
-                    </button>
-                  ) : null}
-                  {order.paymentStatus === "Paid" ? (
-                    <button
-                      type="button"
-                      className="panel-btn secondary"
-                      disabled={updatingId === order._id}
-                      onClick={() => updatePayment(order._id, "Refunded")}
-                    >
-                      Refund
-                    </button>
-                  ) : null}
-                </td>
+        <div className="table-wrap">
+          <table className="data-table data-table--payments">
+            <thead>
+              <tr>
+                <th>Order</th>
+                <th>Customer</th>
+                <th>Store</th>
+                <th>Amount</th>
+                <th>Method</th>
+                <th>Payment</th>
+                <th>Payment ID</th>
+                <th className="aw-actions-cell">Actions</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {pageItems.map((order) => (
+                <tr key={order._id}>
+                  <td>
+                    <div className="table-order-id">
+                      {order.orderNumber || order._id.slice(-8)}
+                    </div>
+                    <small className="muted">{order.orderStatus}</small>
+                  </td>
+                  <td>{order.customerId?.email || "—"}</td>
+                  <td>{order.storeId?.storeName || "—"}</td>
+                  <td className="table-num">₹{order.totalAmount}</td>
+                  <td>{order.paymentMethod || "—"}</td>
+                  <td>
+                    <span className="status-chip">{order.paymentStatus}</span>
+                  </td>
+                  <td>
+                    <small className="muted">{order.paymentId || "—"}</small>
+                  </td>
+                  <td className="aw-actions-cell">
+                    <div className="aw-row-actions aw-row-actions--payments">
+                      <div className="panel-action-slot panel-action-slot--wide">
+                        {canDownloadInvoice(order) ? (
+                          <button
+                            type="button"
+                            className="panel-btn secondary"
+                            disabled={invoiceId === order._id}
+                            onClick={() =>
+                              downloadOrderInvoice(order, {
+                                onStart: () => setInvoiceId(order._id),
+                                onDone: () => setInvoiceId(null),
+                              })
+                            }
+                          >
+                            {invoiceId === order._id ? "Invoice…" : "Invoice PDF"}
+                          </button>
+                        ) : (
+                          <span className="panel-action-placeholder" aria-hidden="true" />
+                        )}
+                      </div>
+                      <div className="panel-action-slot">
+                        {order.paymentStatus === "Pending" ? (
+                          <button
+                            type="button"
+                            className="panel-btn"
+                            disabled={updatingId === order._id}
+                            onClick={() => updatePayment(order._id, "Paid")}
+                          >
+                            Mark Paid
+                          </button>
+                        ) : order.paymentStatus === "Paid" ? (
+                          <button
+                            type="button"
+                            className="panel-btn secondary"
+                            disabled={updatingId === order._id}
+                            onClick={() => updatePayment(order._id, "Refunded")}
+                          >
+                            Refund
+                          </button>
+                        ) : (
+                          <span className="panel-action-placeholder" aria-hidden="true" />
+                        )}
+                      </div>
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
         {!loading && filtered.length === 0 ? <p className="muted">No payment records.</p> : null}
         <Pagination
           page={page}

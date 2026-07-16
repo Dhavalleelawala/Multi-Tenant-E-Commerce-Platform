@@ -48,36 +48,43 @@ const StockAlerts = ({ scope = "admin" }) => {
 
   const outCount = alerts.filter((p) => Number(p.stock) <= 0).length;
   const lowCount = alerts.filter((p) => Number(p.stock) > 0).length;
-  const inventoryPath =
-    scope === "vendor" ? "/vendor/inventory" : "/admin/inventory";
 
   return (
     <div className="stack-gap">
-      <div>
-        <h2 className="page-title">Stock Alerts</h2>
-        <p className="page-subtitle">
-          Products that are out of stock or running low (≤ 10 units).
-        </p>
-      </div>
+      <section className="vendor-hero">
+        <div className="vendor-hero-row">
+          <div className="vendor-hero-copy">
+            <h2 className="page-title">
+              {scope === "vendor" ? "Low stock" : "Stock Alerts"}
+            </h2>
+            <p className="page-subtitle">
+              Products at or below 10 units
+            </p>
+          </div>
+          {scope === "vendor" ? (
+            <div className="vendor-hero-actions">
+              <Link className="panel-btn secondary" to="/vendor/inventory">
+                Inventory
+              </Link>
+            </div>
+          ) : null}
+        </div>
+      </section>
 
-      <div className="card-grid">
-        <div className="entity-card">
+      <div className="vendor-stat-grid vendor-stat-grid--plain vendor-mini-stats">
+        <div className="vendor-stat">
           <p className="muted">Alert items</p>
-          <h3>{alerts.length}</h3>
+          <strong>{alerts.length}</strong>
         </div>
-        <div className="entity-card">
+        <div className="vendor-stat">
           <p className="muted">Out of stock</p>
-          <h3>{outCount}</h3>
+          <strong>{outCount}</strong>
         </div>
-        <div className="entity-card">
+        <div className="vendor-stat">
           <p className="muted">Low stock</p>
-          <h3>{lowCount}</h3>
+          <strong>{lowCount}</strong>
         </div>
       </div>
-
-      <p className="muted">
-        Manage replenishment from <Link to={inventoryPath}>Inventory</Link>.
-      </p>
       {loading ? <p className="muted">Checking stock...</p> : null}
 
       <div className="table-wrap">
@@ -112,7 +119,16 @@ const StockAlerts = ({ scope = "admin" }) => {
             })}
             {!loading && alerts.length === 0 ? (
               <tr>
-                <td colSpan={4}>All products have healthy stock levels.</td>
+                <td colSpan={4}>
+                  <div className="vendor-empty">
+                    <p>All stock looks healthy.</p>
+                    {scope === "vendor" ? (
+                      <Link className="panel-btn secondary" to="/vendor/inventory">
+                        Inventory
+                      </Link>
+                    ) : null}
+                  </div>
+                </td>
               </tr>
             ) : null}
           </tbody>

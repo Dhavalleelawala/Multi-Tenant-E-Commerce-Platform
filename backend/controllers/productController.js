@@ -7,6 +7,7 @@ import Category from "../models/categoryModel.js";
 import Store from "../models/storeModel.js";
 import uploadToCloudinary from "../utils/uploadToCloudinary.js";
 import cloudinary from "../configs/cloudinary.js";
+import { upsertMediaFromUpload } from "./mediaController.js";
 import {
   ensureUniqueSku,
   generateProductSku,
@@ -68,11 +69,28 @@ function parseJsonField(value, fallback) {
   }
 }
 
+/** Library picks: [{ public_id, url }] from vendor media gallery */
+function parseGalleryImages(raw) {
+  const parsed = parseJsonField(raw, []);
+  if (!Array.isArray(parsed)) return [];
+  const out = [];
+  const seen = new Set();
+  for (const item of parsed) {
+    const public_id = String(item?.public_id || "").trim();
+    const url = String(item?.url || "").trim();
+    if (!public_id || !url || seen.has(public_id)) continue;
+    seen.add(public_id);
+    out.push({ public_id, url });
+  }
+  return out;
+}
+
 function normalizeProductPayload(body = {}) {
   const data = { ...body };
   delete data.images;
   delete data.removeImages;
   delete data.imageOrder;
+  delete data.galleryImages;
   delete data.sku;
   delete data.slug;
   delete data.vendor;
@@ -140,18 +158,44 @@ function normalizeProductPayload(body = {}) {
 
 export const createProduct = async (req, res) => {
   try {
-    let images = Array.isArray(req.body.images) ? req.body.images : [];
+    const fromGallery = parseGalleryImages(req.body.galleryImages);
+    let images = [...fromGallery];
 
     if (req.files && req.files.length > 0) {
-      images = [];
       for (const file of req.files) {
         const result = await uploadToCloudinary(file.buffer, "products");
-
-        images.push({
+        const img = {
           public_id: result.public_id,
           url: result.secure_url,
-        });
+          bytes: result.bytes,
+          width: result.width,
+          height: result.height,
+        };
+        images.push({ public_id: img.public_id, url: img.url });
+        await upsertMediaFromUpload(req.user.id, img, file.originalname || "");
       }
+    }
+
+    // Dedupe by public_id
+    const seen = new Set();
+    images = images.filter((img) => {
+      if (!img.public_id || seen.has(img.public_id)) return false;
+      seen.add(img.public_id);
+      return true;
+    });
+
+    if (images.length > 8) {
+      return res.status(400).json({
+        success: false,
+        message: "Maximum 8 product images allowed",
+      });
+    }
+
+    if (!images.length) {
+      return res.status(400).json({
+        success: false,
+        message: "Add at least one image from upload or Media library",
+      });
     }
 
     const body = normalizeProductPayload(req.body);
@@ -278,10 +322,29 @@ export const updateProduct = async (req, res) => {
     if (req.files?.length) {
       for (const file of req.files) {
         const result = await uploadToCloudinary(file.buffer, "products");
-        product.images.push({
+        const img = {
           public_id: result.public_id,
           url: result.secure_url,
+          bytes: result.bytes,
+          width: result.width,
+          height: result.height,
+        };
+        product.images.push({
+          public_id: img.public_id,
+          url: img.url,
         });
+        await upsertMediaFromUpload(req.user.id, img, file.originalname || "");
+      }
+    }
+
+    // Attach images already in vendor Media library (no re-upload)
+    if (req.body.galleryImages != null) {
+      const fromGallery = parseGalleryImages(req.body.galleryImages);
+      const have = new Set((product.images || []).map((i) => i.public_id));
+      for (const img of fromGallery) {
+        if (have.has(img.public_id)) continue;
+        product.images.push(img);
+        have.add(img.public_id);
       }
     }
 
@@ -295,14 +358,24 @@ export const updateProduct = async (req, res) => {
         }
       }
       const toRemove = new Set(Array.isArray(removeIds) ? removeIds : []);
+      // Detach only — keep Cloudinary file if it lives in Media library
+      const MediaAsset = (await import("../models/mediaAssetModel.js")).default;
       const kept = [];
       for (const image of product.images) {
-        if (toRemove.has(image.public_id)) {
-          if (image.public_id) {
-            await cloudinary.uploader.destroy(image.public_id);
-          }
-        } else {
+        if (!toRemove.has(image.public_id)) {
           kept.push(image);
+          continue;
+        }
+        const inLibrary = await MediaAsset.exists({
+          vendor: product.vendor,
+          public_id: image.public_id,
+        });
+        if (
+          !inLibrary &&
+          image.public_id &&
+          !String(image.public_id).startsWith("bulk_import_")
+        ) {
+          await cloudinary.uploader.destroy(image.public_id);
         }
       }
       product.images = kept;

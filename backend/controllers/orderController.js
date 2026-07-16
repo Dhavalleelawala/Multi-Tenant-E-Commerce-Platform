@@ -27,6 +27,30 @@ import {
   computeCouponDiscount,
   computeShippingFee,
 } from "../utils/couponPricing.js";
+import {
+  notifyVendor,
+  notifyAdmins,
+  notifyCustomer,
+} from "../utils/createNotification.js";
+
+// Customer-friendly status notification copy
+const CUSTOMER_STATUS_TITLE = {
+  Confirmed: "Order confirmed",
+  Processing: "Order is being prepared",
+  Shipped: "Order shipped",
+  Delivered: "Order delivered",
+  Cancelled: "Order cancelled",
+  Returned: "Return updated",
+};
+
+const CUSTOMER_STATUS_BODY = {
+  Confirmed: (n) => `The seller confirmed order ${n}.`,
+  Processing: (n) => `Order ${n} is being prepared for shipment.`,
+  Shipped: (n) => `Order ${n} is on the way.`,
+  Delivered: (n) => `Order ${n} was delivered. Enjoy! You can leave a review.`,
+  Cancelled: (n) => `Order ${n} was cancelled.`,
+  Returned: (n) => `Your return for order ${n} was processed.`,
+};
 
 
 // ===============================================
@@ -374,6 +398,28 @@ export const createOrder = async (req, res) => {
       console.error("Order confirmation email failed:", mailErr.message);
     }
 
+    if (store?.vendorId) {
+      notifyVendor(store.vendorId, {
+        type: "order.created",
+        title: "New order",
+        body: `Order ${order.orderNumber} · ₹${order.totalAmount} · ${order.paymentMethod}`,
+        link: "/vendor/orders",
+        entityType: "order",
+        entityId: order._id,
+        store: store._id || storeId,
+      });
+    }
+
+    notifyCustomer(customerId, {
+      type: "order.created",
+      title: "Order placed",
+      body: `We received your order ${order.orderNumber} · ₹${order.totalAmount}.`,
+      link: "/customer/orders",
+      entityType: "order",
+      entityId: order._id,
+      store: store?._id || storeId,
+    });
+
     return res.status(201).json({
       success: true,
       message: isOnline
@@ -650,6 +696,44 @@ export const updateOrderStatus = async (req, res) => {
 
     await order.save();
 
+    notifyCustomer(order.customerId, {
+      type: `order.${String(status).toLowerCase()}`,
+      title: CUSTOMER_STATUS_TITLE[status] || "Order updated",
+      body:
+        CUSTOMER_STATUS_BODY[status]?.(order.orderNumber) ||
+        `Order ${order.orderNumber} is now ${status}.`,
+      link: "/customer/orders",
+      entityType: "order",
+      entityId: order._id,
+      store: order.storeId,
+    });
+
+    if (["Cancelled", "Returned"].includes(status)) {
+      const storeDoc = await Store.findById(order.storeId).select("vendorId storeName");
+      if (storeDoc?.vendorId) {
+        notifyVendor(storeDoc.vendorId, {
+          type: status === "Returned" ? "order.returned" : "order.cancelled",
+          title: status === "Returned" ? "Order returned" : "Order cancelled",
+          body: `Order ${order.orderNumber} is now ${status}.`,
+          link: "/vendor/orders",
+          entityType: "order",
+          entityId: order._id,
+          store: order.storeId,
+        });
+      }
+      if (status === "Returned") {
+        notifyAdmins({
+          type: "order.returned",
+          title: "Order returned",
+          body: `${storeDoc?.storeName || "A store"} · ${order.orderNumber}`,
+          link: "/admin/orders",
+          entityType: "order",
+          entityId: order._id,
+          store: order.storeId,
+        });
+      }
+    }
+
     return res.status(200).json({
       success: true,
       message: "Order status updated successfully.",
@@ -714,6 +798,19 @@ export const cancelOrder = async (req, res) => {
 
     await order.save();
 
+    const cancelStore = await Store.findById(order.storeId).select("vendorId storeName");
+    if (cancelStore?.vendorId) {
+      notifyVendor(cancelStore.vendorId, {
+        type: "order.cancelled",
+        title: "Order cancelled by customer",
+        body: `Order ${order.orderNumber} was cancelled by the customer.`,
+        link: "/vendor/orders",
+        entityType: "order",
+        entityId: order._id,
+        store: order.storeId,
+      });
+    }
+
     return res.status(200).json({
       success: true,
       message: "Order cancelled successfully.",
@@ -777,6 +874,28 @@ export const returnOrder = async (req, res) => {
       "Return requested — refund is handled by the store offline (no automatic gateway refund).";
 
     await order.save();
+
+    const returnStore = await Store.findById(order.storeId).select("vendorId storeName");
+    if (returnStore?.vendorId) {
+      notifyVendor(returnStore.vendorId, {
+        type: "order.returned",
+        title: "Return requested",
+        body: `Customer requested a return for order ${order.orderNumber}.`,
+        link: "/vendor/orders",
+        entityType: "order",
+        entityId: order._id,
+        store: order.storeId,
+      });
+    }
+    notifyAdmins({
+      type: "order.returned",
+      title: "Return requested",
+      body: `${returnStore?.storeName || "A store"} · ${order.orderNumber}`,
+      link: "/admin/orders",
+      entityType: "order",
+      entityId: order._id,
+      store: order.storeId,
+    });
 
     return res.status(200).json({
       success: true,
@@ -1073,6 +1192,29 @@ export const verifyRazorpayPayment = async (req, res) => {
       console.error("Payment receipt email failed:", mailErr.message);
     }
 
+    notifyCustomer(order.customerId, {
+      type: "payment.paid",
+      title: "Payment successful",
+      body: `Payment of ₹${order.totalAmount} for order ${order.orderNumber} was received.`,
+      link: "/customer/orders",
+      entityType: "order",
+      entityId: order._id,
+      store: order.storeId,
+    });
+
+    const paidStore = await Store.findById(order.storeId).select("vendorId");
+    if (paidStore?.vendorId) {
+      notifyVendor(paidStore.vendorId, {
+        type: "payment.paid",
+        title: "Payment received",
+        body: `Order ${order.orderNumber} is paid (₹${order.totalAmount}).`,
+        link: "/vendor/payments",
+        entityType: "order",
+        entityId: order._id,
+        store: order.storeId,
+      });
+    }
+
     return res.status(200).json({
       success: true,
       message: "Payment verified successfully.",
@@ -1140,6 +1282,32 @@ export const updatePaymentStatus = async (req, res) => {
     }
 
     await order.save();
+
+    if (paymentStatus === "Refunded") {
+      notifyCustomer(order.customerId, {
+        type: "payment.refunded",
+        title: "Refund issued",
+        body: `₹${order.totalAmount} for order ${order.orderNumber} was refunded.${
+          order.paymentNote ? ` ${order.paymentNote}` : ""
+        }`,
+        link: "/customer/orders",
+        entityType: "order",
+        entityId: order._id,
+        store: order.storeId,
+      });
+    }
+
+    if (paymentStatus === "Paid") {
+      notifyCustomer(order.customerId, {
+        type: "payment.paid",
+        title: "Payment confirmed",
+        body: `Payment of ₹${order.totalAmount} for order ${order.orderNumber} was confirmed.`,
+        link: "/customer/orders",
+        entityType: "order",
+        entityId: order._id,
+        store: order.storeId,
+      });
+    }
 
     return res.status(200).json({
       success: true,

@@ -17,6 +17,9 @@ import bannerRouter from "./bannerRouter.js";
 import addressRouter from "./addressRouter.js";
 import couponRouter from "./couponRouter.js";
 import chatRouter from "./chatRouter.js";
+import mediaRouter from "./mediaRouter.js";
+import payoutRouter from "./payoutRouter.js";
+import notificationRouter from "./notificationRouter.js";
 const router = Router();
 
 router.use("/user", userRouter);
@@ -33,6 +36,9 @@ router.use("/banner", bannerRouter);
 router.use("/address", addressRouter);
 router.use("/coupon", couponRouter);
 router.use("/chat", chatRouter);
+router.use("/media", mediaRouter);
+router.use("/payout", payoutRouter);
+router.use("/notification", notificationRouter);
 
 
 export default router;

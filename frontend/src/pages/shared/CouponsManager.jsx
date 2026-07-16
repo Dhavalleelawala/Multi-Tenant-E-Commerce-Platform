@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useSelector } from "react-redux";
 import Pagination from "../../components/Pagination";
+import TableRowActions from "../../components/shared/TableRowActions";
 import usePagination from "../../hooks/usePagination";
 import { couponApi, storeApi } from "../../api/services";
 import "../../layouts/PanelLayout.css";
@@ -95,7 +96,7 @@ const CouponsManager = ({ role = "vendor" }) => {
 
   const activeCount = useMemo(
     () => coupons.filter((c) => c.isActive).length,
-    [coupons]
+    [coupons],
   );
 
   function formatDiscount(coupon) {
@@ -105,27 +106,32 @@ const CouponsManager = ({ role = "vendor" }) => {
 
   return (
     <div className="stack-gap">
-      <div>
-        <h2 className="page-title">Coupons & Offers</h2>
-        <p className="page-subtitle">
-          Create discount codes customers can apply at checkout. Totals are
-          recalculated on the server.
-        </p>
-      </div>
-
-      <div className="card-grid">
-        <div className="entity-card">
-          <p className="muted">Total coupons</p>
-          <h3>{coupons.length}</h3>
+      <section className="vendor-hero">
+        <div className="vendor-hero-copy">
+          <h2 className="page-title">
+            {role === "vendor" ? "Discounts" : "Coupons & Offers"}
+          </h2>
+          <p className="page-subtitle">
+            {role === "vendor"
+              ? "Discount codes for checkout"
+              : "Create discount codes customers can apply at checkout."}
+          </p>
         </div>
-        <div className="entity-card">
+      </section>
+
+      <div className="vendor-stat-grid vendor-stat-grid--plain vendor-mini-stats">
+        <div className="vendor-stat">
+          <p className="muted">Total</p>
+          <strong>{coupons.length}</strong>
+        </div>
+        <div className="vendor-stat">
           <p className="muted">Active</p>
-          <h3>{activeCount}</h3>
+          <strong>{activeCount}</strong>
         </div>
       </div>
 
       <div className="form-card">
-        <h3>Create coupon</h3>
+        <h3>Create discount</h3>
         <form className="stack-gap" onSubmit={handleCreate}>
           <div
             style={{
@@ -153,7 +159,9 @@ const CouponsManager = ({ role = "vendor" }) => {
               max={form.type === "percent" ? 100 : undefined}
               placeholder={form.type === "percent" ? "Discount %" : "Amount ₹"}
               value={form.value}
-              onChange={(e) => setForm((p) => ({ ...p, value: e.target.value }))}
+              onChange={(e) =>
+                setForm((p) => ({ ...p, value: e.target.value }))
+              }
               required
             />
             <input
@@ -161,14 +169,18 @@ const CouponsManager = ({ role = "vendor" }) => {
               min="0"
               placeholder="Min order (₹)"
               value={form.minOrder}
-              onChange={(e) => setForm((p) => ({ ...p, minOrder: e.target.value }))}
+              onChange={(e) =>
+                setForm((p) => ({ ...p, minOrder: e.target.value }))
+              }
             />
             <input
               type="number"
               min="1"
               placeholder="Max uses (optional)"
               value={form.maxUses}
-              onChange={(e) => setForm((p) => ({ ...p, maxUses: e.target.value }))}
+              onChange={(e) =>
+                setForm((p) => ({ ...p, maxUses: e.target.value }))
+              }
             />
             <input
               type="date"
@@ -221,27 +233,30 @@ const CouponsManager = ({ role = "vendor" }) => {
                       : "—"}
                   </td>
                   <td>{coupon.isActive ? "Active" : "Paused"}</td>
-                  <td style={{ display: "flex", gap: 8 }}>
-                    <button
-                      type="button"
-                      className="panel-btn secondary"
-                      onClick={() => toggle(coupon)}
-                    >
-                      {coupon.isActive ? "Pause" : "Activate"}
-                    </button>
-                    <button
-                      type="button"
-                      className="panel-btn danger"
-                      onClick={() => remove(coupon)}
-                    >
-                      Delete
-                    </button>
+                  <td className="row-actions">
+                    <TableRowActions
+                      items={[
+                        {
+                          key: "toggle",
+                          label: coupon.isActive ? "Pause" : "Activate",
+                          onClick: () => toggle(coupon),
+                        },
+                        {
+                          key: "delete",
+                          label: "Delete",
+                          tone: "danger",
+                          onClick: () => remove(coupon),
+                        },
+                      ]}
+                    />
                   </td>
                 </tr>
               ))}
             {!loading && coupons.length === 0 ? (
               <tr>
-                <td colSpan={7}>No coupons yet. Create your first offer above.</td>
+                <td colSpan={7}>
+                  No coupons yet. Create your first offer above.
+                </td>
               </tr>
             ) : null}
           </tbody>

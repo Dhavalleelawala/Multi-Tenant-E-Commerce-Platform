@@ -3,6 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { useDispatch } from "react-redux";
 import apiInstance from "../../api/apiInstaince";
 import { loginSuccess } from "../../features/user/userSlice";
+import PortalLink from "../../components/PortalLink";
 import "./AdminPortal.css";
 import { notify } from "../../utils/notify";
 
@@ -99,9 +100,13 @@ const AdminLogin = () => {
         </form>
 
         <p className="admin-portal-footer">
-          <Link to="/login">Customer login</Link>
+          <PortalLink portal="customer" to="/login">
+            Customer login
+          </PortalLink>
           {" · "}
-          <Link to="/vendor/login">Vendor login</Link>
+          <PortalLink portal="vendor" to="/vendor/login">
+            Vendor login
+          </PortalLink>
         </p>
       </div>
     </div>

@@ -1,20 +1,48 @@
-import { Outlet, useNavigate } from "react-router-dom";
-import { useDispatch, useSelector } from "react-redux";
-import { logout } from "../features/user/userSlice";
-import apiInstance from "../api/apiInstaince";
-import SidebarNav from "../components/SidebarNav";
-import "../styles/panel.css";
+/**
+ * Admin Control Plane shell — Marketplace operator console.
+ * Plan: docs/admin/UI-UX-PLANNING.md
+ */
+import PanelLayout from "./PanelLayout";
+import usePanelTheme from "../hooks/usePanelTheme";
+import AdminGlobalSearch from "../components/admin/AdminGlobalSearch";
+import NotificationBell from "../components/notifications/NotificationBell";
+import "./AdminWorkspace.css";
 
-const menuItems = [
-  { to: "/admin/dashboard", label: "Dashboard", icon: "fa-solid fa-chart-pie" },
+const adminMenu = [
+  { to: "/admin/dashboard", label: "Home", icon: "fa-solid fa-house", end: true },
+  { to: "/admin/notifications", label: "Notifications", icon: "fa-solid fa-bell" },
   {
     type: "group",
     id: "people",
     label: "People",
     icon: "fa-solid fa-users",
     children: [
-      { to: "/admin/users", label: "All Users", icon: "fa-solid fa-user-gear" },
-      { to: "/admin/customers", label: "Customers", icon: "fa-solid fa-user-tie" },
+      {
+        to: "/admin/customers",
+        label: "Customers",
+        icon: "fa-solid fa-user",
+        activeSearch: { role: null },
+      },
+      {
+        to: "/admin/customers?role=vendor",
+        label: "Vendors",
+        icon: "fa-solid fa-user-tie",
+      },
+      { to: "/admin/users", label: "All users", icon: "fa-solid fa-user-gear" },
+    ],
+  },
+  {
+    type: "group",
+    id: "vendors",
+    label: "Vendors",
+    icon: "fa-solid fa-store",
+    children: [
+      { to: "/admin/stores", label: "Stores", icon: "fa-solid fa-shop" },
+      {
+        to: "/admin/stores?status=inactive",
+        label: "Approvals / suspended",
+        icon: "fa-solid fa-clipboard-check",
+      },
     ],
   },
   {
@@ -23,11 +51,14 @@ const menuItems = [
     label: "Catalog",
     icon: "fa-solid fa-boxes-stacked",
     children: [
-      { to: "/admin/stores", label: "Stores", icon: "fa-solid fa-store" },
-      { to: "/admin/products", label: "Products", icon: "fa-solid fa-cart-shopping" },
-      { to: "/admin/categories", label: "Categories", icon: "fa-solid fa-tags" },
+      { to: "/admin/products", label: "Products", icon: "fa-solid fa-tags" },
+      { to: "/admin/categories", label: "Categories", icon: "fa-solid fa-folder" },
       { to: "/admin/inventory", label: "Inventory", icon: "fa-solid fa-clipboard-list" },
-      { to: "/admin/alerts", label: "Stock Alerts", icon: "fa-solid fa-bell" },
+      {
+        to: "/admin/alerts",
+        label: "Stock alerts",
+        icon: "fa-solid fa-triangle-exclamation",
+      },
     ],
   },
   {
@@ -38,8 +69,27 @@ const menuItems = [
     children: [
       { to: "/admin/orders", label: "Orders", icon: "fa-solid fa-box" },
       { to: "/admin/payments", label: "Payments", icon: "fa-solid fa-credit-card" },
+      { to: "/admin/payouts", label: "Payouts", icon: "fa-solid fa-money-bill-transfer" },
       { to: "/admin/sales", label: "Sales", icon: "fa-solid fa-indian-rupee-sign" },
       { to: "/admin/coupons", label: "Coupons", icon: "fa-solid fa-ticket" },
+    ],
+  },
+  {
+    type: "group",
+    id: "trust",
+    label: "Trust",
+    icon: "fa-solid fa-shield-halved",
+    children: [
+      { to: "/admin/reviews", label: "Reviews", icon: "fa-solid fa-star" },
+    ],
+  },
+  {
+    type: "group",
+    id: "content",
+    label: "Content",
+    icon: "fa-solid fa-images",
+    children: [
+      { to: "/admin/marketing", label: "Home marketing", icon: "fa-solid fa-panorama" },
     ],
   },
   {
@@ -49,21 +99,19 @@ const menuItems = [
     icon: "fa-solid fa-chart-line",
     children: [
       { to: "/admin/reports", label: "Reports", icon: "fa-solid fa-file-lines" },
-      { to: "/admin/reviews", label: "Reviews", icon: "fa-solid fa-star" },
-      { to: "/admin/marketing", label: "Home Marketing", icon: "fa-solid fa-images" },
     ],
   },
   {
     type: "group",
-    id: "system",
-    label: "System",
+    id: "settings",
+    label: "Settings",
     icon: "fa-solid fa-gear",
     children: [
-      { to: "/admin/settings", label: "Settings", icon: "fa-solid fa-sliders" },
+      { to: "/admin/settings", label: "Admins", icon: "fa-solid fa-user-shield" },
       { to: "/admin/profile", label: "Profile", icon: "fa-solid fa-id-card" },
       {
         to: "/admin/change-password",
-        label: "Change Password",
+        label: "Password",
         icon: "fa-solid fa-key",
       },
     ],
@@ -71,49 +119,30 @@ const menuItems = [
 ];
 
 const AdminLayout = () => {
-  const dispatch = useDispatch();
-  const navigate = useNavigate();
-  const user = useSelector((state) => state.user.user);
-
-  async function handleLogout() {
-    try {
-      await apiInstance.post("/admin/auth/logout");
-    } catch {
-      // clear local session even if API fails
-    } finally {
-      dispatch(logout());
-      navigate("/admin/login");
-    }
-  }
+  const { theme, setTheme, toggleTheme } = usePanelTheme(
+    "admin-panel-theme",
+    "light",
+    { applyToDocument: true }
+  );
 
   return (
-    <div className="admin-shell">
-      <aside className="admin-sidebar">
-        <div className="admin-brand">
-          <h1>MultiCommerce</h1>
-          <p>Admin Panel</p>
-        </div>
-        <SidebarNav menuItems={menuItems} />
-      </aside>
-
-      <div className="admin-main">
-        <header className="admin-topbar">
-          <div>
-            <p className="admin-greeting">Welcome back</p>
-            <h2>
-              {user?.firstName || "Admin"} {user?.lastName || ""}
-            </h2>
-          </div>
-          <button type="button" className="admin-logout" onClick={handleLogout}>
-            <i className="fa-solid fa-right-from-bracket" aria-hidden="true" /> Logout
-          </button>
-        </header>
-
-        <main className="admin-content">
-          <Outlet />
-        </main>
-      </div>
-    </div>
+    <PanelLayout
+      brandTitle="MultiCommerce"
+      brandSubtitle="Control Plane"
+      brandIcon="fa-solid fa-shield-halved"
+      menuItems={adminMenu}
+      homePath="/admin/dashboard"
+      homeLabel="Home"
+      logoutPath="/admin/login"
+      logoutEndpoint="/admin/auth/logout"
+      theme={theme}
+      onThemeToggle={toggleTheme}
+      settingsPath="/admin/settings"
+      shellClassName="admin-workspace"
+      topbarCenter={<AdminGlobalSearch />}
+      topbarLeadingActions={<NotificationBell listPath="/admin/notifications" />}
+      outletContext={{ theme, setTheme, toggleTheme }}
+    />
   );
 };
 

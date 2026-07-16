@@ -10,14 +10,17 @@ import App from "./App.jsx";
 import store from "./app/store.js";
 import "@fortawesome/fontawesome-free/css/all.min.css";
 
-const apiBase = String(import.meta.env.VITE_API_URL || "").replace(/\/api\/?$/, "");
-if (apiBase && typeof fetch === "function") {
+const apiBase = import.meta.env.DEV
+  ? ""
+  : String(import.meta.env.VITE_API_URL || "").replace(/\/api\/?$/, "");
+if (typeof fetch === "function") {
+  const healthUrl = apiBase ? `${apiBase}/health` : "/health";
+  const productUrl = apiBase
+    ? `${apiBase}/api/product?status=active&page=1&limit=12&sort=newest`
+    : "/api/product?status=active&page=1&limit=12&sort=newest";
   // Fire-and-forget: wake serverless + Mongo while React boots
-  fetch(`${apiBase}/health`, { cache: "no-store" }).catch(() => {});
-  fetch(
-    `${apiBase}/api/product?status=active&page=1&limit=12&sort=newest`,
-    { cache: "default" }
-  ).catch(() => {});
+  fetch(healthUrl, { cache: "no-store" }).catch(() => {});
+  fetch(productUrl, { cache: "default" }).catch(() => {});
 }
 
 createRoot(document.getElementById("root")).render(

@@ -2,6 +2,31 @@ import { useEffect, useMemo, useState } from "react";
 import { NavLink, useLocation } from "react-router-dom";
 import "./SidebarNav.css";
 
+function isMenuLinkActive(item, location) {
+  const target = new URL(String(item.to || ""), "http://sidebar.local");
+  const pathMatches = item.end
+    ? location.pathname === target.pathname
+    : location.pathname === target.pathname ||
+      location.pathname.startsWith(`${target.pathname}/`);
+
+  if (!pathMatches) return false;
+
+  const searchRules =
+    item.activeSearch ||
+    (target.search
+      ? Object.fromEntries(target.searchParams.entries())
+      : null);
+
+  if (!searchRules) return true;
+
+  const currentParams = new URLSearchParams(location.search);
+  return Object.entries(searchRules).every(([key, value]) =>
+    value === null
+      ? !currentParams.has(key)
+      : currentParams.get(key) === String(value)
+  );
+}
+
 /**
  * menuItems shape:
  * - link: { type?: "link", to, label, icon, end?, showCartBadge? }
@@ -14,17 +39,13 @@ const SidebarNav = ({ menuItems = [], cartCount = 0 }) => {
     const ids = new Set();
     menuItems.forEach((item) => {
       if (item.type !== "group") return;
-      const match = item.children?.some((child) => {
-        if (child.end) return location.pathname === child.to;
-        return (
-          location.pathname === child.to ||
-          location.pathname.startsWith(`${child.to}/`)
-        );
-      });
+      const match = item.children?.some((child) =>
+        isMenuLinkActive(child, location)
+      );
       if (match) ids.add(item.id);
     });
     return ids;
-  }, [location.pathname, menuItems]);
+  }, [location, menuItems]);
 
   const [openGroups, setOpenGroups] = useState(() => activeGroupIds);
 
@@ -51,8 +72,10 @@ const SidebarNav = ({ menuItems = [], cartCount = 0 }) => {
         key={item.to}
         to={item.to}
         end={item.end}
-        className={({ isActive }) =>
-          isActive ? "side-nav-link active" : "side-nav-link"
+        className={() =>
+          isMenuLinkActive(item, location)
+            ? "side-nav-link active"
+            : "side-nav-link"
         }
       >
         {item.icon ? <i className={item.icon} aria-hidden="true" /> : null}

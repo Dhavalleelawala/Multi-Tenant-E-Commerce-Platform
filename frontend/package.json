@@ -5,6 +5,10 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "dev:customer": "cross-env VITE_DEV_PORTAL=customer vite --port 5173 --strictPort --open /customer",
+    "dev:vendor": "cross-env VITE_DEV_PORTAL=vendor vite --port 5174 --strictPort --open /vendor/login",
+    "dev:admin": "cross-env VITE_DEV_PORTAL=admin vite --port 5175 --strictPort --open /admin/login",
+    "dev:all": "concurrently -k -n customer,vendor,admin -c cyan,green,magenta \"npm run dev:customer\" \"npm run dev:vendor\" \"npm run dev:admin\"",
     "build": "vite build",
     "lint": "eslint .",
     "preview": "vite preview"
@@ -33,6 +37,8 @@
     "tailwindcss": "^4.3.0"
   },
   "devDependencies": {
+    "concurrently": "^9.2.1",
+    "cross-env": "^10.1.0",
     "@eslint/js": "^10.0.1",
     "@types/react": "^19.2.14",
     "@types/react-dom": "^19.2.3",
