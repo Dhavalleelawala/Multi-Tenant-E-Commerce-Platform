@@ -52,6 +52,7 @@ const adminMenu = [
     icon: "fa-solid fa-boxes-stacked",
     children: [
       { to: "/admin/products", label: "Products", icon: "fa-solid fa-tags" },
+      { to: "/admin/catalog", label: "Master catalog", icon: "fa-solid fa-boxes-stacked" },
       { to: "/admin/categories", label: "Categories", icon: "fa-solid fa-folder" },
       { to: "/admin/inventory", label: "Inventory", icon: "fa-solid fa-clipboard-list" },
       {

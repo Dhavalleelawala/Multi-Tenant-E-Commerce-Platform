@@ -15,6 +15,7 @@ const emptyForm = {
 const VendorRegister = () => {
   const navigate = useNavigate();
   const [submitting, setSubmitting] = useState(false);
+  const [acceptedTerms, setAcceptedTerms] = useState(false);
   const [form, setForm] = useState(emptyForm);
 
   function onChange(e) {
@@ -23,6 +24,10 @@ const VendorRegister = () => {
 
   async function handleSubmit(e) {
     e.preventDefault();
+    if (!acceptedTerms) {
+      notify.error("Please accept the Seller Terms & payout policy to continue.");
+      return;
+    }
     setSubmitting(true);
     try {
       const response = await apiInstance.post("/vendor/auth/register", form);
@@ -31,6 +36,7 @@ const VendorRegister = () => {
         `/verify-email?email=${encodeURIComponent(form.email)}&portal=vendor`
       );
       setForm(emptyForm);
+      setAcceptedTerms(false);
     } catch (err) {
       const message = err.response?.data?.message || "Vendor registration failed.";
       notify.error(message);
@@ -107,6 +113,23 @@ const VendorRegister = () => {
             required
             autoComplete="new-password"
           />
+
+          <label className="vendor-portal-check" htmlFor="vr-terms">
+            <input
+              id="vr-terms"
+              type="checkbox"
+              checked={acceptedTerms}
+              onChange={(e) => setAcceptedTerms(e.target.checked)}
+              required
+            />
+            <span>
+              I agree to the{" "}
+              <Link to="/vendor/info/terms" target="_blank" rel="noreferrer">
+                Seller Terms & payout policy
+              </Link>{" "}
+              (weekly bank settlement and anytime withdrawals).
+            </span>
+          </label>
 
           <button type="submit" disabled={submitting}>
             {submitting ? "Creating..." : "Create Vendor Account"}

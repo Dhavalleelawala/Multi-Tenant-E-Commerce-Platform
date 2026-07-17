@@ -99,6 +99,8 @@ const VendorLogin = () => {
         <p className="vendor-portal-footer">
           New seller? <Link to="/vendor/register">Register your store account</Link>
           <br />
+          <Link to="/vendor/info/terms">Seller terms & payouts</Link>
+          {" · "}
           <PortalLink portal="customer" to="/login">
             Customer login
           </PortalLink>

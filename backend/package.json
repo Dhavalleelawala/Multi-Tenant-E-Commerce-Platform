@@ -31,6 +31,7 @@
     "test": "node --test ./tests/couponPricing.test.js ./tests/api.smoke.test.js",
     "seed:demo": "node scripts/seedDemo.js",
     "seed:catalog": "node scripts/seedCatalog.js",
+    "seed:master": "node scripts/seedMasterCatalog.js",
     "seed:fix-images": "node scripts/fixCatalogImages.js",
     "seed:dedupe-images": "node scripts/dedupeProductImages.js",
     "start": "node server.js",

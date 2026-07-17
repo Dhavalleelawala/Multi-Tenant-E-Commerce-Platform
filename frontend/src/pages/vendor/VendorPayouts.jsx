@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { Link } from "react-router-dom";
 import { payoutApi } from "../../api/services";
 import usePagination from "../../hooks/usePagination";
 import Pagination from "../../components/Pagination";
@@ -6,6 +7,13 @@ import VendorRowActions from "../../components/vendor/VendorRowActions";
 import "../../layouts/PanelLayout.css";
 import { notify } from "../../utils/notify";
 import { payoutStatusChipClass } from "../../utils/vendorStatus";
+
+const formatMoney = (value) =>
+  new Intl.NumberFormat("en-IN", {
+    style: "currency",
+    currency: "INR",
+    maximumFractionDigits: 0,
+  }).format(Number(value) || 0);
 
 const EMPTY_FORM = {
   amount: "",
@@ -108,14 +116,25 @@ const VendorPayouts = () => {
     [payouts]
   );
 
+  const quickAmounts = useMemo(
+    () =>
+      [0.25, 0.5, 1]
+        .map((ratio) => Math.floor(available * ratio))
+        .filter((amount, index, list) => amount >= 1 && list.indexOf(amount) === index),
+    [available]
+  );
+
   return (
-    <div className="stack-gap">
-      <section className="vendor-hero">
+    <div className="stack-gap vendor-payout-page">
+      <section className="vendor-hero vendor-payout-hero">
         <div className="vendor-hero-row">
           <div className="vendor-hero-copy">
+            <p className="vendor-payout-kicker">Finance</p>
             <h2 className="page-title">Payouts</h2>
             <p className="page-subtitle">
-              Withdraw your collected earnings — admin reviews and pays each request
+              Manage earnings, request a transfer, and track every settlement.
+              Weekly bank settlement (BS) can also pay eligible earnings — see{" "}
+              <Link to="/vendor/terms">Seller terms</Link>.
             </p>
           </div>
           <div className="vendor-hero-actions">
@@ -125,135 +144,288 @@ const VendorPayouts = () => {
               onClick={load}
               disabled={loading}
             >
-              Refresh
+              <i className="fa-solid fa-rotate" aria-hidden="true" />
+              {loading ? "Refreshing…" : "Refresh"}
             </button>
           </div>
         </div>
       </section>
 
-      <div className="card-grid">
-        <div className="entity-card">
-          <p className="muted">Available to withdraw</p>
-          <h3>₹{available}</h3>
-        </div>
-        <div className="entity-card">
-          <p className="muted">Total collected</p>
-          <h3>₹{balance?.earned || 0}</h3>
-        </div>
-        <div className="entity-card">
-          <p className="muted">Pending requests</p>
-          <h3>₹{balance?.pending || 0}</h3>
-        </div>
-        <div className="entity-card">
-          <p className="muted">Paid out</p>
-          <h3>₹{totalPaidOut}</h3>
-        </div>
-      </div>
-
-      <div className="table-card">
-        <h3 className="page-subtitle" style={{ marginBottom: 12 }}>
-          Request a withdrawal
-        </h3>
-        <form className="form-grid" onSubmit={submit}>
-          <label className="form-field">
-            <span>Amount (₹)</span>
-            <input
-              type="number"
-              name="amount"
-              min="1"
-              max={available}
-              value={form.amount}
-              onChange={onChange}
-              placeholder="0"
-              required
-            />
-          </label>
-          <label className="form-field">
-            <span>Method</span>
-            <select name="method" value={form.method} onChange={onChange}>
-              <option value="Bank">Bank transfer</option>
-              <option value="UPI">UPI</option>
-            </select>
-          </label>
-          <label className="form-field">
-            <span>Account holder name</span>
-            <input
-              type="text"
-              name="accountName"
-              value={form.accountName}
-              onChange={onChange}
-              placeholder="As per bank"
-            />
-          </label>
-
-          {form.method === "Bank" ? (
-            <>
-              <label className="form-field">
-                <span>Account number</span>
-                <input
-                  type="text"
-                  name="accountNumber"
-                  value={form.accountNumber}
-                  onChange={onChange}
-                  placeholder="Bank account number"
-                  required
-                />
-              </label>
-              <label className="form-field">
-                <span>IFSC</span>
-                <input
-                  type="text"
-                  name="ifsc"
-                  value={form.ifsc}
-                  onChange={onChange}
-                  placeholder="IFSC code"
-                  required
-                />
-              </label>
-            </>
-          ) : (
-            <label className="form-field">
-              <span>UPI ID</span>
-              <input
-                type="text"
-                name="upiId"
-                value={form.upiId}
-                onChange={onChange}
-                placeholder="name@bank"
-                required
-              />
-            </label>
-          )}
-
-          <label className="form-field" style={{ gridColumn: "1 / -1" }}>
-            <span>Note (optional)</span>
-            <input
-              type="text"
-              name="note"
-              value={form.note}
-              onChange={onChange}
-              placeholder="Anything the admin should know"
-            />
-          </label>
-
-          <div style={{ gridColumn: "1 / -1" }}>
-            <button
-              type="submit"
-              className="panel-btn"
-              disabled={submitting || available < 1}
-            >
-              {submitting ? "Submitting…" : "Request withdrawal"}
-            </button>
-            {available < 1 ? (
-              <span className="muted" style={{ marginLeft: 12 }}>
-                No balance available to withdraw yet.
-              </span>
-            ) : null}
+      <section className="vendor-payout-summary" aria-label="Payout balance summary">
+        <div className="vendor-payout-balance">
+          <span className="vendor-payout-summary-icon" aria-hidden="true">
+            <i className="fa-solid fa-wallet" />
+          </span>
+          <div>
+            <p>Available to withdraw</p>
+            <strong>{loading ? "—" : formatMoney(available)}</strong>
+            <small>Ready for Bank or UPI transfer</small>
           </div>
-        </form>
-      </div>
+        </div>
+        <div className="vendor-payout-metric">
+          <span>Total collected</span>
+          <strong>{loading ? "—" : formatMoney(balance?.earned)}</strong>
+          <small>Paid customer orders</small>
+        </div>
+        <div className="vendor-payout-metric">
+          <span>Pending requests</span>
+          <strong>{loading ? "—" : formatMoney(balance?.pending)}</strong>
+          <small>Waiting for review</small>
+        </div>
+        <div className="vendor-payout-metric">
+          <span>Paid out</span>
+          <strong>{loading ? "—" : formatMoney(totalPaidOut)}</strong>
+          <small>Completed transfers</small>
+        </div>
+      </section>
 
-      <div className="table-card">
+      <section className="vendor-payout-workspace">
+        <div className="form-card vendor-payout-form-card">
+          <div className="vendor-payout-section-head">
+            <div>
+              <p className="vendor-payout-kicker">New transfer</p>
+              <h3>Request a withdrawal</h3>
+              <p>Choose an amount and where you want to receive it.</p>
+            </div>
+            <span className="vendor-payout-secure">
+              <i className="fa-solid fa-shield-halved" aria-hidden="true" />
+              Secure request
+            </span>
+          </div>
+
+          <form className="vendor-payout-form" onSubmit={submit}>
+            <div className="vendor-payout-form-section">
+              <div className="vendor-payout-form-label">
+                <span>1</span>
+                <div>
+                  <strong>Withdrawal amount</strong>
+                  <small>Maximum {formatMoney(available)} available</small>
+                </div>
+              </div>
+              <label className="vendor-payout-amount" htmlFor="payout-amount">
+                <span>₹</span>
+                <input
+                  id="payout-amount"
+                  type="number"
+                  name="amount"
+                  min="1"
+                  max={available}
+                  value={form.amount}
+                  onChange={onChange}
+                  placeholder="Enter amount"
+                  required
+                />
+              </label>
+              {quickAmounts.length ? (
+                <div className="vendor-payout-quick" aria-label="Quick amounts">
+                  {quickAmounts.map((amount) => (
+                    <button
+                      type="button"
+                      key={amount}
+                      className={Number(form.amount) === amount ? "is-active" : ""}
+                      onClick={() =>
+                        setForm((prev) => ({ ...prev, amount: String(amount) }))
+                      }
+                    >
+                      {amount === available ? "All" : formatMoney(amount)}
+                    </button>
+                  ))}
+                </div>
+              ) : null}
+            </div>
+
+            <div className="vendor-payout-form-section">
+              <div className="vendor-payout-form-label">
+                <span>2</span>
+                <div>
+                  <strong>Transfer method</strong>
+                  <small>Select Bank transfer or UPI</small>
+                </div>
+              </div>
+              <div className="vendor-payout-methods">
+                {[
+                  {
+                    value: "Bank",
+                    title: "Bank transfer",
+                    detail: "Direct to your bank account",
+                    icon: "fa-building-columns",
+                  },
+                  {
+                    value: "UPI",
+                    title: "UPI",
+                    detail: "Send to a verified UPI ID",
+                    icon: "fa-mobile-screen-button",
+                  },
+                ].map((method) => (
+                  <button
+                    type="button"
+                    key={method.value}
+                    className={`vendor-payout-method${
+                      form.method === method.value ? " is-active" : ""
+                    }`}
+                    onClick={() =>
+                      setForm((prev) => ({ ...prev, method: method.value }))
+                    }
+                  >
+                    <span className="vendor-payout-method-icon" aria-hidden="true">
+                      <i className={`fa-solid ${method.icon}`} />
+                    </span>
+                    <span className="vendor-payout-method-copy">
+                      <strong>{method.title}</strong>
+                      <small>{method.detail}</small>
+                    </span>
+                    <span
+                      className={`vendor-payout-method-check${
+                        form.method === method.value ? " is-on" : ""
+                      }`}
+                      aria-hidden="true"
+                    >
+                      <i
+                        className={`fa-${
+                          form.method === method.value ? "solid" : "regular"
+                        } fa-circle-check`}
+                      />
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="vendor-payout-form-section">
+              <div className="vendor-payout-form-label">
+                <span>3</span>
+                <div>
+                  <strong>Destination details</strong>
+                  <small>Use details matching your verified account</small>
+                </div>
+              </div>
+              <div className="vendor-payout-fields">
+                <label>
+                  <span>Account holder name</span>
+                  <input
+                    type="text"
+                    name="accountName"
+                    value={form.accountName}
+                    onChange={onChange}
+                    placeholder="Name as per bank records"
+                    required
+                  />
+                </label>
+
+                {form.method === "Bank" ? (
+                  <>
+                    <label>
+                      <span>Account number</span>
+                      <input
+                        type="text"
+                        inputMode="numeric"
+                        name="accountNumber"
+                        value={form.accountNumber}
+                        onChange={onChange}
+                        placeholder="Enter bank account number"
+                        required
+                      />
+                    </label>
+                    <label>
+                      <span>IFSC code</span>
+                      <input
+                        type="text"
+                        name="ifsc"
+                        value={form.ifsc}
+                        onChange={onChange}
+                        placeholder="Example: HDFC0001234"
+                        autoCapitalize="characters"
+                        required
+                      />
+                    </label>
+                  </>
+                ) : (
+                  <label>
+                    <span>UPI ID</span>
+                    <input
+                      type="text"
+                      name="upiId"
+                      value={form.upiId}
+                      onChange={onChange}
+                      placeholder="name@bank"
+                      required
+                    />
+                  </label>
+                )}
+
+                <label className="vendor-payout-note">
+                  <span>Note to admin <em>Optional</em></span>
+                  <textarea
+                    name="note"
+                    value={form.note}
+                    onChange={onChange}
+                    placeholder="Add settlement instructions or a reference"
+                    rows={3}
+                  />
+                </label>
+              </div>
+            </div>
+
+            <div className="vendor-payout-submit">
+              <div>
+                <strong>
+                  Request total: {formatMoney(Number(form.amount) || 0)}
+                </strong>
+                <small>Final transfer is reviewed before payment.</small>
+              </div>
+              <button
+                type="submit"
+                className="panel-btn"
+                disabled={submitting || available < 1}
+              >
+                {submitting ? "Submitting…" : "Request withdrawal"}
+              </button>
+            </div>
+            {available < 1 ? (
+              <p className="vendor-payout-no-balance">
+                No balance is available to withdraw yet.
+              </p>
+            ) : null}
+          </form>
+        </div>
+
+        <aside className="form-card vendor-payout-aside">
+          <span className="vendor-payout-aside-icon" aria-hidden="true">
+            <i className="fa-solid fa-calendar-check" />
+          </span>
+          <p className="vendor-payout-kicker">Settlement schedule</p>
+          <h3>Weekly BS + withdraw anytime</h3>
+          <p>
+            Eligible earnings may be included in the weekly bank settlement. Need
+            funds sooner? Submit a manual request here.
+          </p>
+          <ul>
+            <li>
+              <i className="fa-solid fa-check" aria-hidden="true" />
+              Bank and UPI supported
+            </li>
+            <li>
+              <i className="fa-solid fa-check" aria-hidden="true" />
+              Cancel while status is Requested
+            </li>
+            <li>
+              <i className="fa-solid fa-check" aria-hidden="true" />
+              Track references in payout history
+            </li>
+          </ul>
+          <Link to="/vendor/terms">Read payout policy →</Link>
+        </aside>
+      </section>
+
+      <section className="table-card vendor-payout-history">
+        <div className="vendor-payout-section-head">
+          <div>
+            <p className="vendor-payout-kicker">Activity</p>
+            <h3>Payout history</h3>
+            <p>All manual requests and completed transfers in one place.</p>
+          </div>
+        </div>
+        <div className="vendor-payout-table-scroll">
         <table className="data-table">
           <thead>
             <tr>
@@ -270,14 +442,26 @@ const VendorPayouts = () => {
             {pageItems.map((p) => (
               <tr key={p._id}>
                 <td>{new Date(p.createdAt).toLocaleDateString()}</td>
-                <td>₹{p.amount}</td>
-                <td>{p.method}</td>
+                <td className="vendor-payout-amount-cell">{formatMoney(p.amount)}</td>
                 <td>
-                  <small className="muted">
+                  <span className="vendor-payout-method-chip">
+                    <i
+                      className={`fa-solid ${
+                        p.method === "UPI"
+                          ? "fa-mobile-screen-button"
+                          : "fa-building-columns"
+                      }`}
+                      aria-hidden="true"
+                    />
+                    {p.method}
+                  </span>
+                </td>
+                <td>
+                  <small className="vendor-payout-destination">
                     {p.method === "UPI"
                       ? p.upiId || "—"
                       : p.accountNumber
-                        ? `${p.accountNumber} · ${p.ifsc}`
+                        ? `•••• ${String(p.accountNumber).slice(-4)} · ${p.ifsc}`
                         : "—"}
                   </small>
                 </td>
@@ -314,8 +498,13 @@ const VendorPayouts = () => {
             ))}
           </tbody>
         </table>
+        </div>
         {!loading && payouts.length === 0 ? (
-          <p className="muted">No withdrawal requests yet.</p>
+          <div className="vendor-payout-empty">
+            <i className="fa-solid fa-receipt" aria-hidden="true" />
+            <strong>No payout activity yet</strong>
+            <p>Your first withdrawal request will appear here.</p>
+          </div>
         ) : null}
         <Pagination
           page={page}
@@ -325,7 +514,7 @@ const VendorPayouts = () => {
           to={to}
           onPageChange={setPage}
         />
-      </div>
+      </section>
     </div>
   );
 };

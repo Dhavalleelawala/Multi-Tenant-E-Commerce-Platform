@@ -6,6 +6,7 @@ import {
   OrdersBarChart,
   SalesAreaChart,
 } from "../../components/charts/AnalyticsCharts";
+import VendorOnboardingTour from "../../components/vendor/VendorOnboardingTour";
 
 const formatCurrency = (value) =>
   new Intl.NumberFormat("en-IN", {
@@ -179,6 +180,7 @@ const VendorOverview = () => {
 
   return (
     <div className="stack-gap">
+      <VendorOnboardingTour />
       <section className="vendor-hero">
         <div className="vendor-hero-row">
           <div className="vendor-hero-copy">
@@ -190,6 +192,9 @@ const VendorOverview = () => {
             </p>
           </div>
           <div className="vendor-hero-actions">
+            <Link className="panel-btn secondary" to="/vendor/guide">
+              Getting started
+            </Link>
             <Link className="panel-btn" to="/vendor/products">
               Add product
             </Link>

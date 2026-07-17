@@ -4,6 +4,7 @@ import { useSelector } from "react-redux";
 import { categoryApi, productApi, storeApi } from "../../api/services";
 import RichTextEditor from "../../components/editor/RichTextEditor";
 import MediaPickerModal from "../../components/shop/MediaPickerModal";
+import CatalogPickerModal from "../../components/shop/CatalogPickerModal";
 import Pagination from "../../components/Pagination";
 import usePagination from "../../hooks/usePagination";
 import { notify } from "../../utils/notify";
@@ -13,13 +14,14 @@ import {
   buildVariantCombos,
   getProductTypeTemplate,
   parseOptionValues,
+  suggestProductTypeFromCategory,
 } from "../../utils/productTypeTemplates";
 
 const STEPS = [
   { id: 1, label: "Basics" },
   { id: 2, label: "Description" },
   { id: 3, label: "Models" },
-  { id: 4, label: "Photos" },
+  { id: 4, label: "Specs & photos" },
 ];
 
 const emptyForm = () => ({
@@ -49,6 +51,8 @@ function OptionTagInput({
   onDraft,
   onAdd,
   onRemove,
+  presets = [],
+  onTogglePreset,
 }) {
   return (
     <div className="vp-option-field">
@@ -56,6 +60,25 @@ function OptionTagInput({
         <strong>{label}</strong>
         <span>{values.length} options</span>
       </div>
+      {presets.length ? (
+        <div className="vp-preset-chips">
+          {presets.map((preset) => {
+            const on = values.some(
+              (v) => v.toLowerCase() === preset.toLowerCase()
+            );
+            return (
+              <button
+                key={preset}
+                type="button"
+                className={`vp-preset-chip${on ? " is-on" : ""}`}
+                onClick={() => onTogglePreset?.(preset)}
+              >
+                {preset}
+              </button>
+            );
+          })}
+        </div>
+      ) : null}
       <div className="vp-tags">
         {values.map((value) => (
           <button
@@ -113,10 +136,17 @@ const VendorProducts = () => {
   const [galleryPicked, setGalleryPicked] = useState([]);
   const [initialImageIds, setInitialImageIds] = useState([]);
   const [pickerOpen, setPickerOpen] = useState(false);
+  const [catalogOpen, setCatalogOpen] = useState(false);
+  const [prefillBanner, setPrefillBanner] = useState("");
 
   const template = useMemo(
     () => getProductTypeTemplate(form.productType),
     [form.productType],
+  );
+
+  const activeTypeMeta = useMemo(
+    () => PRODUCT_TYPES.find((t) => t.id === form.productType) || PRODUCT_TYPES[0],
+    [form.productType]
   );
 
   async function loadProducts() {
@@ -162,7 +192,50 @@ const VendorProducts = () => {
 
   function updateField(event) {
     const { name, value } = event.target;
+    if (name === "category") {
+      const cat = categories.find((c) => String(c._id) === String(value));
+      const suggested = suggestProductTypeFromCategory(cat);
+      if (suggested && suggested !== form.productType) {
+        const nextTemplate = getProductTypeTemplate(suggested);
+        const optionInputs = {};
+        const optionDrafts = {};
+        const specInputs = {};
+        nextTemplate.optionKeys.forEach((o) => {
+          optionInputs[o.key] = "";
+          optionDrafts[o.key] = "";
+        });
+        nextTemplate.specFields.forEach((s) => {
+          specInputs[s.key] = "";
+        });
+        setForm((prev) => ({
+          ...prev,
+          category: value,
+          productType: suggested,
+          optionInputs,
+          optionDrafts,
+          specInputs,
+          variants: [{ stock: Number(prev.stock) || 0 }],
+        }));
+        notify.info(
+          `Fields switched to ${
+            PRODUCT_TYPES.find((t) => t.id === suggested)?.label || suggested
+          }.`
+        );
+      } else {
+        setForm((prev) => ({ ...prev, category: value }));
+      }
+      return;
+    }
     setForm((prev) => ({ ...prev, [name]: value }));
+  }
+
+  function togglePreset(key, value) {
+    const current = getOptionValues(key);
+    const exists = current.some((v) => v.toLowerCase() === value.toLowerCase());
+    const next = exists
+      ? current.filter((v) => v.toLowerCase() !== value.toLowerCase())
+      : [...current, value];
+    setOptionValues(key, next);
   }
 
   function changeProductType(type) {
@@ -299,12 +372,94 @@ const VendorProducts = () => {
     setInitialImageIds([]);
     setEditingId(null);
     setStep(1);
+    setPrefillBanner("");
   }
 
   function openCreate() {
     resetForm();
     setShowForm(true);
     setManagingId(null);
+  }
+
+  function prefillFromCatalog(item) {
+    const type = item.productType || "generic";
+    const tmpl = getProductTypeTemplate(type);
+    const matchedCategory =
+      categories.find(
+        (c) =>
+          String(c._id) === String(item.category?._id || item.category) ||
+          (c.slug && c.slug === item.categorySlug)
+      ) || null;
+
+    const optionInputs = {};
+    const optionDrafts = {};
+    tmpl.optionKeys.forEach((o) => {
+      optionInputs[o.key] = "";
+      optionDrafts[o.key] = "";
+    });
+    (item.optionGroups || []).forEach((g) => {
+      if (!g.key) return;
+      optionInputs[g.key] = (g.values || []).join(", ");
+      optionDrafts[g.key] = optionDrafts[g.key] || "";
+    });
+
+    const specInputs = {};
+    tmpl.specFields.forEach((s) => {
+      specInputs[s.key] = "";
+    });
+    (item.specifications || []).forEach((row) => {
+      if (row.label) specInputs[row.label] = row.value || "";
+    });
+
+    const optionGroups = (item.optionGroups || []).filter(
+      (g) => g.key && g.values?.length
+    );
+    const baseMrp = item.suggestedPrice ?? "";
+    const baseSell = item.suggestedDiscountPrice ?? "";
+    const variants = buildVariantCombos(optionGroups).map((row) => ({
+      ...row,
+      stock: 1,
+      price: baseMrp,
+      discountPrice: baseSell,
+    }));
+
+    setEditingId(null);
+    setInitialImageIds([]);
+    setImages([]);
+    setGalleryPicked(
+      (item.images || [])
+        .filter((img) => img?.url)
+        .map((img) => ({
+          public_id: img.public_id || img.url,
+          url: img.url,
+        }))
+        .slice(0, 8)
+    );
+    setForm({
+      name: item.name || "",
+      description: item.description || "",
+      shortDescription: item.shortDescription || "",
+      price: baseMrp,
+      discountPrice: baseSell,
+      stock: "1",
+      brand: item.brand || "",
+      category: matchedCategory?._id || "",
+      productType: type,
+      status: "active",
+      aboutText: (item.aboutItems || []).join("\n"),
+      optionInputs,
+      optionDrafts,
+      specInputs,
+      extraSpecs: [{ label: "", value: "" }],
+      variants: variants.length ? variants : [{ stock: 1, price: baseMrp, discountPrice: baseSell }],
+    });
+    setShowForm(true);
+    setManagingId(null);
+    setStep(1);
+    setPrefillBanner(
+      `Loaded "${item.brand} ${item.name}". Review type-specific models & specs, then publish.`
+    );
+    window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
   async function handleSubmit(event) {
@@ -714,30 +869,21 @@ const VendorProducts = () => {
 
   return (
     <div className="vp-page">
+      <CatalogPickerModal
+        open={catalogOpen}
+        onClose={() => setCatalogOpen(false)}
+        onSelect={prefillFromCatalog}
+      />
       <header className="vp-header">
         <div>
-          <h1>{editingId ? "Edit product" : "Add product"}</h1>
-          <p>Basics, description, versions, and photos</p>
+          <h1>{editingId ? "Edit product" : "Products"}</h1>
+          <p>
+            {showForm
+              ? "Pick a type (cloth, mobile, laptop, furniture…) — fields change to match."
+              : "Manage your listings, or add a new product in three ways."}
+          </p>
         </div>
-        {!showForm ? (
-          <div className="vp-header-actions">
-            <button
-              type="button"
-              className="vp-btn vp-btn-ghost"
-              onClick={() => setShowBulk((v) => !v)}
-            >
-              <i className="fa-solid fa-file-import" aria-hidden="true" /> Bulk
-              import
-            </button>
-            <button
-              type="button"
-              className="vp-btn vp-btn-primary"
-              onClick={openCreate}
-            >
-              <i className="fa-solid fa-plus" aria-hidden="true" /> Add product
-            </button>
-          </div>
-        ) : (
+        {showForm ? (
           <button
             type="button"
             className="vp-btn vp-btn-ghost"
@@ -746,10 +892,58 @@ const VendorProducts = () => {
               setShowForm(false);
             }}
           >
-            Close form
+            <i className="fa-solid fa-xmark" aria-hidden="true" /> Close form
           </button>
-        )}
+        ) : null}
       </header>
+
+      {!showForm ? (
+        <section className="vp-starts">
+          <button type="button" className="vp-start" onClick={openCreate}>
+            <span className="vp-start__icon vp-start__icon--primary">
+              <i className="fa-solid fa-wand-magic-sparkles" aria-hidden="true" />
+            </span>
+            <span className="vp-start__text">
+              <strong>Add product</strong>
+              <small>Guided steps with type-specific fields</small>
+            </span>
+            <i className="fa-solid fa-arrow-right vp-start__go" aria-hidden="true" />
+          </button>
+          <button
+            type="button"
+            className="vp-start"
+            onClick={() => setCatalogOpen(true)}
+          >
+            <span className="vp-start__icon vp-start__icon--catalog">
+              <i className="fa-solid fa-boxes-stacked" aria-hidden="true" />
+            </span>
+            <span className="vp-start__text">
+              <strong>Add from catalog</strong>
+              <small>Auto-fill details from the brand catalog</small>
+            </span>
+            <i className="fa-solid fa-arrow-right vp-start__go" aria-hidden="true" />
+          </button>
+          <button
+            type="button"
+            className={`vp-start${showBulk ? " is-on" : ""}`}
+            onClick={() => setShowBulk((v) => !v)}
+          >
+            <span className="vp-start__icon vp-start__icon--bulk">
+              <i className="fa-solid fa-file-import" aria-hidden="true" />
+            </span>
+            <span className="vp-start__text">
+              <strong>Bulk import</strong>
+              <small>Upload many products via Excel / CSV</small>
+            </span>
+            <i
+              className={`fa-solid ${
+                showBulk ? "fa-chevron-up" : "fa-chevron-down"
+              } vp-start__go`}
+              aria-hidden="true"
+            />
+          </button>
+        </section>
+      ) : null}
 
       {!showForm && showBulk ? (
         <section className="vp-card vp-bulk">
@@ -827,6 +1021,21 @@ const VendorProducts = () => {
 
       {showForm ? (
         <form className="vp-form" onSubmit={handleSubmit}>
+          {prefillBanner ? (
+            <p className="vp-prefill-banner">
+              <i className="fa-solid fa-wand-magic-sparkles" aria-hidden="true" />{" "}
+              {prefillBanner}{" "}
+              <button
+                type="button"
+                className="vp-btn vp-btn-ghost"
+                style={{ marginLeft: 8 }}
+                onClick={() => setCatalogOpen(true)}
+              >
+                Change catalog item
+              </button>
+            </p>
+          ) : null}
+
           <nav className="vp-steps" aria-label="Product steps">
             {STEPS.map((s) => (
               <button
@@ -846,20 +1055,34 @@ const VendorProducts = () => {
           {step === 1 ? (
             <section className="vp-card">
               <h2>Basic info</h2>
-              <div className="vp-grid">
-                <label className="vp-field vp-field-full">
-                  <span>Product type</span>
-                  <select
-                    value={form.productType}
-                    onChange={(e) => changeProductType(e.target.value)}
+              <p className="vp-hint">
+                Choose the product type first —{" "}
+                <strong>cloth, mobile, laptop, and furniture</strong> each show
+                different models and specs in later steps.
+              </p>
+
+              <div className="vp-type-grid">
+                {PRODUCT_TYPES.map((t) => (
+                  <button
+                    key={t.id}
+                    type="button"
+                    className={`vp-type-card${
+                      form.productType === t.id ? " is-on" : ""
+                    }`}
+                    onClick={() => changeProductType(t.id)}
                   >
-                    {PRODUCT_TYPES.map((t) => (
-                      <option key={t.id} value={t.id}>
-                        {t.label}
-                      </option>
-                    ))}
-                  </select>
-                </label>
+                    <strong>{t.label}</strong>
+                    <span>{t.hint}</span>
+                  </button>
+                ))}
+              </div>
+
+              <p className="vp-type-active">
+                Active fields: <strong>{activeTypeMeta.label}</strong>
+                {activeTypeMeta.hint ? ` · ${activeTypeMeta.hint}` : ""}
+              </p>
+
+              <div className="vp-grid">
                 <label className="vp-field vp-field-full">
                   <span>Name</span>
                   <input
@@ -973,12 +1196,13 @@ const VendorProducts = () => {
 
           {step === 3 ? (
             <section className="vp-card">
-              <h2>Models & options</h2>
+              <h2>Models & options — {activeTypeMeta.label}</h2>
               <p className="vp-hint">
-                For phones, fashion, etc. add options (color, storage, size).
-                Each combination becomes a <strong>model</strong> with its own
-                MRP, selling price, and stock. Skip this step for simple
-                single-SKU products.
+                These options change by product type. Example: cloth uses{" "}
+                <strong>size &amp; color</strong>; mobile uses{" "}
+                <strong>storage &amp; RAM</strong>; furniture uses{" "}
+                <strong>finish &amp; seating</strong>. Each combination becomes
+                a model with its own MRP, selling price, and stock.
               </p>
 
               <div className="vp-options-grid">
@@ -989,6 +1213,8 @@ const VendorProducts = () => {
                     placeholder={opt.placeholder.split(",")[0]}
                     values={getOptionValues(opt.key)}
                     draft={form.optionDrafts[opt.key] || ""}
+                    presets={opt.presets || []}
+                    onTogglePreset={(value) => togglePreset(opt.key, value)}
                     onDraft={(value) =>
                       setForm((prev) => ({
                         ...prev,
@@ -1118,9 +1344,11 @@ const VendorProducts = () => {
 
           {step === 4 ? (
             <section className="vp-card">
-              <h2>Specs & photos</h2>
+              <h2>Specs & photos — {activeTypeMeta.label}</h2>
               <p className="vp-hint">
-                Optional specs, then pick photos from Media or upload new.
+                Spec fields below are tailored to{" "}
+                <strong>{activeTypeMeta.label}</strong>. Fill what you know,
+                then add photos.
               </p>
               <div className="vp-grid">
                 {template.specFields.map((spec) => (
@@ -1405,72 +1633,137 @@ const VendorProducts = () => {
 
       <section className="vp-card">
         <div className="vp-card-head">
-          <h2>Your catalog ({products.length})</h2>
+          <h2>Your catalog</h2>
+          {products.length ? (
+            <span className="vp-count">{products.length} products</span>
+          ) : null}
         </div>
         {!products.length ? (
           <div className="vp-empty">
+            <span className="vp-empty__icon">
+              <i className="fa-solid fa-box-open" aria-hidden="true" />
+            </span>
             <p>
-              No products yet. Add your first item with description and
-              versions.
+              No products yet. Add your first item with type-specific details,
+              or pick one from the company catalog.
             </p>
-            <button
-              type="button"
-              className="vp-btn vp-btn-primary"
-              onClick={openCreate}
-            >
-              Add product
-            </button>
+            <div className="vp-actions" style={{ justifyContent: "center" }}>
+              <button
+                type="button"
+                className="vp-btn vp-btn-ghost"
+                onClick={() => setCatalogOpen(true)}
+              >
+                Add from catalog
+              </button>
+              <button
+                type="button"
+                className="vp-btn vp-btn-primary"
+                onClick={openCreate}
+              >
+                Add manually
+              </button>
+            </div>
           </div>
         ) : (
           <>
             <div className="vp-catalog">
-              {pageItems.map((product) => (
-                <article key={product._id} className="vp-catalog-card">
-                  <div className="vp-catalog-media">
-                    {product.images?.[0]?.url ? (
-                      <img src={product.images[0].url} alt="" />
-                    ) : (
-                      <span>No image</span>
-                    )}
-                  </div>
-                  <div className="vp-catalog-body">
-                    <h3>{product.name}</h3>
-                    <p>
-                      {product.productType || "generic"} · ₹
-                      {product.discountPrice || product.price} · Stock{" "}
-                      {product.stock}
-                    </p>
-                    <p className="vp-catalog-opts">
-                      {(product.optionGroups || [])
-                        .map((g) => `${g.label} (${g.values?.length || 0})`)
-                        .join(" · ") || "No versions"}
-                    </p>
-                    <div className="vp-actions">
-                      <button
-                        type="button"
-                        className="vp-btn vp-btn-ghost"
-                        onClick={() => startEdit(product)}
+              {pageItems.map((product) => {
+                const mrp = Number(product.price) || 0;
+                const sell = Number(product.discountPrice) || 0;
+                const hasOffer = sell > 0 && sell < mrp;
+                const shown = hasOffer ? sell : mrp;
+                const off = hasOffer
+                  ? Math.round(((mrp - sell) / mrp) * 100)
+                  : 0;
+                const stock = Number(product.stock) || 0;
+                const isActive = (product.status || "active") === "active";
+                return (
+                  <article key={product._id} className="vp-catalog-card">
+                    <div className="vp-catalog-media">
+                      {product.images?.[0]?.url ? (
+                        <img src={product.images[0].url} alt="" />
+                      ) : (
+                        <span>
+                          <i className="fa-regular fa-image" aria-hidden="true" />
+                        </span>
+                      )}
+                      <span
+                        className={`vp-status ${
+                          isActive ? "is-active" : "is-hidden"
+                        }`}
                       >
-                        Edit
-                      </button>
-                      <button
-                        type="button"
-                        className="vp-btn vp-btn-ghost"
-                        onClick={() => openImageManager(product)}
-                      >
-                        Images
-                      </button>
-                      <button
-                        type="button"
-                        className="vp-btn vp-btn-danger"
-                        onClick={() => handleDelete(product._id)}
-                      >
-                        Delete
-                      </button>
+                        {isActive ? "Live" : "Hidden"}
+                      </span>
+                      {off ? <span className="vp-off">{off}% off</span> : null}
                     </div>
-                  </div>
-                </article>
-              ))}
+                    <div className="vp-catalog-body">
+                      <span className="vp-type-pill">
+                        {product.productType || "generic"}
+                      </span>
+                      <h3>{product.name}</h3>
+                      <div className="vp-price-row">
+                        <strong>₹{shown.toLocaleString("en-IN")}</strong>
+                        {hasOffer ? (
+                          <s>₹{mrp.toLocaleString("en-IN")}</s>
+                        ) : null}
+                      </div>
+                      <div className="vp-meta-row">
+                        <span
+                          className={`vp-stock${
+                            stock === 0
+                              ? " is-out"
+                              : stock <= 5
+                                ? " is-low"
+                                : ""
+                          }`}
+                        >
+                          <i
+                            className="fa-solid fa-layer-group"
+                            aria-hidden="true"
+                          />{" "}
+                          {stock === 0 ? "Out of stock" : `${stock} in stock`}
+                        </span>
+                        <span className="vp-catalog-opts">
+                          {(product.optionGroups || []).length
+                            ? `${product.optionGroups.length} option${
+                                product.optionGroups.length > 1 ? "s" : ""
+                              }`
+                            : "Single SKU"}
+                        </span>
+                      </div>
+                      <div className="vp-card-actions">
+                        <button
+                          type="button"
+                          className="vp-btn vp-btn-ghost"
+                          onClick={() => startEdit(product)}
+                        >
+                          <i className="fa-solid fa-pen" aria-hidden="true" />{" "}
+                          Edit
+                        </button>
+                        <button
+                          type="button"
+                          className="vp-btn vp-btn-ghost"
+                          onClick={() => openImageManager(product)}
+                        >
+                          <i
+                            className="fa-regular fa-images"
+                            aria-hidden="true"
+                          />{" "}
+                          Images
+                        </button>
+                        <button
+                          type="button"
+                          className="vp-icon-btn vp-icon-btn--danger"
+                          title="Delete"
+                          onClick={() => handleDelete(product._id)}
+                        >
+                          <i className="fa-solid fa-trash" aria-hidden="true" />
+                        </button>
+                      </div>
+                    </div>
+                  </article>
+                );
+              })}
             </div>
             <Pagination
               page={page}

@@ -449,7 +449,11 @@ const ProductReviews = ({ productId, onStatsChange, embedded = false }) => {
                     <i className="fa-solid fa-star" aria-hidden="true" /> {review.rating}
                   </span>
                   <strong>
-                    {review.customer?.name || "Customer"}
+                    {[review.customer?.firstName, review.customer?.lastName]
+                      .filter(Boolean)
+                      .join(" ") ||
+                      review.customer?.name ||
+                      "Customer"}
                     {isMine ? <em className="shop-review-you"> · You</em> : null}
                   </strong>
                   <time dateTime={review.createdAt}>{formatReviewDate(review.createdAt)}</time>

@@ -29,13 +29,19 @@ function daysOld(dateStr) {
 const shortNumber = (value) =>
   new Intl.NumberFormat("en-IN", { notation: "compact" }).format(value || 0);
 
+function greetingForHour(hour = new Date().getHours()) {
+  if (hour < 12) return "Good morning";
+  if (hour < 17) return "Good afternoon";
+  return "Good evening";
+}
+
 /**
- * Operator Home — queues first, KPIs second, charts last.
- * Plan: docs/admin/UI-UX-PLANNING.md §4
+ * Operator Home — queues first, KPIs second, charts + demand last.
  */
 const AdminDashboard = () => {
   const [stats, setStats] = useState(null);
   const [dailyReport, setDailyReport] = useState([]);
+  const [demand, setDemand] = useState(null);
   const [queues, setQueues] = useState({
     inactiveStores: 0,
     lowStock: 0,
@@ -60,6 +66,7 @@ const AdminDashboard = () => {
 
         setStats(dashRes.data.stats);
         setDailyReport(dashRes.data.dailyReport || []);
+        setDemand(dashRes.data.demand || null);
 
         const stores = storesRes.data?.data || [];
         const orders = ordersRes.data?.data || [];
@@ -121,7 +128,7 @@ const AdminDashboard = () => {
         detail: "Products at or below threshold",
       },
       {
-        label: `Orders stuck (Pending ≥ ${STUCK_DAYS}d)`,
+        label: `Orders stuck (≥ ${STUCK_DAYS}d)`,
         count: queues.stuckOrders,
         action: "Open orders",
         to: "/admin/orders?status=Pending",
@@ -139,7 +146,7 @@ const AdminDashboard = () => {
         detail: "Pending, failed, or refunded",
       },
       {
-        label: "Reviews to moderate",
+        label: "Reviews",
         count: "—",
         action: "Open reviews",
         to: "/admin/reviews",
@@ -198,9 +205,14 @@ const AdminDashboard = () => {
     },
   ];
 
-  const openIssues = Number(queues.inactiveStores) + Number(queues.lowStock) + Number(queues.stuckOrders) + Number(queues.paymentIssues);
+  const openIssues =
+    Number(queues.inactiveStores) +
+    Number(queues.lowStock) +
+    Number(queues.stuckOrders) +
+    Number(queues.paymentIssues);
   const healthScore = Math.max(0, 100 - openIssues * 8);
-  const healthTone = healthScore >= 85 ? "good" : healthScore >= 65 ? "warn" : "bad";
+  const healthTone =
+    healthScore >= 85 ? "good" : healthScore >= 65 ? "warn" : "bad";
   const latestDay = dailyReport[dailyReport.length - 1];
   const previousDay = dailyReport[dailyReport.length - 2];
   const salesDelta =
@@ -208,15 +220,22 @@ const AdminDashboard = () => {
       ? Number(latestDay.sales || 0) - Number(previousDay.sales || 0)
       : 0;
 
+  const demandIcon =
+    demand?.greening === "rising"
+      ? "fa-arrow-trend-up"
+      : demand?.greening === "cooling"
+        ? "fa-arrow-trend-down"
+        : "fa-minus";
+
   return (
     <div className="aw-dashboard">
       <section className="aw-hero aw-card">
-        <div>
+        <div className="aw-hero-copy">
           <p className="aw-eyebrow">Marketplace control plane</p>
-          <h2>Good evening, Admin</h2>
+          <h2>{greetingForHour()}, Admin</h2>
           <p>
-            Start with operational risk, then review sales, stores, products,
-            and order movement across the platform.
+            Review risk first, then sales, stores, and demand across the
+            marketplace.
           </p>
           <div className="aw-hero-actions">
             <Link className="panel-btn" to="/admin/orders">
@@ -230,11 +249,13 @@ const AdminDashboard = () => {
         <div className={`aw-health aw-health--${healthTone}`}>
           <span>Platform health</span>
           <strong>{healthScore}</strong>
-          <small>{openIssues} open ops signals</small>
+          <small>
+            {openIssues} open signal{openIssues === 1 ? "" : "s"}
+          </small>
         </div>
       </section>
 
-      <section>
+      <section className="aw-block">
         <div className="aw-section-head">
           <div>
             <p className="aw-section-label">Needs attention</p>
@@ -249,11 +270,13 @@ const AdminDashboard = () => {
               to={card.to}
               className={`aw-queue-card aw-card aw-queue-card--${card.tone}`}
             >
-              <span className="aw-queue-card__icon">
-                <i className={card.icon} aria-hidden="true" />
-              </span>
+              <div className="aw-queue-card__top">
+                <span className="aw-queue-card__icon" aria-hidden="true">
+                  <i className={card.icon} />
+                </span>
+                <p className="aw-queue-card__count">{card.count}</p>
+              </div>
               <p className="aw-queue-card__label">{card.label}</p>
-              <p className="aw-queue-card__count">{card.count}</p>
               <p className="aw-queue-card__detail">{card.detail}</p>
               <p className="aw-queue-card__action">{card.action} →</p>
             </Link>
@@ -261,7 +284,7 @@ const AdminDashboard = () => {
         </div>
       </section>
 
-      <section>
+      <section className="aw-block">
         <div className="aw-section-head">
           <div>
             <p className="aw-section-label">Today</p>
@@ -271,8 +294,8 @@ const AdminDashboard = () => {
         <div className="aw-kpi-strip aw-kpi-strip--dashboard">
           {kpis.map((k) => (
             <div className="aw-kpi-card aw-card" key={k.label}>
-              <span className="aw-kpi-card__icon">
-                <i className={k.icon} aria-hidden="true" />
+              <span className="aw-kpi-card__icon" aria-hidden="true">
+                <i className={k.icon} />
               </span>
               <span>{k.label}</span>
               <strong>{k.value}</strong>
@@ -289,12 +312,18 @@ const AdminDashboard = () => {
               <p className="aw-section-label">Trends</p>
               <h3>Sales & orders</h3>
             </div>
-            <span className={salesDelta >= 0 ? "status-chip--ok status-chip" : "status-chip--bad status-chip"}>
+            <span
+              className={
+                salesDelta >= 0
+                  ? "status-chip--ok status-chip"
+                  : "status-chip--bad status-chip"
+              }
+            >
               {salesDelta >= 0 ? "+" : ""}
               {formatCurrency(salesDelta)} vs prev day
             </span>
           </div>
-          <SalesAreaChart data={dailyReport} height={310} />
+          <SalesAreaChart data={dailyReport} height={280} />
         </div>
 
         <div className="dashboard-panel aw-report-panel">
@@ -313,17 +342,135 @@ const AdminDashboard = () => {
               </tr>
             </thead>
             <tbody>
-              {dailyReport.slice(-7).reverse().map((day) => (
-                <tr key={day.date}>
-                  <td>{day.date}</td>
-                  <td>{day.orders}</td>
-                  <td>{formatCurrency(day.sales)}</td>
-                </tr>
-              ))}
+              {dailyReport
+                .slice(-7)
+                .reverse()
+                .map((day) => (
+                  <tr key={day.date}>
+                    <td>{day.date}</td>
+                    <td>{day.orders}</td>
+                    <td>{formatCurrency(day.sales)}</td>
+                  </tr>
+                ))}
             </tbody>
           </table>
         </div>
       </section>
+
+      {demand ? (
+        <section className="aw-demand aw-block">
+          <div className="aw-section-head">
+            <div>
+              <p className="aw-section-label">Demand system</p>
+              <h3>Marketplace greening & hot sellers</h3>
+            </div>
+            <Link to="/admin/sales">Open sales</Link>
+          </div>
+
+          <div className="aw-demand-summary">
+            <div
+              className={`aw-demand-badge aw-demand-badge--${demand.greening}`}
+            >
+              <span className="aw-demand-badge__icon" aria-hidden="true">
+                <i className={`fa-solid ${demandIcon}`} />
+              </span>
+              <div>
+                <strong>
+                  {demand.greening === "rising"
+                    ? "Demand rising"
+                    : demand.greening === "cooling"
+                      ? "Demand cooling"
+                      : "Demand steady"}
+                </strong>
+                <p>
+                  Week-over-week sales {demand.salesGrowthPct >= 0 ? "+" : ""}
+                  {demand.salesGrowthPct}% · orders{" "}
+                  {demand.ordersGrowthPct >= 0 ? "+" : ""}
+                  {demand.ordersGrowthPct}%
+                </p>
+              </div>
+            </div>
+            <div className="aw-demand-metric">
+              <span>This week sales</span>
+              <strong>{formatCurrency(demand.weekSales)}</strong>
+              <small>Prev week {formatCurrency(demand.prevWeekSales)}</small>
+            </div>
+            <div className="aw-demand-metric">
+              <span>This week orders</span>
+              <strong>{demand.weekOrders || 0}</strong>
+              <small>Prev week {demand.prevWeekOrders || 0}</small>
+            </div>
+          </div>
+
+          <div className="dashboard-panel aw-demand-table-wrap">
+            <div className="aw-panel-head">
+              <div>
+                <p className="aw-section-label">High chance to sell</p>
+                <h3>Products to watch</h3>
+              </div>
+            </div>
+            {demand.hotProducts?.length ? (
+              <table className="daily-table aw-daily-table aw-demand-table">
+                <thead>
+                  <tr>
+                    <th>Product</th>
+                    <th>Store</th>
+                    <th>Units (14d)</th>
+                    <th>Revenue</th>
+                    <th>Stock</th>
+                    <th>Sale chance</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {demand.hotProducts.map((p) => (
+                    <tr key={String(p.productId)}>
+                      <td>
+                        <div className="aw-product-cell">
+                          <span className="aw-product-cell__name">{p.name}</span>
+                          {p.trend === "up" || p.trend === "down" ? (
+                            <span
+                              className={`aw-trend-pill aw-trend-pill--${p.trend}`}
+                            >
+                              {p.trend === "up" ? "Rising" : "Cooling"}
+                            </span>
+                          ) : null}
+                        </div>
+                      </td>
+                      <td>{p.storeName}</td>
+                      <td>{p.unitsSold}</td>
+                      <td>{formatCurrency(p.revenue)}</td>
+                      <td>{p.stock}</td>
+                      <td>
+                        <div className="aw-chance">
+                          <span className="aw-chance-track">
+                            <span
+                              className="aw-chance-bar"
+                              style={{
+                                width: `${Math.max(8, p.chance)}%`,
+                                background:
+                                  p.chance >= 70
+                                    ? "#0f6b4c"
+                                    : p.chance >= 45
+                                      ? "#b54708"
+                                      : "#64748b",
+                              }}
+                            />
+                          </span>
+                          <em>{p.chance}%</em>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            ) : (
+              <p className="muted" style={{ margin: "12px 0 0" }}>
+                Not enough paid orders yet to rank product demand.
+              </p>
+            )}
+          </div>
+        </section>
+      ) : null}
     </div>
   );
 };

@@ -98,7 +98,7 @@ Status key:
 | See order payment status | **Have** | `/vendor/payments` | Paid / Pending |
 | Mark COD collected / refunded | **Partial** | Manual payment status update | Not auto from gateway |
 | Customer checkout (Razorpay / COD) | **Have** | Customer side | Money to platform checkout |
-| Vendor payouts / settlements | **Missing** | — | Explicit backlog |
+| Vendor payouts / settlements | **Have** | `/vendor/payouts`, admin `/admin/payouts` | Manual withdraw anytime + admin pay/reject; seller terms cover weekly BS policy |
 | Commission / fee ledger | **Missing** | — | — |
 | Razorpay webhooks / auto refund | **Missing** | — | Documented OOS in team plan |
 | Sales export (CSV) | **Missing** | Overview charts only | — |

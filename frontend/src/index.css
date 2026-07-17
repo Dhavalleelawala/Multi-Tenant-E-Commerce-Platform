@@ -67,6 +67,24 @@ body[data-panel-theme="dark"] {
   color: inherit;
 }
 
+/*
+  Use only the app's own password visibility controls.
+  Edge/IE can inject native reveal/clear buttons that overlap our custom eye.
+*/
+input[type="password"]::-ms-reveal,
+input[type="password"]::-ms-clear {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
+input[type="password"]::-webkit-credentials-auto-fill-button,
+input[type="password"]::-webkit-caps-lock-indicator {
+  visibility: hidden;
+  display: none !important;
+  pointer-events: none;
+}
+
 /* Shop + auth layers (no @reference back to this file) */
 @import "./styles/auth.css";
 @import "./styles/landing.css";

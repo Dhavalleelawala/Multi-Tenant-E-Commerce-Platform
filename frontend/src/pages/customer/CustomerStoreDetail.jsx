@@ -2,6 +2,10 @@ import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 import { productApi, storeApi, unwrapList } from "../../api/services";
 import ProductCard from "../../components/shop/ProductCard";
+import {
+  ProductGridSkeleton,
+  StoreGridSkeleton,
+} from "../../components/shop/LoadingStates";
 import usePagination from "../../hooks/usePagination";
 import Pagination from "../../components/Pagination";
 
@@ -41,7 +45,14 @@ const CustomerStoreDetail = () => {
     resetKey: id,
   });
 
-  if (loading) return <p className="shop-muted">Loading store...</p>;
+  if (loading) {
+    return (
+      <>
+        <StoreGridSkeleton count={1} />
+        <ProductGridSkeleton count={8} />
+      </>
+    );
+  }
   if (!store) return <p className="shop-muted">Store not found.</p>;
 
   return (

@@ -100,7 +100,18 @@ Delivered → Returned (when allowed)
 
 ---
 
-## 8. Vendor dos and don’ts
+## 8. Payouts and weekly bank settlement (BS)
+
+1. Open **Payouts** to see available balance.  
+2. **Withdraw anytime** — request Bank or UPI payout up to available balance.  
+3. **Weekly BS** — eligible earnings can be auto-settled weekly when bank details are on file (see **Seller terms**).  
+4. Read **Seller terms** (`/vendor/terms`) for holds, disputes, and settlement rules.  
+
+In-app **Getting started** (`/vendor/guide`) walks first-time sellers through store → product → orders → payouts.
+
+---
+
+## 9. Vendor dos and don’ts
 
 **Do**
 - Keep store + shipping info accurate  
@@ -119,8 +130,10 @@ Delivered → Returned (when allowed)
 ## Typical first-week checklist
 
 - [ ] Verified email + logged in  
+- [ ] Open **Getting started** walkthrough  
 - [ ] Store profile complete  
 - [ ] Shipping fee / free-shipping rule set  
 - [ ] At least 3 active products with images  
 - [ ] Test order status update on a real/demo order  
+- [ ] Read seller terms (weekly BS + withdraw anytime)  
 - [ ] Theme set in Settings  

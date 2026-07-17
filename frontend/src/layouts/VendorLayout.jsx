@@ -48,6 +48,9 @@ const vendorMenu = [
   { to: "/vendor/reviews", label: "Reviews", icon: "fa-solid fa-star" },
   { to: "/vendor/payments", label: "Payments", icon: "fa-solid fa-credit-card" },
   { to: "/vendor/payouts", label: "Payouts", icon: "fa-solid fa-money-bill-transfer" },
+  { to: "/vendor/reports", label: "Reports", icon: "fa-solid fa-file-lines" },
+  { to: "/vendor/guide", label: "Getting started", icon: "fa-solid fa-compass" },
+  { to: "/vendor/terms", label: "Seller terms", icon: "fa-solid fa-file-contract" },
   {
     type: "group",
     id: "settings",

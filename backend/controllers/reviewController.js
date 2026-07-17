@@ -36,7 +36,7 @@ async function syncProductRatings(productId) {
 export const getProductReviews = async (req, res) => {
   try {
     const reviews = await Review.find({ product: req.params.productId })
-      .populate("customer", "name email")
+      .populate("customer", "firstName lastName email")
       .sort({ createdAt: -1 });
 
     res.status(200).json({ success: true, reviews });
@@ -72,7 +72,7 @@ export const getManagedReviews = async (req, res) => {
     }
 
     const reviews = await Review.find(filter)
-      .populate("customer", "name email")
+      .populate("customer", "firstName lastName email")
       .populate("product", "name images vendor store averageRating totalReviews")
       .sort({ createdAt: -1 });
 
@@ -136,7 +136,7 @@ export const createReview = async (req, res) => {
     });
 
     const stats = await syncProductRatings(product._id);
-    await review.populate("customer", "name email");
+    await review.populate("customer", "firstName lastName email");
 
     res.status(201).json({ success: true, review, ...stats });
   } catch (error) {
@@ -197,7 +197,7 @@ export const updateReview = async (req, res) => {
 
     await review.save();
     const stats = await syncProductRatings(review.product);
-    await review.populate("customer", "name email");
+    await review.populate("customer", "firstName lastName email");
 
     res.status(200).json({ success: true, review, ...stats });
   } catch (error) {

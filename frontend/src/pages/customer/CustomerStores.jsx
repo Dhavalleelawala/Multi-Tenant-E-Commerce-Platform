@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { storeApi } from "../../api/services";
 import usePagination from "../../hooks/usePagination";
 import Pagination from "../../components/Pagination";
+import { StoreGridSkeleton } from "../../components/shop/LoadingStates";
 
 const CustomerStores = () => {
   const [stores, setStores] = useState([]);
@@ -28,7 +29,7 @@ const CustomerStores = () => {
       </p>
 
       {loading ? (
-        <p className="shop-muted">Loading stores...</p>
+        <StoreGridSkeleton count={6} />
       ) : stores.length ? (
         <section className="shop-section">
           <div className="shop-store-strip">

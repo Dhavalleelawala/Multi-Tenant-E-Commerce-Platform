@@ -20,6 +20,7 @@ import chatRouter from "./chatRouter.js";
 import mediaRouter from "./mediaRouter.js";
 import payoutRouter from "./payoutRouter.js";
 import notificationRouter from "./notificationRouter.js";
+import catalogRouter from "./catalogRouter.js";
 const router = Router();
 
 router.use("/user", userRouter);
@@ -39,6 +40,7 @@ router.use("/chat", chatRouter);
 router.use("/media", mediaRouter);
 router.use("/payout", payoutRouter);
 router.use("/notification", notificationRouter);
+router.use("/catalog", catalogRouter);
 
 
 export default router;

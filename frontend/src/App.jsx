@@ -9,6 +9,7 @@ import { lazy, Suspense, useEffect, useState } from "react";
 import ToastContainer from "./components/notifications/ToastContainer";
 import DevPortalHome from "./components/DevPortalHome";
 import PortalSwitchGuard from "./components/PortalSwitchGuard";
+import { PageLoader } from "./components/shop/LoadingStates";
 import { resolvePortal } from "./utils/portal";
 import { bootstrapSession } from "./api/apiInstaince";
 import ProtectedRoute from "./components/ProtectedRoute";
@@ -46,11 +47,13 @@ const AdminNotifications = lazy(() => import("./pages/admin/AdminNotifications")
 const AdminReports = lazy(() => import("./pages/admin/AdminReports"));
 const AdminSettings = lazy(() => import("./pages/admin/AdminSettings"));
 const AdminCategories = lazy(() => import("./pages/admin/AdminCategories"));
+const AdminCatalog = lazy(() => import("./pages/admin/AdminCatalog"));
 const AdminLogin = lazy(() => import("./pages/admin/AdminLogin"));
 const AdminSetup = lazy(() => import("./pages/admin/AdminSetup"));
 
 const VendorLogin = lazy(() => import("./pages/vendor/VendorLogin"));
 const VendorRegister = lazy(() => import("./pages/vendor/VendorRegister"));
+const VendorTermsPublic = lazy(() => import("./pages/vendor/VendorTermsPublic"));
 const VendorOverview = lazy(() => import("./pages/vendor/VendorOverview"));
 const VendorStore = lazy(() => import("./pages/vendor/VendorStore"));
 const VendorProducts = lazy(() => import("./pages/vendor/VendorProducts"));
@@ -63,7 +66,10 @@ const VendorSettings = lazy(() => import("./pages/vendor/VendorSettings"));
 const VendorShipping = lazy(() => import("./pages/vendor/VendorShipping"));
 const VendorPayments = lazy(() => import("./pages/vendor/VendorPayments"));
 const VendorPayouts = lazy(() => import("./pages/vendor/VendorPayouts"));
+const VendorTerms = lazy(() => import("./pages/vendor/VendorTerms"));
+const VendorGuide = lazy(() => import("./pages/vendor/VendorGuide"));
 const VendorNotifications = lazy(() => import("./pages/vendor/VendorNotifications"));
+const VendorReports = lazy(() => import("./pages/vendor/VendorReports"));
 
 const StockAlerts = lazy(() => import("./pages/shared/StockAlerts"));
 const CouponsManager = lazy(() => import("./pages/shared/CouponsManager"));
@@ -124,23 +130,6 @@ const GiftCardsInfoPage = lazyFooter("GiftCardsInfoPage");
 const HelpCenterPage = lazyFooter("HelpCenterPage");
 const SitemapPage = lazyFooter("SitemapPage");
 
-function PageLoader() {
-  return (
-    <div
-      style={{
-        minHeight: "40vh",
-        display: "grid",
-        placeItems: "center",
-        color: "#64748b",
-        fontFamily: "system-ui, sans-serif",
-        fontSize: 14,
-      }}
-    >
-      Loading…
-    </div>
-  );
-}
-
 const App = () => {
   const [sessionReady, setSessionReady] = useState(false);
 
@@ -179,11 +168,7 @@ const App = () => {
   }, []);
 
   if (!sessionReady) {
-    return (
-      <div style={{ padding: 24, textAlign: "center", color: "#565656" }}>
-        Restoring your session…
-      </div>
-    );
+    return <PageLoader label="Restoring your session" />;
   }
 
   return (
@@ -209,6 +194,7 @@ const App = () => {
           />
           <Route path="/vendor/login" element={<VendorLogin />} />
           <Route path="/vendor/register" element={<VendorRegister />} />
+          <Route path="/vendor/info/terms" element={<VendorTermsPublic />} />
           <Route
             path="/vendor/forgot-password"
             element={<ForgotPassword portal="vendor" />}
@@ -229,6 +215,7 @@ const App = () => {
             <Route path="stores/:id" element={<AdminStoreDetail />} />
             <Route path="products" element={<AdminProducts />} />
             <Route path="categories" element={<AdminCategories />} />
+            <Route path="catalog" element={<AdminCatalog />} />
             <Route path="orders" element={<AdminOrders />} />
             <Route path="inventory" element={<AdminInventory />} />
             <Route path="alerts" element={<StockAlerts scope="admin" />} />
@@ -277,6 +264,9 @@ const App = () => {
             <Route path="support" element={<VendorSupport />} />
             <Route path="payments" element={<VendorPayments />} />
             <Route path="payouts" element={<VendorPayouts />} />
+            <Route path="reports" element={<VendorReports />} />
+            <Route path="terms" element={<VendorTerms />} />
+            <Route path="guide" element={<VendorGuide />} />
             <Route path="notifications" element={<VendorNotifications />} />
             <Route path="inventory" element={<VendorInventory />} />
             <Route path="alerts" element={<StockAlerts scope="vendor" />} />

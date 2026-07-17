@@ -3,6 +3,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import { categoryApi, productApi, unwrapList } from "../../api/services";
 import ProductCard from "../../components/shop/ProductCard";
 import { RecentlyViewedRail } from "../../components/shop/EngagementBlocks";
+import { ProductGridSkeleton } from "../../components/shop/LoadingStates";
 import Pagination from "../../components/Pagination";
 import { getRecentlyViewed } from "../../utils/recentlyViewed";
 import {
@@ -195,7 +196,7 @@ const CustomerProducts = () => {
       {!keyword && !categorySlug ? <RecentlyViewedRail items={recent} /> : null}
 
       {loading ? (
-        <p className="shop-muted">Loading products...</p>
+        <ProductGridSkeleton count={PAGE_SIZE} />
       ) : products.length ? (
         <section className="shop-section">
           <div className="shop-product-grid">

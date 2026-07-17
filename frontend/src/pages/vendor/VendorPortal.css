@@ -64,4 +64,41 @@
   .vendor-portal-footer a {
     @apply font-medium text-[#008060];
   }
+
+  .vendor-portal-check {
+    @apply mt-3 flex items-start gap-2.5 text-[0.88rem] font-normal leading-snug text-[#202223];
+  }
+
+  .vendor-portal-check input {
+    @apply mt-0.5 h-4 w-4 shrink-0 accent-[#008060];
+  }
+
+  .vendor-portal-check a {
+    @apply font-semibold text-[#008060] underline-offset-2 hover:underline;
+  }
+
+  .vendor-portal--terms {
+    @apply items-start py-10;
+  }
+
+  .vendor-portal-terms-card {
+    @apply max-w-[720px];
+  }
+
+  .vendor-public-terms h2 {
+    @apply mb-2 mt-5 text-[1.05rem] font-semibold text-[#202223];
+  }
+
+  .vendor-public-terms h2:first-child {
+    @apply mt-0;
+  }
+
+  .vendor-public-terms p,
+  .vendor-public-terms li {
+    @apply text-[0.92rem] leading-relaxed text-[#6d7175];
+  }
+
+  .vendor-public-terms ul {
+    @apply mb-0 mt-2 pl-5;
+  }
 }

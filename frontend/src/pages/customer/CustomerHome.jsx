@@ -4,6 +4,7 @@ import { useSelector } from "react-redux";
 import { bannerApi, categoryApi, productApi, storeApi, unwrapList } from "../../api/services";
 import HomeHeroSlider from "../../components/shop/HomeHeroSlider";
 import ProductCard from "../../components/shop/ProductCard";
+import { ProductGridSkeleton } from "../../components/shop/LoadingStates";
 import {
   DealCountdown,
   RecentlyViewedRail,
@@ -36,16 +37,6 @@ function takeUnique(list, used, n) {
     if (out.length >= n) break;
   }
   return out;
-}
-
-function HomeRailSkeleton({ cards = 4 }) {
-  return (
-    <div className="home-rail-skeleton" aria-hidden="true">
-      {Array.from({ length: cards }).map((_, i) => (
-        <span key={i} className="home-rail-skeleton-card" />
-      ))}
-    </div>
-  );
 }
 
 const CustomerHome = () => {
@@ -301,7 +292,7 @@ const CustomerHome = () => {
           </div>
         </div>
         {loading && !deals.length ? (
-          <HomeRailSkeleton />
+          <ProductGridSkeleton count={4} rail />
         ) : deals.length ? (
           <div className="shop-product-rail">
             {deals.map((product) => (
@@ -326,7 +317,7 @@ const CustomerHome = () => {
           <Link to="/customer/products">VIEW ALL</Link>
         </div>
         {loading && !fresh.length ? (
-          <HomeRailSkeleton />
+          <ProductGridSkeleton count={4} rail />
         ) : fresh.length ? (
           <div className="shop-product-rail">
             {fresh.map((product) => (

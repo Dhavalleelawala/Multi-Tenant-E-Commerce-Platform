@@ -2362,6 +2362,222 @@
   color: #1c1c1c;
 }
 
+.shop-page-loader {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 1.5rem;
+  background:
+    radial-gradient(circle at 20% 10%, rgb(15 107 76 / 0.12), transparent 30rem),
+    #f3f5f2;
+}
+
+.shop-page-loader--compact {
+  min-height: 42vh;
+  padding: 1rem 0 2rem;
+  background: transparent;
+}
+
+.shop-page-loader-card {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  width: min(100%, 420px);
+  padding: 1.1rem;
+  border: 1px solid #d8ddd8;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 18px 45px rgb(21 35 28 / 0.1);
+  animation: shopRise 0.45s ease both;
+}
+
+.shop-page-loader-logo {
+  width: 3rem;
+  height: 3rem;
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #0f6b4c, #0a4f38);
+  color: #fff;
+  font-family: Syne, ui-sans-serif, sans-serif;
+  font-size: 1.35rem;
+  font-weight: 800;
+}
+
+.shop-page-loader-card strong {
+  display: block;
+  color: #15231c;
+  font-family: Syne, ui-sans-serif, sans-serif;
+  font-size: 1rem;
+}
+
+.shop-page-loader-card p {
+  margin: 0.25rem 0 0;
+  color: #5f6f66;
+  font-size: 0.86rem;
+}
+
+.shop-skeleton {
+  display: block;
+  position: relative;
+  overflow: hidden;
+  border-radius: 8px;
+  background: #e8ede8;
+}
+
+.shop-skeleton::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgb(255 255 255 / 0.72),
+    transparent
+  );
+  animation: shopSkeletonShimmer 1.35s ease-in-out infinite;
+}
+
+.shop-skeleton-rail {
+  min-height: 320px;
+}
+
+.shop-product-skeleton-card {
+  min-height: 320px;
+  padding: 0.875rem;
+  border: 1px solid #d8ddd8;
+  border-radius: 10px;
+  background: #fff;
+}
+
+.shop-product-skeleton-media {
+  height: 170px;
+  margin-bottom: 0.85rem;
+  background: #f3f5f2;
+}
+
+.shop-product-skeleton-title {
+  height: 0.9rem;
+  margin-bottom: 0.55rem;
+}
+
+.shop-product-skeleton-title.short {
+  width: 68%;
+}
+
+.shop-product-skeleton-meta {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin: 0.9rem 0 1rem;
+}
+
+.shop-product-skeleton-pill {
+  width: 4.2rem;
+  height: 1.35rem;
+  border-radius: 999px;
+}
+
+.shop-product-skeleton-price {
+  width: 5.2rem;
+  height: 1.35rem;
+}
+
+.shop-product-skeleton-button {
+  height: 2.35rem;
+  margin-top: 1.15rem;
+  background: #dfe9e3;
+}
+
+.shop-store-skeleton-card {
+  display: flex;
+  gap: 0.9rem;
+  min-height: 126px;
+  padding: 1rem;
+  border: 1px solid #d8ddd8;
+  border-radius: 10px;
+  background: #fff;
+}
+
+.shop-store-skeleton-icon {
+  width: 3rem;
+  height: 3rem;
+  flex: 0 0 auto;
+  border-radius: 12px;
+  background: #e8f3ee;
+}
+
+.shop-store-skeleton-title {
+  width: 9rem;
+  height: 0.95rem;
+  margin: 0.25rem 0 0.75rem;
+}
+
+.shop-store-skeleton-line {
+  width: 13rem;
+  max-width: 100%;
+  height: 0.75rem;
+  margin-bottom: 0.55rem;
+}
+
+.shop-store-skeleton-line.short {
+  width: 8rem;
+}
+
+.shop-order-skeleton-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.shop-order-skeleton-card {
+  padding: 1rem 1.1rem;
+  border: 1px solid #d8ddd8;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 4px 14px rgb(21 35 28 / 0.04);
+}
+
+.shop-order-skeleton-top {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 0.9rem;
+}
+
+.shop-order-skeleton-title {
+  width: min(14rem, 55%);
+  height: 0.95rem;
+}
+
+.shop-order-skeleton-pill {
+  width: 5.5rem;
+  height: 1.4rem;
+  border-radius: 999px;
+}
+
+.shop-order-skeleton-line {
+  width: min(22rem, 90%);
+  height: 0.75rem;
+  margin-bottom: 0.55rem;
+}
+
+.shop-order-skeleton-line.short {
+  width: min(12rem, 55%);
+}
+
+.shop-order-skeleton-actions {
+  display: flex;
+  gap: 0.65rem;
+  margin-top: 1rem;
+}
+
+.shop-order-skeleton-button {
+  width: 7rem;
+  height: 2.2rem;
+}
+
 @keyframes shopFade {
   from {
     opacity: 0;
@@ -2379,6 +2595,12 @@
   to {
     opacity: 1;
     transform: translateY(0);
+  }
+}
+
+@keyframes shopSkeletonShimmer {
+  100% {
+    transform: translateX(100%);
   }
 }
 

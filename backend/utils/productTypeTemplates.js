@@ -3,10 +3,11 @@
  */
 export const PRODUCT_TYPE_IDS = [
   "generic",
+  "fashion",
   "mobile",
   "laptop",
   "tablet",
-  "fashion",
+  "furniture",
   "appliance",
   "electronics",
 ];

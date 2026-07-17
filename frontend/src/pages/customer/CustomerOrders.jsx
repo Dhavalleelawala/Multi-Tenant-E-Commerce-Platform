@@ -9,6 +9,7 @@ import { downloadOrderInvoice } from "../../utils/downloadOrderInvoice";
 import { canDownloadInvoice } from "../../utils/canDownloadInvoice";
 import { addToCart } from "../../features/cart/cartSlice";
 import { notify } from "../../utils/notify";
+import { OrderListSkeleton } from "../../components/shop/LoadingStates";
 
 const STATUS_FILTERS = [
   { id: "all", label: "All" },
@@ -300,9 +301,7 @@ const CustomerOrders = () => {
       </div>
 
       {loading ? (
-        <div className="co-empty">
-          <p>Loading…</p>
-        </div>
+        <OrderListSkeleton count={4} />
       ) : !orders.length ? (
         <div className="co-empty">
           <div className="co-empty-icon" aria-hidden="true">

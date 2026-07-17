@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import { Link, NavLink, Outlet, useNavigate } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
 import { logout } from "../features/user/userSlice";
@@ -8,6 +8,7 @@ import { getCategoryIcon } from "../utils/categoryIcons";
 import CustomerSupportChat from "../components/chat/CustomerSupportChat";
 import NotificationBell from "../components/notifications/NotificationBell";
 import PortalLink from "../components/PortalLink";
+import { PageLoader } from "../components/shop/LoadingStates";
 import {
   readShopCache,
   writeShopCache,
@@ -304,7 +305,9 @@ const CustomerLayout = () => {
             to use cart, orders, and account.
           </div>
         ) : null}
-        <Outlet />
+        <Suspense fallback={<PageLoader compact label="Loading this page" />}>
+          <Outlet />
+        </Suspense>
       </main>
 
       <footer className="cx-footer mt-auto">

@@ -183,6 +183,23 @@ export const notificationApi = {
   markAllRead: () => apiInstance.put("/notification/read-all"),
 };
 
+/** Admin + vendor historical daily reports */
+export const reportApi = {
+  daily: (params) => apiInstance.get("/dashboard/daily-report", { params }),
+  dayDetail: (date) =>
+    apiInstance.get("/dashboard/daily-report", { params: { date } }),
+};
+
+/** Company master catalog (brand → product → models) */
+export const catalogApi = {
+  brands: (params) => apiInstance.get("/catalog/brands", { params }),
+  list: (params) => apiInstance.get("/catalog", { params }),
+  getById: (id) => apiInstance.get(`/catalog/${id}`),
+  create: (payload) => apiInstance.post("/catalog", payload),
+  update: (id, payload) => apiInstance.put(`/catalog/${id}`, payload),
+  remove: (id) => apiInstance.delete(`/catalog/${id}`),
+};
+
 export const userApi = {
   getById: (id) => apiInstance.get(`/user/${id}`),
   update: (id, payload) => apiInstance.put(`/user/updateUser/${id}`, payload),
