@@ -64,10 +64,17 @@ export const getManagedReviews = async (req, res) => {
 
     if (req.user.role === "vendor") {
       const products = await Product.find({ vendor: req.user.id }).select("_id");
-      filter.product = { $in: products.map((p) => p._id) };
-    }
-
-    if (req.query.productId) {
+      const ownedIds = products.map((p) => String(p._id));
+      if (req.query.productId) {
+        // Vendor may narrow to one product, but only if they own it.
+        if (!ownedIds.includes(String(req.query.productId))) {
+          return res.status(403).json({ success: false, message: "Access denied" });
+        }
+        filter.product = req.query.productId;
+      } else {
+        filter.product = { $in: ownedIds };
+      }
+    } else if (req.query.productId) {
       filter.product = req.query.productId;
     }
 

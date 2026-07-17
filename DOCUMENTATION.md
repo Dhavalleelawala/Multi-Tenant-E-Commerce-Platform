@@ -273,13 +273,15 @@ Set production env vars (`CLIENT_URL`, secrets, CORS origin). CI builds frontend
 
 ```
 backend/
-  configs/      database, mail, cloudinary, env
-  controllers/  auth, store, product, order, user, dashboard
+  configs/      database, mail, cloudinary, env, redis
+  controllers/  auth, store, product, order, user, dashboard, catalog,
+                coupon, review, banner, address, chat, media, payout, notification
   middlewares/  auth, upload
-  models/       mongoose schemas + indexes
+  models/       mongoose schemas + indexes (incl. catalogProduct, payout,
+                notification, mediaAsset, chatSession)
   routers/      Express routers
-  services/     email, razorpay, store
-  scripts/      seed helpers
+  services/     email, razorpay, invoice PDF, store
+  scripts/      seed helpers (seed:demo, seed:catalog, seed:master)
 frontend/
   src/api/      axios instance + services
   src/features/ redux slices (user, cart, wishlist)

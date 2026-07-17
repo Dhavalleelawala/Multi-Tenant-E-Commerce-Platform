@@ -13,7 +13,11 @@ import { notifyVendor, notifyAdmins } from "../utils/createNotification.js";
 
 const createStore = async (req, res) => {
   try {
-    const vendorId = req.body.vendorId || req.user?.id;
+    // Only superAdmin may create a store on behalf of another vendor.
+    const vendorId =
+      req.user?.role === "superAdmin" && req.body.vendorId
+        ? req.body.vendorId
+        : req.user?.id;
     const { storeName, email, description, phone, address } = req.body;
 
     if (!storeName || !email || !vendorId) {
@@ -92,6 +96,13 @@ const getStore = async (req, res) => {
 
 const getStoreByVendor = async (req, res) => {
   try {
+    if (
+      req.user?.role === "vendor" &&
+      String(req.params.vendorId) !== String(req.user.id)
+    ) {
+      return res.status(403).json({ message: "Access denied" });
+    }
+
     const store = await getStoreByVendorId(req.params.vendorId);
 
     if (!store) {
@@ -114,6 +125,25 @@ const getStoreByVendor = async (req, res) => {
 const updateStore = async (req, res) => {
   try {
     const before = await getStoreById(req.params.id);
+
+    if (!before) {
+      return res.status(404).json({
+        message: "Store not found",
+      });
+    }
+
+    if (
+      req.user?.role === "vendor" &&
+      String(before.vendorId) !== String(req.user.id)
+    ) {
+      return res.status(403).json({ message: "Access denied" });
+    }
+
+    // Vendors cannot reassign a store to another owner.
+    if (req.user?.role === "vendor") {
+      delete req.body.vendorId;
+    }
+
     const store = await updateStoreById(req.params.id, req.body);
 
     if (!store) {
@@ -165,6 +195,21 @@ const updateStore = async (req, res) => {
 
 const deleteStore = async (req, res) => {
   try {
+    const existing = await getStoreById(req.params.id);
+
+    if (!existing) {
+      return res.status(404).json({
+        message: "Store not found",
+      });
+    }
+
+    if (
+      req.user?.role === "vendor" &&
+      String(existing.vendorId) !== String(req.user.id)
+    ) {
+      return res.status(403).json({ message: "Access denied" });
+    }
+
     const store = await deleteStoreById(req.params.id);
 
     if (!store) {

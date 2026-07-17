@@ -68,20 +68,25 @@ Client
 
 ### Domain APIs
 
-| Mount | Key operations |
-|---|---|
-| `/store` | CRUD store; `GET /vendor/:vendorId` |
-| `/product` | create, vendor list, CRUD, search/filter, bulk import/mark/delete, template |
-| `/order` | create, pay, verify-payment, status, cancel/return, invoice PDF |
-| `/address` | customer address book + default |
-| `/category` | list/create/update |
-| `/review` | product reviews + manage |
-| `/banner` | public + manage CMS |
-| `/coupon` | active list, validate, vendor/admin CRUD |
-| `/chat` | MultiAssist support: customer bot, vendor inbox/replies |
-| `/address` | customer shipping addresses |
-| `/user` | admin user admin ops |
-| `/dashboard` | `GET /stats` platform analytics |
+| Mount | Key operations | Ownership / roles |
+|---|---|---|
+| `/store` | CRUD store; `GET /vendor/:vendorId` | Vendor owns one store; superAdmin any |
+| `/product` | create, vendor list, CRUD, search/filter, bulk import/mark/delete, template | Create/update scoped to store owner |
+| `/order` | create, pay, verify-payment, status, cancel/return, invoice PDF | Customer owns order; vendor owns store; superAdmin any |
+| `/address` | customer shipping address book + default | Customer only |
+| `/category` | list/create/update | Public read; admin write |
+| `/review` | product reviews + vendor/admin manage | Customer writes; vendor sees own products |
+| `/banner` | public list + manage CMS | Vendor (own store) / admin |
+| `/coupon` | active list, validate, vendor/admin CRUD | Vendor (own store) / admin |
+| `/chat` | MultiAssist support: customer bot, vendor inbox/replies | Customer / vendor |
+| `/media` | vendor media library (Cloudinary assets) | Vendor owns assets |
+| `/payout` | vendor request payout; admin list/pay/reject | Vendor / admin |
+| `/notification` | list, unread-count, mark-read, mark-all | Recipient only |
+| `/catalog` | master catalog: `GET /brands`, list, `GET /:id`; admin CRUD | Browse: vendor/admin · Manage: admin only |
+| `/user` | admin user admin ops | superAdmin |
+| `/dashboard` | `GET /stats` platform analytics | Role-scoped |
+
+**Master catalog** (`/catalog`) is a company-managed template library (brand → product → models/specs). Vendors browse it and auto-fill their own listing; it is **not** a sellable product. See `catalogProductModel.js` / `catalogController.js`.
 
 Health: `GET /health` (connects DB on serverless).
 

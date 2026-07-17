@@ -7,6 +7,11 @@ import mongoose from "mongoose";
 import CatalogProduct from "../models/catalogProductModel.js";
 import Category from "../models/categoryModel.js";
 
+/** Escape user input before using it inside a RegExp to avoid crashes/ReDoS. */
+function escapeRegex(str) {
+  return String(str).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
 function normalizeArray(value, fallback = []) {
   if (value == null) return fallback;
   if (Array.isArray(value)) return value;
@@ -132,7 +137,7 @@ export const listCatalogProducts = async (req, res) => {
     if (req.query.category) filter.categorySlug = req.query.category;
     if (req.query.productType) filter.productType = req.query.productType;
     if (req.query.q) {
-      const rx = new RegExp(String(req.query.q).trim(), "i");
+      const rx = new RegExp(escapeRegex(String(req.query.q).trim()), "i");
       filter.$or = [{ name: rx }, { brand: rx }, { tags: rx }];
     }
 
@@ -166,6 +171,9 @@ export const listCatalogProducts = async (req, res) => {
 /** GET /catalog/:id — one master product with all models/specs. */
 export const getCatalogProduct = async (req, res) => {
   try {
+    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+      return res.status(404).json({ success: false, message: "Not found" });
+    }
     const item = await CatalogProduct.findById(req.params.id).populate(
       "category",
       "name slug"

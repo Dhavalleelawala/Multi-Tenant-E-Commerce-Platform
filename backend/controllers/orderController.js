@@ -490,14 +490,27 @@ export const getOrderById = async (req, res) => {
   try {
 
     const order = await Order.findById(req.params.id)
-      .populate("customerId", "name email")
-      .populate("storeId", "name");
+      .populate("customerId", "firstName lastName email")
+      .populate("storeId", "storeName email vendorId");
 
     if (!order) {
       return res.status(404).json({
         success: false,
         message: "Order not found.",
       });
+    }
+
+    const role = req.user.role;
+    if (role === "customer") {
+      const ownerId = String(order.customerId?._id || order.customerId);
+      if (ownerId !== String(req.user.id)) {
+        return res.status(403).json({ success: false, message: "Access denied." });
+      }
+    } else if (role === "vendor") {
+      const vendorId = String(order.storeId?.vendorId || "");
+      if (vendorId !== String(req.user.id)) {
+        return res.status(403).json({ success: false, message: "Access denied." });
+      }
     }
 
     const orderItems = await OrderItem.find({
@@ -617,10 +630,20 @@ export const getOrdersByStore = async (req, res) => {
       });
     }
 
+    if (
+      req.user.role === "vendor" &&
+      String(store.vendorId) !== String(req.user.id)
+    ) {
+      return res.status(403).json({
+        success: false,
+        message: "You can only view orders for your own store.",
+      });
+    }
+
     const orders = await Order.find({
       storeId: req.params.storeId,
     })
-      .populate("customerId", "name email")
+      .populate("customerId", "firstName lastName email")
       .sort({ createdAt: -1 });
 
     return res.status(200).json({
@@ -668,6 +691,16 @@ export const updateOrderStatus = async (req, res) => {
       });
     }
 
+    if (req.user?.role === "vendor") {
+      const ownStore = await Store.findById(order.storeId).select("vendorId");
+      if (!ownStore || String(ownStore.vendorId) !== String(req.user.id)) {
+        return res.status(403).json({
+          success: false,
+          message: "You can only update orders for your own store.",
+        });
+      }
+    }
+
     const allowedTransitions = {
       Pending: ["Confirmed", "Cancelled"],
       Confirmed: ["Processing", "Cancelled"],
@@ -693,9 +726,15 @@ export const updateOrderStatus = async (req, res) => {
       });
     }
 
+    const wasClosed = ["Cancelled", "Returned"].includes(order.orderStatus);
     order.orderStatus = status;
 
     await order.save();
+
+    // Return items to inventory when an order is closed (variant-aware).
+    if (["Cancelled", "Returned"].includes(status) && !wasClosed) {
+      await restoreStock(order._id);
+    }
 
     notifyCustomer(order.customerId, {
       type: `order.${String(status).toLowerCase()}`,
@@ -771,6 +810,16 @@ export const cancelOrder = async (req, res) => {
     }
 
     if (
+      req.user.role !== "superAdmin" &&
+      String(order.customerId) !== String(req.user.id)
+    ) {
+      return res.status(403).json({
+        success: false,
+        message: "Access denied.",
+      });
+    }
+
+    if (
       order.orderStatus !== "Pending" &&
       order.orderStatus !== "Confirmed"
     ) {
@@ -780,20 +829,7 @@ export const cancelOrder = async (req, res) => {
       });
     }
 
-    const orderItems = await OrderItem.find({
-      orderId: order._id,
-    });
-
-    for (const item of orderItems) {
-
-      const product = await Product.findById(item.productId);
-
-      if (product) {
-        product.stock += item.quantity;
-        await product.save();
-      }
-
-    }
+    await restoreStock(order._id);
 
     order.orderStatus = "Cancelled";
 
@@ -847,6 +883,16 @@ export const returnOrder = async (req, res) => {
       });
     }
 
+    if (
+      req.user.role !== "superAdmin" &&
+      String(order.customerId) !== String(req.user.id)
+    ) {
+      return res.status(403).json({
+        success: false,
+        message: "Access denied.",
+      });
+    }
+
     if (order.orderStatus !== "Delivered") {
       return res.status(400).json({
         success: false,
@@ -854,20 +900,7 @@ export const returnOrder = async (req, res) => {
       });
     }
 
-    const orderItems = await OrderItem.find({
-      orderId: order._id,
-    });
-
-    for (const item of orderItems) {
-
-      const product = await Product.findById(item.productId);
-
-      if (product) {
-        product.stock += item.quantity;
-        await product.save();
-      }
-
-    }
+    await restoreStock(order._id);
 
     order.orderStatus = "Returned";
     // Do not mark gateway "Refunded" without a real Razorpay refund
@@ -933,19 +966,10 @@ export const deleteOrder = async (req, res) => {
       });
     }
 
-    const orderItems = await OrderItem.find({
-      orderId: order._id,
-    });
-
-    for (const item of orderItems) {
-
-      const product = await Product.findById(item.productId);
-
-      if (product) {
-        product.stock += item.quantity;
-        await product.save();
-      }
-
+    // Only closed orders should have had stock consumed; restore variant-aware
+    // stock for still-open orders before removing their line items.
+    if (!["Cancelled", "Returned"].includes(order.orderStatus)) {
+      await restoreStock(order._id);
     }
 
     await OrderItem.deleteMany({

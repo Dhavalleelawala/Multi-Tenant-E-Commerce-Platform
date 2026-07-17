@@ -407,9 +407,25 @@ const VendorProducts = () => {
     tmpl.specFields.forEach((s) => {
       specInputs[s.key] = "";
     });
+    // Match catalog specs to template fields by key OR human placeholder
+    // (case-insensitive). Anything that doesn't match a template field is kept
+    // as a custom "extra" spec so it is not dropped when the vendor publishes.
+    const extraSpecs = [];
     (item.specifications || []).forEach((row) => {
-      if (row.label) specInputs[row.label] = row.value || "";
+      const label = String(row.label || "").trim();
+      if (!label) return;
+      const field = tmpl.specFields.find(
+        (s) =>
+          s.key.toLowerCase() === label.toLowerCase() ||
+          String(s.placeholder || "").toLowerCase() === label.toLowerCase()
+      );
+      if (field) {
+        specInputs[field.key] = row.value || "";
+      } else {
+        extraSpecs.push({ label, value: row.value || "" });
+      }
     });
+    extraSpecs.push({ label: "", value: "" });
 
     const optionGroups = (item.optionGroups || []).filter(
       (g) => g.key && g.values?.length
@@ -450,7 +466,7 @@ const VendorProducts = () => {
       optionInputs,
       optionDrafts,
       specInputs,
-      extraSpecs: [{ label: "", value: "" }],
+      extraSpecs,
       variants: variants.length ? variants : [{ stock: 1, price: baseMrp, discountPrice: baseSell }],
     });
     setShowForm(true);

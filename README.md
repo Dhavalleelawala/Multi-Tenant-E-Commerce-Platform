@@ -49,13 +49,15 @@
 ### Vendor (`/vendor`)
 - Store profile, shipping & returns  
 - Products (variants, Cloudinary, bulk import), inventory, low-stock alerts  
-- Orders & payment status, coupons, home marketing, support chat, reviews  
+- **Add from master catalog** — browse admin-curated brands/models and auto-fill a listing, then set price/stock and publish  
+- Orders & payment status, coupons, home marketing, support chat, reviews, payouts  
 
 > **Vendor docs:** [planning](./docs/vendor/README.md) · [Shopify-plain UI](./docs/vendor/UI-UX-SHOPIFY-PLAIN.md)
 
 ### Admin (`/admin`)
 - Dashboard + charts  
-- Users, stores, products, orders, inventory, sales, customers, payments, reports, settings  
+- **Master catalog** — curate brands, models, specs & suggested pricing that vendors reuse  
+- Users, stores, products, orders, inventory, sales, customers, payments, payouts, reports, settings  
 
 ---
 
@@ -98,7 +100,8 @@ npm install
 npm run dev            # :3000
 # Dev-only (blocked in production unless ALLOW_SEED=1):
 # npm run seed:demo
-# npm run seed:catalog
+# npm run seed:catalog     # sample vendor products
+# npm run seed:master      # master catalog (brands → models/specs)
 # npm test
 
 # Frontend

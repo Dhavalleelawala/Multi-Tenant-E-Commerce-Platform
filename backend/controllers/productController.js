@@ -199,6 +199,32 @@ export const createProduct = async (req, res) => {
     }
 
     const body = normalizeProductPayload(req.body);
+
+    if (!body.store) {
+      return res.status(400).json({
+        success: false,
+        message: "A store is required to create a product.",
+      });
+    }
+
+    // Ensure the target store belongs to the vendor creating the product.
+    const targetStore = await Store.findById(body.store).select("vendorId");
+    if (!targetStore) {
+      return res.status(404).json({
+        success: false,
+        message: "Store not found.",
+      });
+    }
+    if (
+      req.user.role === "vendor" &&
+      String(targetStore.vendorId) !== String(req.user.id)
+    ) {
+      return res.status(403).json({
+        success: false,
+        message: "You can only add products to your own store.",
+      });
+    }
+
     const variants = body.variants || [];
 
     const baseSku = generateProductSku({
@@ -752,22 +778,26 @@ export const searchProducts = async (req, res) => {
 };
 
 export const filterProducts = async (req, res) => {
-  const { category, minPrice, maxPrice } = req.query;
+  try {
+    const { category, minPrice, maxPrice } = req.query;
 
-  const query = {};
+    const query = { status: "active" };
 
-  if (category) query.category = category;
+    if (category) query.category = category;
 
-  if (minPrice && maxPrice) {
-    query.price = {
-      $gte: minPrice,
-      $lte: maxPrice,
-    };
+    const min = Number(minPrice);
+    const max = Number(maxPrice);
+    const priceFilter = {};
+    if (minPrice !== undefined && !Number.isNaN(min)) priceFilter.$gte = min;
+    if (maxPrice !== undefined && !Number.isNaN(max)) priceFilter.$lte = max;
+    if (Object.keys(priceFilter).length) query.price = priceFilter;
+
+    const products = await Product.find(query);
+
+    res.status(200).json(products);
+  } catch (error) {
+    res.status(500).json({ message: error.message });
   }
-
-  const products = await Product.find(query);
-
-  res.status(200).json(products);
 };
 
 export const downloadBulkTemplate = async (req, res) => {

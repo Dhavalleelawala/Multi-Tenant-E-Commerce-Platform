@@ -30,7 +30,7 @@ export const listNotifications = async (req, res) => {
       limit,
       total,
       unreadCount,
-      totalPages: Math.max(1, Math.ceil(total / limit)),
+      totalPages: total ? Math.ceil(total / limit) : 0,
     });
   } catch (err) {
     return res.status(500).json({ success: false, message: err.message });

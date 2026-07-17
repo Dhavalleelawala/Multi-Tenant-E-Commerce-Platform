@@ -151,7 +151,13 @@ const AdminPayouts = () => {
                   )}
                 </td>
                 <td>
-                  <div>{p.vendor?.name || "—"}</div>
+                  <div>
+                    {[p.vendor?.firstName, p.vendor?.lastName]
+                      .filter(Boolean)
+                      .join(" ") ||
+                      p.vendor?.name ||
+                      "—"}
+                  </div>
                   <small className="muted">{p.vendor?.email || ""}</small>
                 </td>
                 <td>₹{p.amount}</td>

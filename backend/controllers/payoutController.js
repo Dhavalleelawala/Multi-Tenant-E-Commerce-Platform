@@ -206,8 +206,8 @@ export const listPayouts = async (req, res) => {
     }
     const data = await Payout.find(filter)
       .populate("store", "storeName")
-      .populate("vendor", "name email")
-      .populate("processedBy", "name")
+      .populate("vendor", "firstName lastName email")
+      .populate("processedBy", "firstName lastName")
       .sort({ createdAt: -1 })
       .lean();
     return res.status(200).json({ success: true, totalPayouts: data.length, data });

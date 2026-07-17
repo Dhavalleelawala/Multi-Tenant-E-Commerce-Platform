@@ -31,6 +31,16 @@ Banner ── Category / Store / User(createdBy)
 Coupon ── Store? / User(createdBy)
 ```
 
+**Auxiliary collections** (not on the core order graph):
+
+```text
+CatalogProduct  (admin-managed master template; vendors auto-fill listings)
+Payout ── Store / User(vendor) / User(processedBy)
+Notification ── User(recipient) / Store?
+MediaAsset ── User(vendor) / Store?
+ChatSession ── User(customer) / Store? / Order?  (embeds messages[])
+```
+
 ---
 
 ## 2. Module: User (`userModel.js`)
@@ -219,6 +229,100 @@ Home CMS (slider / offer / category tile).
 
 ---
 
+## 9b. Module: CatalogProduct (`catalogProductModel.js`)
+
+**Collection:** `catalogproducts`  
+Company-managed **master catalog** template (brand → product → models/specs). Vendors browse these and auto-fill their own listing; this is **not** a sellable product.
+
+| Field | Type | Notes |
+|---|---|---|
+| brand | String | Indexed; grouped in `/catalog/brands` |
+| name | String | Model/product name |
+| category | ObjectId → Category | Optional |
+| categorySlug | String | Denormalized for filtering/seeding |
+| productType | Enum | Drives vendor form template |
+| description, shortDescription | String | Auto-filled copy |
+| aboutItems | [String] | Bullet points |
+| specifications | [{label,value}] | Spec table |
+| optionGroups | [{key,label,values}] | Selectable models (color/storage/size) |
+| images | [{public_id,url}] | Reference images |
+| suggestedPrice / suggestedDiscountPrice | Number | Company reference pricing (vendor overrides) |
+| tags | [String] | Search |
+| status | Enum | `active` \| `inactive` |
+| createdBy | ObjectId → User | Admin author |
+
+**Indexes:** brand, categorySlug, productType, status; text on name/brand/tags.
+
+---
+
+## 9c. Module: Payout (`payoutModel.js`)
+
+**Collection:** `payouts`  
+Vendor withdrawal request; balance derived from Paid orders minus payouts in `Requested|Paid`.
+
+| Field | Type | Notes |
+|---|---|---|
+| vendor | ObjectId → User | Requester |
+| store | ObjectId → Store | Earnings source |
+| amount | Number | ≥ 1 |
+| status | Enum | `Requested` \| `Paid` \| `Rejected` |
+| method | Enum | `Bank` \| `UPI` |
+| accountName/accountNumber/ifsc/upiId/note | String | Destination (light KYC) |
+| processedBy / processedAt | Ref/Date | Admin action audit |
+| reference / adminNote | String | Payment ref + admin remark |
+
+---
+
+## 9d. Module: Notification (`notificationModel.js`)
+
+**Collection:** `notifications`  
+In-app notifications for vendor / admin / customer.
+
+| Field | Type | Notes |
+|---|---|---|
+| recipient | ObjectId → User | Owner (indexed) |
+| role | Enum | `vendor` \| `superAdmin` \| `customer` |
+| type | String | e.g. `order.created`, `payment.paid` |
+| title, body, link | String | Copy + deep link |
+| entityType / entityId | String/ObjectId | Related record |
+| store | ObjectId → Store | Optional scope |
+| readAt | Date | null = unread |
+
+---
+
+## 9e. Module: MediaAsset (`mediaAssetModel.js`)
+
+**Collection:** `mediaassets`  
+Vendor media library — reusable Cloudinary images attached to products by reference.
+
+| Field | Type | Notes |
+|---|---|---|
+| vendor | ObjectId → User | Owner |
+| store | ObjectId → Store | Optional |
+| public_id, url | String | Cloudinary identity (unique per vendor) |
+| originalName, bytes, width, height | Mixed | Metadata |
+| tags | [String] | Search |
+
+---
+
+## 9f. Module: ChatSession (`chatSessionModel.js`)
+
+**Collection:** `chatsessions`  
+MultiAssist support thread (customer ↔ bot ↔ vendor).
+
+| Field | Type | Notes |
+|---|---|---|
+| customerId | ObjectId → User | Thread owner |
+| storeId / orderId | ObjectId | Linked store / order |
+| subject, topic | String/Enum | e.g. `track_order`, `product_request` |
+| status | Enum | `open` \| `waiting_vendor` \| `resolved` \| `closed` |
+| productRequest | Object | Product info/stock/issue request |
+| messages | [{role,senderId,text,meta}] | Embedded transcript |
+| lastMessageAt | Date | Sort key |
+| unreadByVendor / unreadByCustomer | Number | Badge counters |
+
+---
+
 ## 10. Module map (code files)
 
 | Module | Model file | Controller | Router mount |
@@ -232,6 +336,11 @@ Home CMS (slider / offer / category tile).
 | Address | `addressModel.js` | addressController | `/address` |
 | Review | `reviewModel.js` | reviewController | `/review` |
 | Banner | `bannerModel.js` | bannerController | `/banner` |
+| CatalogProduct | `catalogProductModel.js` | catalogController | `/catalog` |
+| Payout | `payoutModel.js` | payoutController | `/payout` |
+| Notification | `notificationModel.js` | notificationController | `/notification` |
+| MediaAsset | `mediaAssetModel.js` | mediaController | `/media` |
+| ChatSession | `chatSessionModel.js` | chatController | `/chat` |
 | Dashboard | (aggregates) | dashboardController | `/dashboard` |
 
 ---
@@ -244,6 +353,8 @@ Home CMS (slider / offer / category tile).
 4. **Vendor queries always filter by `vendor` / store ownership.**  
 5. Soft concepts: product `status=inactive` hides from shop; user `isActive=false` blocks login.  
 6. **Returns** mark order `Returned` with an offline-refund note — they do not auto-set payment to `Refunded`.  
+7. **Stock restore is variant-aware:** cancel / return / delete (and vendor status → `Cancelled`/`Returned`) return units to the exact variant via `incrementProductStock`, keeping `product.stock` in sync with `variants[].stock`. Restore runs once per order (guarded against double-restore).  
+8. **Order access:** every order endpoint enforces ownership — customer owns the order, vendor owns the store, or superAdmin.  
 
 ---
 
